@@ -21,4 +21,8 @@ impl Line {
     pub fn max_point(&self) -> Vector2 {
         self.normal.perp_left()
     }
+
+    pub fn project_point(&self, point: Vector2) -> FType {
+        point - point.dot(self.normal)
+    }
 }

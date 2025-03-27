@@ -1,4 +1,4 @@
-use crate::{algebra::vector2::Vector2, constants::types::FType};
+use crate::{algebra::vector2::Vector2, constants::{self, types::{FType, F_PI}}};
 
 #[derive(Clone, Copy)]
 pub struct Circle {
@@ -12,5 +12,13 @@ impl Circle {
 
     pub fn contains(self, point: Vector2) -> bool {
         (point).length_squared() <= self.radius * self.radius
+    }
+
+    pub fn area(self) -> FType {
+        F_PI * self.radius * self.radius
+    }
+
+    pub fn massless_inertia(self) -> FType {
+        0.5 * self.radius * self.radius
     }
 }
