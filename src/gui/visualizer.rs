@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
 use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, UpdateEvent, WindowSettings};
-use piston_window::{ellipse::circle, graphics, Glyphs, OpenGL, PistonWindow};
+use piston_window::{graphics, Glyphs, OpenGL, PistonWindow};
 
-use crate::{algebra::{matrix2::Matrix2, vector2::Vector2}, geometry::shape2d::Shape2D, physics::object2d::Object2D};
+use crate::{algebra::{matrix2::Matrix2, vector2::Vector2}, geometry::shape2d::Shape2D};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 
@@ -107,13 +107,19 @@ impl Visualizer {
                         let r = circle.radius;
                         let pos = object.position;
 
-                        ellipse([0.5, 0.5, 0.5, 1.0], [pos.x - r, pos.y - r, r * 2.0, r * 2.0], context.transform, graphics);
+                        let c = if r > 10.0 {
+                            LINE_COLOR
+                        } else {
+                            [1.0, 0.5, 0.5, 1.0]
+                        };
+
+                        ellipse(c, [pos.x - r, pos.y - r, r * 2.0, r * 2.0], context.transform, graphics);
                     }
 
                     Shape2D::Line(l_data) => {
                         let pos = object.position;
-                        let min_pos = pos + l_data.min_point();
-                        let max_pos = pos + l_data.max_point();
+                        let min_pos = pos + l_data.min_point() * matrix;
+                        let max_pos = pos + l_data.max_point() * matrix;
                         
                         line(LINE_COLOR, 1.0, [min_pos.x, min_pos.y, max_pos.x, max_pos.y], context.transform, graphics);
                     }

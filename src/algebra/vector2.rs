@@ -65,6 +65,20 @@ impl Vector2 {
     pub fn angle(self) -> FType {
         self.y.atan2(self.x)
     }
+    
+    pub fn max(&self, other: Vector2) -> Vector2 {
+        Vector2 {
+            x: self.x.max(other.x),
+            y: self.y.max(other.y),
+        }
+    }
+
+    pub fn min(&self, other: Vector2) -> Vector2 {
+        Vector2 {
+            x: self.x.min(other.x),
+            y: self.y.min(other.y),
+        }
+    }
 }
 
 impl Debug for Vector2 {

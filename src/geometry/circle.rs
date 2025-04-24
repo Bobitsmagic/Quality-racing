@@ -1,4 +1,4 @@
-use crate::{algebra::vector2::Vector2, constants::{self, types::{FType, F_PI}}};
+use crate::{algebra::vector2::Vector2, constants::types::{FType, F_PI}};
 
 #[derive(Clone, Copy)]
 pub struct Circle {

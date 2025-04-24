@@ -1,3 +1,5 @@
+#let lq(x) = $abs(abs(#x))^2$
+
 $
   integral_(-d)^(d) integral_(-d)^d x^2 + y^2 d x d y &= integral_(-d)^(d) 1/3 x^3 + y^2 x |_(-d)^d d y \
   &= integral_(-d)^(d) 2 (1 / 3 d^3 + y^2 d)  d y \
@@ -11,4 +13,18 @@ $
   s^2 = pi r^2 \
   r = sqrt(s^2 / pi)  \
   1 / 2 dot s^4 / pi approx 1 / 6 s^4
+$
+
+== Circle ray intersection
+
+$
+  "ray"(t) = arrow(o) + t  arrow(d) \
+  
+  // abs(abs(arrow(o) + t  arrow(d) - arrow(c)))^2 = r^2 \
+  (o_x + t d_x)^2 + (o_y + t d_y)^2 = r^2 \
+  o_x^2 + 2 o_x t d_x + t^2 d_x^2 + o_y^2 + 2 o_y t d_y + t^2 d_y^2 = r^2 \
+  t^2 (d_x^2 + d_y^2) + 2 t (o_x d_x + o_y d_y) + (o_x^2 + o_y^2 - r^2) = 0 \
+  t^2 + t (2 (arrow(o) dot arrow(d))) / lq(d) + (lq(arrow(o)) - r^2) / lq(d) = 0 \
+  //pq formular
+  t = -((arrow(o) dot arrow(d))) / lq(d) plus.minus sqrt((((arrow(o) dot arrow(d))) / lq(d))^2 - (lq(arrow(o)) - r^2) / lq(d))\
 $

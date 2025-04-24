@@ -1,4 +1,4 @@
-use crate::{algebra::vector2::Vector2, constants::types::FType};
+use crate::{algebra::{matrix2::Matrix2, vector2::Vector2}, constants::types::FType};
 
 #[derive(Clone)]
 pub struct Polygon {
@@ -22,7 +22,7 @@ pub fn area_of_regular_polygon(sides: usize, radius: FType) -> FType {
 }
 
 impl Polygon {
-    pub fn new(vertices: Vec<Vector2>) -> Polygon {
+    pub fn new_centered(vertices: Vec<Vector2>) -> Polygon {
         let mut poly = Polygon { vertices };
 
         let center = poly.center_of_gravity();
@@ -36,8 +36,19 @@ impl Polygon {
             poly.vertices.reverse();
         }
 
-        println!("Signed area: {}", poly.signed_area());
-        println!("Moment of inertia: {}", poly.massless_inertia());
+        // println!("Signed area: {}", poly.signed_area());
+        // println!("Moment of inertia: {}", poly.massless_inertia());
+
+        poly
+    }
+
+    pub fn new(vertices: Vec<Vector2>) -> Polygon {
+        let mut poly = Polygon { vertices };
+
+        let signed_area = poly.signed_area();
+        if signed_area < 0.0 {
+            poly.vertices.reverse();
+        }
 
         poly
     }
@@ -94,5 +105,17 @@ impl Polygon {
             inertia += (p.x * np.y - np.x * p.y) * (np.x.powi(2) + np.x * p.x + p.x.powi(2) + np.y.powi(2) + np.y * p.y + p.y.powi(2));
         }
         inertia / 12.0
+    }
+
+    pub fn transformed(&self, translation: Vector2, rotation: FType) -> Polygon {
+        let mut transformed_vertices = Vec::with_capacity(self.vertices.len());
+        let rotation_matrix = Matrix2::rotation(rotation);
+        
+        for vertex in &self.vertices {
+            let rotated_vertex = *vertex * rotation_matrix;
+            transformed_vertices.push(rotated_vertex + translation);
+        }
+        
+        Polygon::new(transformed_vertices)
     }
 }

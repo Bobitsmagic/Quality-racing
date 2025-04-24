@@ -1,11 +1,11 @@
 use crate::constants::types::FType;
 
-use super::{circle::Circle, line::Line, polygon::Polygon};
+use super::{circle::Circle, line::NormalLine, polygon::Polygon};
 
 #[derive(Clone)]
 pub enum Shape2D {
     Circle(Circle),
-    Line(Line),
+    Line(NormalLine),
     Polygon(Polygon),
 }
 
@@ -21,7 +21,7 @@ impl Shape2D {
     pub fn massless_inertia(&self) -> FType {
         match self {
             Shape2D::Circle(circle) => circle.massless_inertia(),
-            Shape2D::Line(_) => 0.0,
+            Shape2D::Line(_) => 0.0, //No area, no inertia
             Shape2D::Polygon(poly) => poly.massless_inertia(),
         }
     }

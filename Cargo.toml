@@ -6,3 +6,5 @@ edition = "2021"
 [dependencies]
 piston = "1.0.0"
 piston_window = "0.132.0"
+rand = "0.9.1"
+rand_chacha = "0.9.0"

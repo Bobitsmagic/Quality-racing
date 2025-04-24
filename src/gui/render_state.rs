@@ -1,6 +1,6 @@
 use std::default;
 
-use crate::{geometry::circle::Circle, physics::object2d::Object2D};
+use crate::physics::object2d::Object2D;
 
 #[derive(Clone)]
 pub struct RenderState {
