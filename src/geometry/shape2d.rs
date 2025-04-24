@@ -25,4 +25,12 @@ impl Shape2D {
             Shape2D::Polygon(poly) => poly.massless_inertia(),
         }
     }
+
+    pub fn bounding_radius(&self) -> FType {
+        match self {
+            Shape2D::Circle(circle) => circle.radius,
+            Shape2D::Line(line) => line.radius(),
+            Shape2D::Polygon(poly) => poly.bounding_radius(),
+        }
+    }
 }

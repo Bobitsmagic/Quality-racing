@@ -7,11 +7,12 @@ pub struct Object2D {
     pub angle: FType,
     pub angle_velo: FType,
     pub shape: Shape2D,
+    pub collision_radius: FType,
 }
 
 impl Object2D {
     pub fn new(position: Vector2, velocity: Vector2, angle: FType, angle_velo: FType, shape: Shape2D) -> Object2D {
-        Object2D { position, velocity, angle, angle_velo, shape }
+        Object2D { position, velocity, angle, angle_velo, collision_radius: shape.bounding_radius(), shape }
     }
 
     pub fn area(&self) -> FType {
@@ -23,6 +24,10 @@ impl Object2D {
     }
 
     pub fn intersections(&self, other: &Object2D) -> Vec<Vector2> {
+        if (self.collision_radius + other.collision_radius).powi(2) <= (self.position - other.position).length_squared() {
+            return vec![]; // No intersection
+        }
+
         match (self.shape.clone(), other.shape.clone()) {
             //Same shape
             (Shape2D::Circle(ref c1), Shape2D::Circle(ref c2)) => {

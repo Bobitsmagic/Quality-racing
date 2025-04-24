@@ -53,6 +53,17 @@ impl Polygon {
         poly
     }
 
+    pub fn bounding_radius(&self) -> FType {
+        let mut max_distance_squared = 0.0;
+        for vertex in &self.vertices {
+            let distance_squared = vertex.length_squared();
+            if distance_squared > max_distance_squared {
+                max_distance_squared = distance_squared;
+            }
+        }
+        max_distance_squared.sqrt()
+    }
+
     pub fn rectangle(width: FType, height: FType) -> Polygon {
         Polygon {
             vertices: vec![

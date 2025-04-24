@@ -1,5 +1,5 @@
 
-use quality_framework::{algebra::vector2::{self, Vector2}, constants::types::FType, geometry::{circle::Circle, line::NormalLine, polygon::{self, Polygon}, shape2d::Shape2D}, gui::{render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, physics::object2d::Object2D};
+use quality_framework::{algebra::vector2::{self, Vector2}, constants::types::FType, geometry::{circle::Circle, line::NormalLine, polygon::{self, Polygon}, shape2d::Shape2D}, gui::{render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, physics::object2d::{self, Object2D}};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -17,17 +17,17 @@ fn main() {
 
         let mut rng = ChaCha8Rng::seed_from_u64(0);
 
-        for i in 0..300 {
+        for i in 0..100 {
             let p = Vector2::new(rng.random_range(100.0_f64..700.0_f64), rng.random_range(100.0_f64..700.0_f64));
             let dir = Vector2::new(rng.random_range(-100.0_f64..100.0_f64), rng.random_range(-100.0_f64..100.0_f64));
 
-            render_state.add_object(Object2D {
-                position: p,
-                velocity: vector2::ZERO,
-                angle: 0.0,
-                angle_velo: rng.random_range(-1.0_f64..1.0_f64),
-                shape: Shape2D::Line(NormalLine::new(dir)),
-            });
+            render_state.add_object(Object2D::new(
+                p, 
+                vector2::ZERO,
+                0.0, 
+                rng.random_range(-1.0_f64..1.0_f64),
+                Shape2D::Line(NormalLine::new(dir))
+            ));
         }
 
 
@@ -107,13 +107,13 @@ fn main() {
             let mut send_state = render_state.clone();
             for i in 0..ints.len() {
                 let inter = ints[i];
-                send_state.add_object(Object2D {
-                    position: inter,
-                    velocity: Vector2::new(0.0, 0.0),
-                    angle: 0.0,
-                    angle_velo: 2.0,
-                    shape: Shape2D::Circle(Circle::new(5.0)),
-                });
+                send_state.add_object(Object2D::new(
+                    inter, 
+                    vector2::ZERO,
+                    0.0, 
+                    0.0,
+                    Shape2D::Circle(Circle::new(5.0))
+                ));
             }
 
             if ints.len() > 0 {
