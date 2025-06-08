@@ -111,8 +111,8 @@ impl Visualizer {
 
                         let dy = match text_align.vertical {
                             super::render_object::Align::Min => 0.0,
-                            super::render_object::Align::Center => -(*font_size as f64) / 2.0,
-                            super::render_object::Align::Max => -(*font_size as f64),
+                            super::render_object::Align::Center => (*font_size as f64) / 2.0,
+                            super::render_object::Align::Max => *font_size as f64,
                         };
 
                         text::Text::new_color(*color, *font_size)
