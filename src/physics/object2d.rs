@@ -82,8 +82,6 @@ impl Object2D {
                 
                 return algorithms::circle_polygon_intersection(other.position, c.radius, &translated_p);
             }
-
-            _ => vec![], // Handle other cases as needed
         }
     }
 }

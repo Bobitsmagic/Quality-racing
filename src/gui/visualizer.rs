@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, UpdateEvent, WindowSettings};
 use piston_window::{graphics, Glyphs, OpenGL, PistonWindow};
 
-use crate::{algebra::{matrix2::Matrix2, vector2::Vector2}, geometry::shape2d::Shape2D};
+use crate::{algebra::vector2::Vector2, gui::{colors::BACKGROUND, render_object::RenderObject}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 
@@ -17,8 +17,8 @@ pub struct Visualizer {
     cursor_pos: [f64; 2],
 }
 
-const WINDOW_HEIGHT: u32 = 900;
-const WINDOW_WIDTH: u32 = 900;
+pub const WINDOW_HEIGHT: u32 = 500;
+pub const WINDOW_WIDTH: u32 = 500;
 
 impl Visualizer {
     pub fn new(engine_handle: EngineHandle) -> Self {
@@ -88,56 +88,42 @@ impl Visualizer {
 
     pub fn render_board(&mut self, event: Event) -> bool {
         use graphics::*;
-        
-        const BACKGROUND: [f32; 4] = [36.0 / 255.0, 41.0 / 255.0, 46.0 / 255.0, 1.0];
-        const TEXT_COLOR: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
-
-        const LINE_COLOR: [f32; 4] = [240.0 / 255.0, 217.0 / 255.0, 181.0 / 255.0, 1.0];
-        
-        const FONT_SIZE: u32 = 30;
 
         self.window.draw_2d(&event, |context, graphics, device| {
             clear(BACKGROUND, graphics);
 
             for object in &self.latest_render_state.objects {
-                let matrix = Matrix2::rotation(object.angle);
-
-                match object.shape.clone() {
-                    Shape2D::Circle(circle) => {
-                        let r = circle.radius;
-                        let pos = object.position;
-
-                        let c = if r > 10.0 {
-                            LINE_COLOR
-                        } else {
-                            [1.0, 0.5, 0.5, 1.0]
+                match object {
+                    RenderObject::Circle { pos, radius, color } => {
+                        ellipse(*color, [pos.x - radius, pos.y - radius, radius * 2.0, radius * 2.0], context.transform, graphics);
+                    }
+                    RenderObject::Line { start, end, color } => {
+                        line(*color, 1.0, [start.x, start.y, end.x, end.y], context.transform, graphics);
+                    }
+                    RenderObject::Text { pos, text, color, font_size, text_align } => {
+                        let text_width = self.glyphs.width(*font_size, text).unwrap();
+                        
+                        let dx = match text_align.horizontal {
+                            super::render_object::Align::Min => 0.0,
+                            super::render_object::Align::Center => -text_width / 2.0,
+                            super::render_object::Align::Max => -text_width,
                         };
 
-                        ellipse(c, [pos.x - r, pos.y - r, r * 2.0, r * 2.0], context.transform, graphics);
+                        let dy = match text_align.vertical {
+                            super::render_object::Align::Min => 0.0,
+                            super::render_object::Align::Center => -(*font_size as f64) / 2.0,
+                            super::render_object::Align::Max => -(*font_size as f64),
+                        };
+
+                        text::Text::new_color(*color, *font_size)
+                        .draw(
+                            &text,
+                            &mut self.glyphs,
+                            &context.draw_state,
+                            context.transform.trans(pos.x + dx, pos.y + dy),
+                            graphics,
+                        ).unwrap();
                     }
-
-                    Shape2D::Line(l_data) => {
-                        let pos = object.position;
-                        let min_pos = pos + l_data.min_point() * matrix;
-                        let max_pos = pos + l_data.max_point() * matrix;
-                        
-                        line(LINE_COLOR, 1.0, [min_pos.x, min_pos.y, max_pos.x, max_pos.y], context.transform, graphics);
-                    }
-
-                    Shape2D::Polygon(p_data) => {
-            
-                        for i in 0..p_data.vertices.len() {
-                            let v = p_data.vertices[i];
-                            let next_v = p_data.vertices[(i + 1) % p_data.vertices.len()];
-
-                            let v = v * matrix + object.position;
-                            let next_v = next_v * matrix + object.position;
-
-                            line(LINE_COLOR, 1.0, [v.x, v.y, next_v.x, next_v.y], context.transform, graphics);
-                        }
-                    }
-                    
-                    _ => {}
                 }
             }
 
@@ -145,14 +131,6 @@ impl Visualizer {
         });
 
         return true;        
-
-        fn time_to_string(time: u128) -> String {
-            let minutes = time / 1000 / 60;
-            let seconds = time / 1000 % 60;
-            let milliseconds = time % 1000;
-    
-            format!("{:02}:{:02}:{:03}", minutes, seconds, milliseconds)
-        }
     }
 
 

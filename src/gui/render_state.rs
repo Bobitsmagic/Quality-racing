@@ -1,10 +1,10 @@
 use std::default;
 
-use crate::physics::object2d::Object2D;
+use crate::gui::render_object::RenderObject;
 
 #[derive(Clone)]
 pub struct RenderState {
-    pub objects: Vec<Object2D>,
+    pub objects: Vec<RenderObject>,
 }
 
 impl default::Default for RenderState {
@@ -20,8 +20,8 @@ impl RenderState {
         RenderState::default()
     }
 
-    pub fn add_object(&mut self, circle: Object2D) {
-        self.objects.push(circle);
+    pub fn add_object(&mut self, obj: RenderObject) {
+        self.objects.push(obj);
     }
 
     pub fn clear(&mut self) {
