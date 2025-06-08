@@ -1,5 +1,5 @@
 
-use quality_framework::{algebra::vector2::Vector2, gui::{colors::WHITE, render_object::{Align, RenderObject, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}};
+use quality_framework::{algebra::vector2::Vector2, gui::{colors::{RED, WHITE}, render_object::{self, Align, RenderObject, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{concave_hull::{self, k_nearest_neighbors}, point_generation}};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -15,45 +15,25 @@ fn main() {
 
         let mut render_state = RenderState::new();
 
-        let mut rng = ChaCha8Rng::seed_from_u64(0);
+        let mut rng = ChaCha8Rng::seed_from_u64(1);
 
-        loop {
-            render_state.clear();
+        let ps = point_generation::gen_random_points_uniform(
+            20, 
+            10.0, 
+            window_width - 10.0, 
+            10.0, 
+            window_height - 10.0, 
+            &mut rng
+        );
 
-            let p1 = Vector2::new(rng.random_range(0.0..window_width), rng.random_range(0.0..window_height));
-            let p2 = Vector2::new(rng.random_range(0.0..window_width), rng.random_range(0.0..window_height));
+        let mut k = 5;
+        let mut states = Vec::new();
+        let ch = concave_hull::concave_hull(&ps, k, &mut states).unwrap();
 
-            render_state.add_object(
-                RenderObject::Circle { 
-                    pos: p1, 
-                    radius: 10.0, 
-                    color: WHITE }
-            );
+        for s in states {
+            vis_handle.send_render_state(s);     
 
-            render_state.add_object(
-                RenderObject::Line { 
-                    start: p1, 
-                    end: p2, 
-                    color: WHITE }
-            );
-
-            render_state.add_object(
-                RenderObject::Text { 
-                    pos: p2, 
-                    text: "Hello, World!".to_string(), 
-                    color: WHITE, 
-                    text_align: TextAlign { 
-                        vertical: Align::Center, 
-                        horizontal: Align::Center 
-                    }, 
-                    font_size: 24 }
-            );
-
-            // Send the render state to the visualizer
-            vis_handle.send_render_state(render_state.clone());
-            
-            // Sleep for a while before generating new objects
-            std::thread::sleep(std::time::Duration::from_millis(1000));
+            std::thread::sleep(std::time::Duration::from_millis(20000));
         }       
     });
     

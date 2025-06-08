@@ -32,3 +32,21 @@ pub enum RenderObject {
         font_size: u32,
     }
 }
+
+
+pub fn create_polygon(
+    positions: Vec<Vector2>,
+    color: RenderColor,
+) -> Vec<RenderObject> {
+    let mut objects = Vec::new();
+    for i in 0..positions.len() {
+        let start = positions[i];
+        let end = positions[(i + 1) % positions.len()];
+        objects.push(RenderObject::Line {
+            start,
+            end,
+            color: color.clone(),
+        });
+    }
+    objects
+}

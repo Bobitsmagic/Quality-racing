@@ -17,14 +17,14 @@ pub struct Visualizer {
     cursor_pos: [f64; 2],
 }
 
-pub const WINDOW_HEIGHT: u32 = 500;
-pub const WINDOW_WIDTH: u32 = 500;
+pub const WINDOW_HEIGHT: u32 = 700;
+pub const WINDOW_WIDTH: u32 = 700;
 
 impl Visualizer {
     pub fn new(engine_handle: EngineHandle) -> Self {
         let opengl = OpenGL::V3_2;
         let mut window: PistonWindow =
-            WindowSettings::new("Geometry", [WINDOW_WIDTH, WINDOW_HEIGHT])
+            WindowSettings::new("Quality Racing", [WINDOW_WIDTH, WINDOW_HEIGHT])
             .exit_on_esc(true)
             .graphics_api(opengl)
             .build()

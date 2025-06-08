@@ -2,7 +2,7 @@ use std::fmt::Debug;
 
 use crate::constants::types::{FType, F_EPSILON};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Vector2 {
     pub x: FType,
     pub y: FType,
