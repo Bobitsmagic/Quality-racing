@@ -17,8 +17,8 @@ pub struct Visualizer {
     cursor_pos: [f64; 2],
 }
 
-pub const WINDOW_HEIGHT: u32 = 700;
-pub const WINDOW_WIDTH: u32 = 700;
+pub const WINDOW_WIDTH: u32 = 1800;
+pub const WINDOW_HEIGHT: u32 = 1200;
 
 impl Visualizer {
     pub fn new(engine_handle: EngineHandle) -> Self {
@@ -93,12 +93,16 @@ impl Visualizer {
             clear(BACKGROUND, graphics);
 
             for object in &self.latest_render_state.objects {
+                fn flip_y(y: f64) -> f64 {
+                    WINDOW_HEIGHT as f64 - y
+                }
+
                 match object {
                     RenderObject::Circle { pos, radius, color } => {
-                        ellipse(*color, [pos.x - radius, pos.y - radius, radius * 2.0, radius * 2.0], context.transform, graphics);
+                        ellipse(*color, [pos.x - radius, flip_y(pos.y + radius), radius * 2.0, radius * 2.0], context.transform, graphics);
                     }
                     RenderObject::Line { start, end, color } => {
-                        line(*color, 1.0, [start.x, start.y, end.x, end.y], context.transform, graphics);
+                        line(*color, 1.0, [start.x, flip_y(start.y), end.x, flip_y(end.y)], context.transform, graphics);
                     }
                     RenderObject::Text { pos, text, color, font_size, text_align } => {
                         let text_width = self.glyphs.width(*font_size, text).unwrap();
@@ -120,7 +124,7 @@ impl Visualizer {
                             &text,
                             &mut self.glyphs,
                             &context.draw_state,
-                            context.transform.trans(pos.x + dx, pos.y + dy),
+                            context.transform.trans(pos.x + dx, flip_y(pos.y + dy)),
                             graphics,
                         ).unwrap();
                     }

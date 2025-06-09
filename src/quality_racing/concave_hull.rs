@@ -12,20 +12,19 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
 
     while ((current_point != first_point) || step == 2) && dataset.len() > 0 {
         if step == 5 {
-            dataset.push(current_point);
+            dataset.push(first_point);
         }
 
         let mut cpoints = k_nearest_neighbors(&dataset, k, current_point);
 
         cpoints.sort_by(|a, b| {
-            let mut angle_a = (*a - current_point).angle();
-            let mut angle_b = (*b - current_point).angle();
-
-            if angle_a < prev_angle {
+            let mut angle_a = (*a - current_point).angle() - prev_angle;
+            while angle_a < 0.0 {
                 angle_a += std::f64::consts::PI * 2.0;
             }
 
-            if angle_b < prev_angle {
+            let mut angle_b = (*b - current_point).angle() - prev_angle;
+            while angle_b < 0.0 {
                 angle_b += std::f64::consts::PI * 2.0;
             }
 
@@ -41,32 +40,36 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
             let mut j = 2;
             its = false;
             while !its && j < hull.len() - last_point {
-                its = algorithms::line_line_intersection(
-                    &PointLine::new(hull[step - 2], cpoints[i - 1]),
-                    &PointLine::new(hull[step - 2 - j], hull[step - j - 1])).is_some(); 
-                
+                if !(cpoints[i - 1] == first_point && hull[step - 2 - j] == first_point) {
+                    its = algorithms::line_line_intersection(
+                        &PointLine::new(hull[step - 2], cpoints[i - 1]),
+                        &PointLine::new(hull[step - 2 - j], hull[step - j - 1])).is_some(); 
+                }
+
                 j += 1;
             }
         }
 
         if its {
-            return Some(hull); // If we found an intersection, return the hull
+            // return Some(hull); // If we found an intersection, return the hull
             return None
         }
 
-        render_states.push(get_render_state(&point_list, &hull, &cpoints, cpoints[i - 1]));
+        render_states.push(get_render_state(&point_list, &hull, &cpoints, cpoints[i - 1], current_point, prev_angle));
 
         current_point = cpoints[i - 1];
         hull.push(current_point);
-        prev_angle = (hull[step - 1] - hull[step - 2]).angle();
+        prev_angle = (hull[step - 2] - hull[step - 1]).angle();
         dataset.retain(|&p| p != current_point);
         step += 1;
     }
 
+    hull.pop();
+
     return Some(hull);
 }
 
-pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, neighbours: &Vec<Vector2>, next_point: Vector2) -> RenderState {
+pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, neighbours: &Vec<Vector2>, next_point: Vector2, current_point: Vector2, prev_angle: f64) -> RenderState {
     let mut render_state = RenderState::new();
 
     for &point in all_points {
@@ -76,6 +79,15 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
             color: WHITE,
         });
     }
+
+    for i in 1..current_hull.len() {
+        render_state.add_object(RenderObject::Line {
+            start: current_hull[i - 1],
+            end: current_hull[i],
+            color: BLUE,
+        });
+    }
+
     
     let mut index = 0;
     for &point in current_hull {
@@ -107,16 +119,26 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
             color: RED,
         });
 
-        render_state.add_object(RenderObject::Text {
-            pos: point,
-            text: index.to_string(),
-            color: RED,
-            text_align: crate::gui::render_object::TextAlign {
-                vertical: crate::gui::render_object::Align::Min,
-                horizontal: crate::gui::render_object::Align::Min,
-            },
-            font_size: 20,
-        });
+        let abs_angle = (point - current_point).abs_angle();
+        
+        let mut angle = (point - current_point).angle() - prev_angle;
+        while angle < 0.0 {
+            angle += std::f64::consts::PI * 2.0;
+        }
+        // if angle < prev_angle {
+        //     angle += std::f64::consts::PI * 2.0;
+        // }
+
+        // render_state.add_object(RenderObject::Text {
+        //     pos: point,
+        //     text: format!("{}: abs: {:.0}° rel: {:.0}°", index.to_string(), abs_angle / std::f64::consts::PI * 180.0, angle / std::f64::consts::PI * 180.0),
+        //     color: RED,
+        //     text_align: crate::gui::render_object::TextAlign {
+        //         vertical: crate::gui::render_object::Align::Min,
+        //         horizontal: crate::gui::render_object::Align::Min,
+        //     },
+        //     font_size: 20,
+        // });
 
         index += 1;
     }

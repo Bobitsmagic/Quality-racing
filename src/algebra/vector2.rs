@@ -65,6 +65,15 @@ impl Vector2 {
     pub fn angle(self) -> FType {
         self.y.atan2(self.x)
     }
+
+    pub fn abs_angle(self) -> FType {
+        let angle = self.angle();
+        if angle < 0.0 {
+            angle + std::f64::consts::PI * 2.0
+        } else {
+            angle
+        }
+    }
     
     pub fn max(&self, other: Vector2) -> Vector2 {
         Vector2 {
@@ -77,6 +86,13 @@ impl Vector2 {
         Vector2 {
             x: self.x.min(other.x),
             y: self.y.min(other.y),
+        }
+    }
+
+    pub fn from_angle(angle: FType) -> Vector2 {
+        Vector2 {
+            x: angle.cos(),
+            y: angle.sin(),
         }
     }
 }
