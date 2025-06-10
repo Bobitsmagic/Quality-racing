@@ -1,3 +1,5 @@
+use std::cmp::max;
+
 use crate::{algebra::{algorithms, vector2::Vector2}, geometry::line::PointLine, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject, render_state::RenderState}};
 
 pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
@@ -160,4 +162,188 @@ pub fn k_nearest_neighbors(point_list: &Vec<Vector2>, k: usize, target: Vector2)
     distances.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
     
     distances.iter().take(k).map(|&(point, _)| point).collect()
+}
+
+pub fn fix_hairpin(polygon: &mut Vec<Vector2>, max_angle: f64, width: f64) {
+    // let mut list = Vec::new();
+    for i in 0..polygon.len() {
+        let prev = polygon[i];
+        let current = polygon[(i + 1) % polygon.len()];
+        let next = polygon[(i + 2) % polygon.len()];
+
+
+        let d1 = (current - prev).normalized();
+        let d2 = (current - next).normalized();
+
+        let angle = d1.dot(d2).acos();
+
+        if angle < max_angle {
+            let delta = d2.perp_left() * width;
+
+            let new_point = current - delta;
+
+            polygon.insert((i + 1) % polygon.len(), new_point);
+            // list.push(new_point);
+        }
+    }
+
+    // polygon.clear();
+    // for point in list {
+    //     polygon.push(point);
+    // }
+}
+
+pub fn fix_self_intersection_points(polygon: &mut Vec<Vector2>) {
+    for i in 0..polygon.len() {
+        let p1 = polygon[i];
+        let p2 = polygon[(i + 1) % polygon.len()];
+
+        for offset in 2.. polygon.len() - 2{
+            let j = (i + offset) % polygon.len();
+
+            let p3 = polygon[j];
+            let p4 = polygon[(j + 1) % polygon.len()];
+
+            if algorithms::line_line_intersection(
+                &PointLine::new(p1, p2),
+                &PointLine::new(p3, p4)).is_some() {
+                // Handle intersection
+                // For simplicity, we can just remove the point at j
+                polygon.remove(j);
+
+                fix_self_intersection_points(polygon); // Recursively fix any new intersections
+                return;
+            }
+        }
+    }
+}
+
+pub fn fix_self_intersection(polygon: &mut Vec<Vector2>) {
+    for i in 0..polygon.len() {
+        let p1 = polygon[i];
+        let p2 = polygon[(i + 1) % polygon.len()];
+
+        let max_step = (polygon.len() - 2).min(50); // Avoid self-intersecting with the next two points
+        for offset in 2..max_step {
+            let j = (i + offset) % polygon.len();
+
+            let p3 = polygon[j];
+            let p4 = polygon[(j + 1) % polygon.len()];
+
+            let res = algorithms::line_line_intersection(
+                &PointLine::new(p1, p2),
+                &PointLine::new(p3, p4));
+            if let Some(inter) = res {
+                // Handle intersection
+                // For simplicity, we can just remove the point at j
+                let mut indices = Vec::new();
+                for d in 1..=offset {
+                    let idx = (i + d) % polygon.len();
+                    indices.push(idx);
+                }
+
+                indices.sort();
+                for idx in indices.iter().rev() {
+                    polygon.remove(*idx);
+                }
+
+                polygon.insert((i + 1) % polygon.len(), inter);
+
+                fix_self_intersection(polygon); // Recursively fix any new intersections
+
+                return;
+            }
+        }
+    }
+}
+
+pub fn has_self_intersection(polygon: &Vec<Vector2>) -> bool {
+    for i in 0..polygon.len() {
+        let p1 = polygon[i];
+        let p2 = polygon[(i + 1) % polygon.len()];
+
+        for offset in 2.. polygon.len() - 2 {
+            let j = (i + offset) % polygon.len();
+
+            let p3 = polygon[j];
+            let p4 = polygon[(j + 1) % polygon.len()];
+
+            if algorithms::line_line_intersection(
+                &PointLine::new(p1, p2),
+                &PointLine::new(p3, p4)).is_some() {
+                return true;
+            }
+        }
+    }
+
+    false
+}
+
+pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right_wall: &Vec<Vector2>, max_distance: f64) -> Option<(Vector2, Vector2)> {
+    let mut full_length = 0.0;
+    for i in 0..racing_line.len() - 1 {
+        full_length += (racing_line[i + 1] - racing_line[i]).length();
+    }
+
+    for i in 0..racing_line.len() - 1 {
+        let start = racing_line[i];
+
+        for offset in 2..racing_line.len() {
+            let mut distance = 0.0;
+
+            for d in 1..=offset {
+                distance += (racing_line[(i + d) % racing_line.len()] - racing_line[(i + d - 1) % racing_line.len()]).length();
+            }
+
+            if distance > full_length / 2.0 {
+                distance = full_length - distance; // If the distance is more than half the length, use the other direction
+            }
+
+            if distance < max_distance {
+                continue; // Skip if the distance is less than the maximum allowed distance
+            }
+
+
+            let j = (i + offset) % racing_line.len();
+            let end = racing_line[j];
+            
+            let cut_length = (start - end).length();
+
+            if distance - cut_length < max_distance {
+                continue;
+            }
+
+            let mut has_intersection = false;
+            for i in 0..left_wall.len() - 1 {
+                let left_start = left_wall[i];
+                let left_end = left_wall[(i + 1) % left_wall.len()];
+
+                if algorithms::line_line_intersection(
+                    &PointLine::new(start, end),
+                    &PointLine::new(left_start, left_end)).is_some() {
+                    has_intersection = true;
+                    break;
+                }
+            }
+
+            for i in 0..right_wall.len() - 1 {
+                let right_start = right_wall[i];
+                let right_end = right_wall[(i + 1) % right_wall.len()];
+
+                if algorithms::line_line_intersection(
+                    &PointLine::new(start, end),
+                    &PointLine::new(right_start, right_end)).is_some() {
+                    has_intersection = true;
+                    break;
+                }
+            }
+
+            if !has_intersection {
+                println!("Offset {} distance {:.3} cut dist {:.3} Reduced {:.3}", offset, distance, cut_length, distance - cut_length);
+                return Some((start, end)); // Found a valid shortcut
+            }
+        }
+    }
+
+    return None; // No valid shortcut found
 }

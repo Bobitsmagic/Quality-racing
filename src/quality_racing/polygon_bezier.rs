@@ -69,6 +69,7 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Vec<
         let d2 = (end - handle).normalized();
 
         let angle = d1.dot(d2).acos();
+        // let angle = d1.angle() - d2.angle();
 
         let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
 
@@ -83,8 +84,8 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Vec<
     polygon
 }
 
-pub fn polygon_to_walls(polygon: &[Vector2], radius: FType) -> Vec<(Vector2, Vector2)> {
-    let mut walls = Vec::new();
+pub fn polygon_to_walls(polygon: &[Vector2], radius: FType) -> [Vec<Vector2>; 2] {
+    let mut walls = [Vec::new(), Vec::new()];
     let n = polygon.len();
 
     if n < 2 {
@@ -113,10 +114,12 @@ pub fn polygon_to_walls(polygon: &[Vector2], radius: FType) -> Vec<(Vector2, Vec
 
         if angle_wall.dot(perp_left) < 0.0 {
             // If the inside point is on the wrong side, swap them
-            walls.push((outside_point, inside_point));
+            walls[0].push(outside_point);
+            walls[1].push(inside_point);
         } else {
             // Otherwise, keep the order
-            walls.push((inside_point, outside_point));
+            walls[0].push(inside_point);
+            walls[1].push(outside_point);
         }
     }
 
