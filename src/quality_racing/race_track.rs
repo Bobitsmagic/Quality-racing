@@ -1,0 +1,104 @@
+use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject}, quality_racing::{polygon::Polygon, polygon_bezier}};
+
+pub struct Track {
+    pub outer_wall: Polygon,
+    pub inner_wall: Polygon,
+    pub racing_line: Polygon,
+    pub check_points: Vec<[Vector2; 2]>,
+}
+
+impl Track {
+    pub fn from_skeleton(mut skeleton: Polygon) -> Self {
+        if skeleton.is_clockwise() {
+            skeleton.vertices.reverse();
+        }
+
+        let bezier_rs = crate::quality_racing::polygon_bezier::polygon_to_quadratic_bezier(&skeleton.vertices);
+
+        let racing_line = crate::quality_racing::polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 8);
+
+        let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line);
+
+        assert!(inner_wall.len() == outer_wall.len(), "Inner and outer walls must have the same number of vertices");
+
+        let mut cps = Vec::new();
+        for i in 0..inner_wall.len() {
+            let p1 = inner_wall[i];
+            let p2 = outer_wall[i];
+
+            cps.push([p1, p2]);
+        }
+
+        return Track {
+            outer_wall,
+            inner_wall,
+            racing_line,
+            check_points: cps,
+        };
+    }
+
+    pub fn remove_intersecting_checkpoints(&mut self) {
+        let mut intersects = vec![false; self.check_points.len()];
+
+        for i in 0..self.check_points.len() {
+            let [p1, p2] = self.check_points[i];
+            for j in i + 1..self.check_points.len() {
+                if i == j { continue; }
+                let [p3, p4] = self.check_points[j];
+                if algebra::algorithms::line_line_intersection(p1, p2, p3, p4).is_some() {
+                    intersects[i] = true;
+                    intersects[j] = true;
+                }
+            }
+        }
+    }
+
+    pub fn render(&self) -> Vec<RenderObject> {
+        let mut list = Vec::new();
+
+        
+        for &[p1, p2] in &self.check_points {
+            list.push(RenderObject::Line { start: p1, end: p2, color: BLUE });
+        }
+        
+        list.append(&mut self.outer_wall.render(0.0, WHITE, GREEN));
+        list.append(&mut self.inner_wall.render(0.0, WHITE, RED));
+        list.append(&mut self.racing_line.render(0.0, WHITE, WHITE));
+        
+        return list;
+    }
+}
+
+
+//Helper functions
+pub fn gen_walls_from_racing_line(poly: &Polygon) -> [Polygon; 2] {
+    
+    let mut walls = [Vec::new(), Vec::new()];
+    
+    for (p0, p1, p2) in poly.get_triples() {
+        let angle1 = (p0 - p1).angle();
+        let angle2 = (p2 - p1).angle();
+
+        let avg_angle = (angle1 + angle2) / 2.0;
+
+        let radius = 30.0; // Example radius for the walls
+        let angle_wall = Vector2::from_angle(avg_angle) * radius;
+        let perp_left = (p1 - p0).perp_left();
+
+        let inside_point = p1 + angle_wall;
+        let outside_point = p1 - angle_wall;
+
+        if angle_wall.dot(perp_left) < 0.0 {
+            // If the inside point is on the wrong side, swap them
+            walls[0].push(outside_point);
+            walls[1].push(inside_point);
+        } else {
+            // Otherwise, keep the order
+            walls[0].push(inside_point);
+            walls[1].push(outside_point);
+        }
+    }
+    
+    let [w1, w2] = walls;
+    return [Polygon::new(w1), Polygon::new(w2)];
+}

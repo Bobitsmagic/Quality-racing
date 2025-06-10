@@ -1,4 +1,4 @@
-use crate::{algebra::vector2::Vector2, constants::types::FType};
+use crate::{algebra::vector2::Vector2, quality_racing::polygon::Polygon};
 use bezier_rs::Bezier;
 
 pub fn polygon_to_quadratic_bezier(polygon: &[Vector2]) -> Vec<Bezier> {
@@ -43,7 +43,7 @@ pub fn bezier_to_polygon(bezier_curves: &[Bezier], steps: usize) -> Vec<Vector2>
     polygon
 }
 
-pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Vec<Vector2> {
+pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Polygon {
     let mut polygon = Vec::new();
 
     for bezier in bezier_curves {
@@ -81,16 +81,12 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Vec<
         }
     }
 
-    polygon
+    return Polygon::new(polygon);
 }
 
-pub fn polygon_to_walls(polygon: &[Vector2], radius: FType) -> [Vec<Vector2>; 2] {
+pub fn polygon_to_walls(polygon: &[Vector2], radius: f64) -> [Polygon; 2] {
     let mut walls = [Vec::new(), Vec::new()];
     let n = polygon.len();
-
-    if n < 2 {
-        return walls; // Not enough points to form walls
-    }
 
     for i in 0..n {
         let p0 = polygon[i];
@@ -123,5 +119,7 @@ pub fn polygon_to_walls(polygon: &[Vector2], radius: FType) -> [Vec<Vector2>; 2]
         }
     }
 
-    walls
+    let [w1, w2] = walls;
+
+    [Polygon::new(w1), Polygon::new(w2)]
 }

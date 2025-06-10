@@ -1,6 +1,6 @@
 use std::cmp::max;
 
-use crate::{algebra::{algorithms, vector2::Vector2}, geometry::line::PointLine, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject, render_state::RenderState}};
+use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject, render_state::RenderState}};
 
 pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
     let mut dataset = point_list.clone();
@@ -44,8 +44,8 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
             while !its && j < hull.len() - last_point {
                 if !(cpoints[i - 1] == first_point && hull[step - 2 - j] == first_point) {
                     its = algorithms::line_line_intersection(
-                        &PointLine::new(hull[step - 2], cpoints[i - 1]),
-                        &PointLine::new(hull[step - 2 - j], hull[step - j - 1])).is_some(); 
+                        hull[step - 2], cpoints[i - 1],
+                        hull[step - 2 - j], hull[step - j - 1]).is_some(); 
                 }
 
                 j += 1;
@@ -204,9 +204,7 @@ pub fn fix_self_intersection_points(polygon: &mut Vec<Vector2>) {
             let p3 = polygon[j];
             let p4 = polygon[(j + 1) % polygon.len()];
 
-            if algorithms::line_line_intersection(
-                &PointLine::new(p1, p2),
-                &PointLine::new(p3, p4)).is_some() {
+            if algorithms::line_line_intersection(p1, p2, p3, p4).is_some() {
                 // Handle intersection
                 // For simplicity, we can just remove the point at j
                 polygon.remove(j);
@@ -230,9 +228,7 @@ pub fn fix_self_intersection(polygon: &mut Vec<Vector2>) {
             let p3 = polygon[j];
             let p4 = polygon[(j + 1) % polygon.len()];
 
-            let res = algorithms::line_line_intersection(
-                &PointLine::new(p1, p2),
-                &PointLine::new(p3, p4));
+            let res = algorithms::line_line_intersection(p1, p2, p3, p4);
             if let Some(inter) = res {
                 // Handle intersection
                 // For simplicity, we can just remove the point at j
@@ -268,9 +264,7 @@ pub fn has_self_intersection(polygon: &Vec<Vector2>) -> bool {
             let p3 = polygon[j];
             let p4 = polygon[(j + 1) % polygon.len()];
 
-            if algorithms::line_line_intersection(
-                &PointLine::new(p1, p2),
-                &PointLine::new(p3, p4)).is_some() {
+            if algorithms::line_line_intersection(p1, p2, p3, p4).is_some() {
                 return true;
             }
         }
@@ -318,9 +312,7 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
                 let left_start = left_wall[i];
                 let left_end = left_wall[(i + 1) % left_wall.len()];
 
-                if algorithms::line_line_intersection(
-                    &PointLine::new(start, end),
-                    &PointLine::new(left_start, left_end)).is_some() {
+                if algorithms::line_line_intersection(start, end, left_start, left_end).is_some() {
                     has_intersection = true;
                     break;
                 }
@@ -330,9 +322,7 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
                 let right_start = right_wall[i];
                 let right_end = right_wall[(i + 1) % right_wall.len()];
 
-                if algorithms::line_line_intersection(
-                    &PointLine::new(start, end),
-                    &PointLine::new(right_start, right_end)).is_some() {
+                if algorithms::line_line_intersection(start, end, right_start, right_end).is_some() {
                     has_intersection = true;
                     break;
                 }
@@ -346,4 +336,21 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
     }
 
     return None; // No valid shortcut found
+}
+
+pub fn delete_close_points(polygon: &mut Vec<Vector2>, threshold: f64) {
+    let mut i = 0;
+    while i < polygon.len() {
+        let current = polygon[i];
+        let next = polygon[(i + 1) % polygon.len()];
+
+        if (current - next).length() < threshold {
+            polygon.remove((i + 1) % polygon.len());
+            if i > 0 {
+                i -= 1; // Move back to check the new point at the same index
+            }
+        } else {
+            i += 1; // Move to the next point
+        }
+    }
 }

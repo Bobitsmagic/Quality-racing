@@ -1,11 +1,11 @@
 use std::fmt::Debug;
 
-use crate::constants::types::{FType, F_EPSILON};
+use crate::algebra::constants::EPSILON;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Vector2 {
-    pub x: FType,
-    pub y: FType,
+    pub x: f64,
+    pub y: f64,
 }
 
 pub const ZERO: Vector2 = Vector2 { x: 0.0, y: 0.0 };
@@ -13,25 +13,25 @@ pub const UNIT_X: Vector2 = Vector2 { x: 1.0, y: 0.0 };
 pub const UNIT_Y: Vector2 = Vector2 { x: 0.0, y: 1.0 };
 
 impl Vector2 {
-    pub fn new(x: FType, y: FType) -> Vector2 {
+    pub fn new(x: f64, y: f64) -> Vector2 {
         Vector2 { x, y }
     }
 
-    pub fn dot(self, other: Vector2) -> FType {
+    pub fn dot(self, other: Vector2) -> f64 {
         self.x * other.x + self.y * other.y
     }
 
-    pub fn length(self) -> FType {
+    pub fn length(self) -> f64 {
         (self.x * self.x + self.y * self.y).sqrt()
     }
 
-    pub fn length_squared(self) -> FType {
+    pub fn length_squared(self) -> f64 {
         self.x * self.x + self.y * self.y
     }
 
     pub fn normalized(self) -> Vector2 {
         let length = self.length();
-        if length <= F_EPSILON {
+        if length <= EPSILON {
             return ZERO;
         }
         self / length
@@ -39,12 +39,12 @@ impl Vector2 {
 
     pub fn normalize(&mut self) {
         let length = self.length();
-        if length > F_EPSILON {
+        if length > EPSILON {
             *self = *self / length;
         }
     }
 
-    pub fn distance(self, other: Vector2) -> FType {
+    pub fn distance(self, other: Vector2) -> f64 {
         (self - other).length()
     }
 
@@ -62,11 +62,11 @@ impl Vector2 {
         }
     }
 
-    pub fn angle(self) -> FType {
+    pub fn angle(self) -> f64 {
         self.y.atan2(self.x)
     }
 
-    pub fn abs_angle(self) -> FType {
+    pub fn abs_angle(self) -> f64 {
         let angle = self.angle();
         if angle < 0.0 {
             angle + std::f64::consts::PI * 2.0
@@ -89,7 +89,7 @@ impl Vector2 {
         }
     }
 
-    pub fn from_angle(angle: FType) -> Vector2 {
+    pub fn from_angle(angle: f64) -> Vector2 {
         Vector2 {
             x: angle.cos(),
             y: angle.sin(),
@@ -138,10 +138,10 @@ impl std::ops::SubAssign for Vector2 {
     }
 }
 
-impl std::ops::Mul<FType> for Vector2 {
+impl std::ops::Mul<f64> for Vector2 {
     type Output = Vector2;
 
-    fn mul(self, scalar: FType) -> Vector2 {
+    fn mul(self, scalar: f64) -> Vector2 {
         Vector2 {
             x: self.x * scalar,
             y: self.y * scalar,
@@ -160,10 +160,10 @@ impl std::ops::Mul<Vector2> for Vector2 {
     }
 }
 
-impl std::ops::Div<FType> for Vector2 {
+impl std::ops::Div<f64> for Vector2 {
     type Output = Vector2;
 
-    fn div(self, scalar: FType) -> Vector2 {
+    fn div(self, scalar: f64) -> Vector2 {
         Vector2 {
             x: self.x / scalar,
             y: self.y / scalar,

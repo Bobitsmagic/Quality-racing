@@ -1,13 +1,13 @@
-use crate::constants::types::{FType, F_EPSILON};
+use crate::algebra::constants::EPSILON;
 
 use super::vector2::Vector2;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Matrix2 {
-    pub a: FType,
-    pub b: FType,
-    pub c: FType,
-    pub d: FType,
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+    pub d: f64,
 }
 
 pub const IDENTITY: Matrix2 = Matrix2 {
@@ -21,17 +21,17 @@ pub const ZERO: Matrix2 = Matrix2 {
 };
 
 impl Matrix2 {
-    pub fn new(a: FType, b: FType, c: FType, d: FType) -> Matrix2 {
+    pub fn new(a: f64, b: f64, c: f64, d: f64) -> Matrix2 {
         Matrix2 { a, b, c, d }
     }
 
-    pub fn det(self) -> FType {
+    pub fn det(self) -> f64 {
         self.a * self.d - self.b * self.c
     }
 
     pub fn inverse(self) -> Matrix2 {
         let det = self.det();
-        if det.abs() <= F_EPSILON {
+        if det.abs() <= EPSILON {
             return ZERO;
         }
         let inv_det = 1.0 / det;
@@ -52,7 +52,7 @@ impl Matrix2 {
         }
     }
 
-    pub fn rotation(angle: FType) -> Matrix2 {
+    pub fn rotation(angle: f64) -> Matrix2 {
         let (s, c) = angle.sin_cos();
         Matrix2 {
             a: c, b: -s,
@@ -98,7 +98,7 @@ impl std::ops::Mul<Matrix2> for Vector2 {
     }
 }
 
-impl std::ops::Mul<Matrix2> for FType {
+impl std::ops::Mul<Matrix2> for f64 {
     type Output = Matrix2;
 
     fn mul(self, matrix: Matrix2) -> Matrix2 {
@@ -111,10 +111,10 @@ impl std::ops::Mul<Matrix2> for FType {
     }
 }
 
-impl std::ops::Mul<FType> for Matrix2 {
+impl std::ops::Mul<f64> for Matrix2 {
     type Output = Matrix2;
 
-    fn mul(self, scalar: FType) -> Matrix2 {
+    fn mul(self, scalar: f64) -> Matrix2 {
         Matrix2 {
             a: self.a * scalar,
             b: self.b * scalar,
