@@ -1,6 +1,6 @@
 use std::ops::Index;
 
-use crate::{algebra::{self, algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, RenderObject, TextAlign}}};
+use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, RenderObject, TextAlign}}};
 
 pub struct Polygon {
     pub vertices: Vec<Vector2>
@@ -22,9 +22,9 @@ impl Polygon {
         Polygon { vertices }
     }
 
-    pub fn get_lines(&self) -> impl Iterator<Item = (Vector2, Vector2)> + use<'_> {
+    pub fn get_lines(&self) -> impl Iterator<Item = [Vector2; 2]> + use<'_> {
         (0..self.vertices.len()).map(move |i| {
-            (self[i], self[i + 1])
+            [self[i], self[i + 1]]
         })
     }
 
@@ -43,7 +43,7 @@ impl Polygon {
 
     pub fn signed_area(&self) -> f64 {
         let mut area = 0.0;
-        for (v1, v2) in self.get_lines() {
+        for [v1, v2] in self.get_lines() {
             area += v1.x * v2.y - v2.x * v1.y;
         }
         area / 2.0
@@ -59,7 +59,7 @@ impl Polygon {
 
     pub fn path_length(&self) -> f64 {
         let mut length = 0.0;
-        for (v1, v2) in self.get_lines() {
+        for [v1, v2] in self.get_lines() {
             length += (v1 - v2).length();
         }
         length
@@ -68,8 +68,8 @@ impl Polygon {
     pub fn self_intersections(&self) -> Vec<Vector2> {
         let mut intersections = Vec::new();
         
-        for (v1, v2) in self.get_lines() {
-            for (w1, w2) in self.get_lines() {
+        for [v1, v2] in self.get_lines() {
+            for [w1, w2] in self.get_lines() {
                 if v1 != w1 && v1 != w2 && v2 != w1 && v2 != w2 { //Don't check adjacent edges
                     if let Some(intersection) = algorithms::line_line_intersection(v1, v2, w1, w2) {
                         intersections.push(intersection);
@@ -88,8 +88,8 @@ impl Polygon {
     pub fn intersections(&self, other: &Polygon) -> Vec<Vector2> {
         let mut intersections = Vec::new();
         
-        for (v1, v2) in self.get_lines() {
-            for (w1, w2) in other.get_lines() {
+        for [v1, v2] in self.get_lines() {
+            for [w1, w2] in other.get_lines() {
                 if let Some(intersection) = algorithms::line_line_intersection(v1, v2, w1, w2) {
                     intersections.push(intersection);
                 }
@@ -104,13 +104,61 @@ impl Polygon {
         let mut count = 0;
         let p2 = p1 + Vector2::new(1e10, 0.0); // A point far to the right of p1
         
-        for (v1, v2) in self.get_lines() {
+        for [v1, v2] in self.get_lines() {
             if algorithms::line_line_intersection(p1, p2, v1, v2).is_some() {
                 count += 1;
             }
         }
 
         count % 2 == 1
+    }
+
+    pub fn remove_self_intersections(&mut self) {
+        loop {
+            let mut removed = false;
+
+            let edges = self.get_lines().collect::<Vec<_>>();
+
+            for e1 in 0..edges.len() {
+                let [v1, v2] = edges[e1]; 
+                for e2 in (e1 + 2)..edges.len() {
+                    let [w1, w2] = edges[e2];
+                    
+                    if v1 != w1 && v1 != w2 && v2 != w1 && v2 != w2 { //Don't check adjacent edges
+                        if let Some(intersection) = algorithms::line_line_intersection(v1, v2, w1, w2) {
+                            let in_between_count = e2 - e1 - 2;
+
+                            
+                            if in_between_count < self.len() / 2 {
+                                //Remove all elements between e1 and e2
+                                self.vertices.drain((e1 + 1)..=e2);
+
+                                self.vertices.insert(e1 + 1, intersection);
+                            }
+                            else {
+                                //Remove all elements from e2 to end and from start to e1
+                                self.vertices.drain((e2 + 1)..);
+                                self.vertices.drain(0..=e1);
+                                self.vertices.push(intersection);
+                            }
+
+                            removed = true;
+                            break; 
+                        }
+                    }
+                }
+
+                if removed {
+                    break;
+                }                
+            }
+
+            if !removed {
+                break;
+            }
+        }
+
+        
     }
 
     pub fn render(&self, circle_radius: f64, circle_color: RenderColor, line_color: RenderColor) -> Vec<RenderObject> {
@@ -126,7 +174,7 @@ impl Polygon {
         }
 
         // Render edges as lines
-        for (v1, v2) in self.get_lines() {
+        for [v1, v2] in self.get_lines() {
             objects.push(RenderObject::Line {
                 start: v1,
                 end: v2,

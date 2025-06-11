@@ -60,18 +60,20 @@ fn main() {
                 k += 1;
             }
 
-            let pcount = ch.len();
             delete_close_points(&mut ch, 20.0);
 
             let mut render_state = RenderState::new();
 
-            let polygon = Polygon::new(ch);
-            // let objs = polygon.enumerate_vertices(WHITE, 30);
-            // for obj in objs {
-            //     render_state.add_object(obj);
-            // }
+            let skeleton = Polygon::new(ch);
+            let mut track = Track::from_skeleton(skeleton);
+            track.remove_intersecting_walls();
+            
+            let rem_con = track.remove_not_connected_checkpoints();
+            let rem_intersecting = track.remove_intersecting_checkpoints();
+            
+            println!("Removed {} not connected checkpoints", rem_con);
+            println!("Removed {} intersecting checkpoints", rem_intersecting);
 
-            let track = Track::from_skeleton(polygon);
             let objs = track.render();
 
             for obj in objs {

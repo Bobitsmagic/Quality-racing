@@ -37,7 +37,7 @@ impl Track {
         };
     }
 
-    pub fn remove_intersecting_checkpoints(&mut self) {
+    pub fn remove_intersecting_checkpoints(&mut self) -> usize{
         let mut intersects = vec![false; self.check_points.len()];
 
         for i in 0..self.check_points.len() {
@@ -51,6 +51,29 @@ impl Track {
                 }
             }
         }
+
+        let mut removed_count = 0;
+        for i in (0..self.check_points.len()).rev() {
+            if intersects[i] {
+                removed_count += 1;
+                self.check_points.remove(i);
+            }
+        }
+
+        return removed_count;
+    }
+
+    pub fn remove_not_connected_checkpoints(&mut self) -> usize {
+        let pre_count = self.check_points.len();
+        self.check_points.retain(
+            |[p1, p2]| self.inner_wall.vertices.contains(p1) && self.outer_wall.vertices.contains(p2)
+        );
+        return pre_count - self.check_points.len();
+    }
+
+    pub fn remove_intersecting_walls(&mut self) {
+        self.outer_wall.remove_self_intersections();
+        self.inner_wall.remove_self_intersections();
     }
 
     pub fn render(&self) -> Vec<RenderObject> {
