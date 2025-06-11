@@ -1,6 +1,6 @@
 use piston_window::color::WHITE;
 
-use crate::{algebra::vector2::Vector2, gui::{colors::{RED, VIOLET}, render_object::RenderObject}, quality_racing::polygon::Polygon};
+use crate::{algebra::vector2::Vector2, gui::{colors::{RED, VIOLET}, render_object::Object2D}, quality_racing::polygon::Polygon};
 
 pub const WIDTH: f64 = 10.0;
 pub const LENGTH: f64 = 20.0;
@@ -39,7 +39,7 @@ impl Car {
         [front_left, front_right, back_left, back_right]
     }
 
-    pub fn render(&self) -> Vec<RenderObject> {
+    pub fn render(&self) -> Vec<Object2D> {
         let [front_left, front_right, back_left, back_right] = self.get_corners();
         let mut objects = Vec::new();
 
@@ -50,7 +50,7 @@ impl Car {
         
         if self.velocity.length() > 0.0 {
             let end_point = self.position + self.velocity.normalized() * 20.0;
-            objects.push(RenderObject::Line {
+            objects.push(Object2D::Line {
                 start: self.position,
                 end: end_point,
                 color: RED,

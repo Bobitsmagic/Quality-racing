@@ -1,6 +1,6 @@
 use std::ops::Index;
 
-use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, RenderObject, TextAlign}}};
+use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}}};
 
 pub struct Polygon {
     pub vertices: Vec<Vector2>
@@ -176,12 +176,12 @@ impl Polygon {
         return list;
     }
 
-    pub fn render(&self, circle_radius: f64, circle_color: RenderColor, line_color: RenderColor) -> Vec<RenderObject> {
+    pub fn render(&self, circle_radius: f64, circle_color: RenderColor, line_color: RenderColor) -> Vec<Object2D> {
         let mut objects = Vec::new();
 
         // Render vertices as circles
         for vertex in &self.vertices {
-            objects.push(RenderObject::Circle {
+            objects.push(Object2D::Circle {
                 pos: *vertex,
                 radius: circle_radius,
                 color: circle_color.clone(),
@@ -190,7 +190,7 @@ impl Polygon {
 
         // Render edges as lines
         for [v1, v2] in self.get_lines() {
-            objects.push(RenderObject::Line {
+            objects.push(Object2D::Line {
                 start: v1,
                 end: v2,
                 color: line_color.clone(),
@@ -200,10 +200,10 @@ impl Polygon {
         objects
     }
 
-    pub fn enumerate_vertices(&self, color: RenderColor, size: u32) -> Vec<RenderObject> {
+    pub fn enumerate_vertices(&self, color: RenderColor, size: u32) -> Vec<Object2D> {
         let mut objects = Vec::new();
         for (i, vertex) in self.vertices.iter().enumerate() {
-            objects.push(RenderObject::Text {
+            objects.push(Object2D::Text {
                 pos: *vertex,
                 text: i.to_string(),
                 color: color,

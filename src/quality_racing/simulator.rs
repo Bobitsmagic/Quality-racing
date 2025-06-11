@@ -27,7 +27,7 @@ impl State {
         // println!("Car Position: {:?}", self.car.position);
     }
 
-    pub fn render(&self) -> Vec<crate::gui::render_object::RenderObject> {
+    pub fn render(&self) -> Vec<crate::gui::render_object::Object2D> {
         let mut objects = Vec::new();
         objects.append(&mut self.track.outer_wall.render(0.0, crate::gui::colors::BLUE, crate::gui::colors::WHITE));
         objects.append(&mut self.track.inner_wall.render(0.0, crate::gui::colors::GREEN, crate::gui::colors::WHITE));

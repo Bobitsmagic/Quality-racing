@@ -1,4 +1,4 @@
-use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject}, quality_racing::{polygon::Polygon, polygon_bezier}};
+use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D}, quality_racing::{polygon::Polygon, polygon_bezier}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -151,12 +151,12 @@ impl RaceTrack {
         return best_pair;
     }
 
-    pub fn render(&self) -> Vec<RenderObject> {
+    pub fn render(&self) -> Vec<Object2D> {
         let mut list = Vec::new();
 
         
         for &[p1, p2] in &self.check_points {
-            list.push(RenderObject::Line { start: p1, end: p2, color: BLUE });
+            list.push(Object2D::Line { start: p1, end: p2, color: BLUE });
         }
         
         list.append(&mut self.outer_wall.render(0.0, WHITE, GREEN));

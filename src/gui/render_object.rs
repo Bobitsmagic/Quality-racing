@@ -1,5 +1,11 @@
-use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
+use gfx::handle::Buffer;
+use gfx::traits::FactoryExt;
+use gfx_device_gl::{Factory, Resources};
+use piston_window::PistonWindow;
 
+use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
+use crate::gui::Vertex;
+use crate::gui::pipe;
 
 #[derive(Clone, Debug)]
 pub enum Align {
@@ -13,7 +19,7 @@ pub struct TextAlign {
 }
 
 #[derive(Clone, Debug)]
-pub enum RenderObject {
+pub enum Object2D {
     Circle {
         pos: Vector2,
         radius: f64,
@@ -33,20 +39,111 @@ pub enum RenderObject {
     }
 }
 
-
-pub fn create_polygon(
-    positions: Vec<Vector2>,
-    color: RenderColor,
-) -> Vec<RenderObject> {
-    let mut objects = Vec::new();
-    for i in 0..positions.len() {
-        let start = positions[i];
-        let end = positions[(i + 1) % positions.len()];
-        objects.push(RenderObject::Line {
-            start,
-            end,
-            color: color.clone(),
-        });
-    }
-    objects
+#[derive(Clone)]
+pub struct Object3D {
+    pub vertex_data: Vec<Vertex>,
+    pub index_data: Vec<u16>,
+    pub vbuf: Option<Buffer<Resources, Vertex>>,
+    pub slice: Option<gfx::Slice<Resources>>,
+    pub data: Option<pipe::Data<Resources>>,
 }
+
+impl Object3D {
+    pub fn new(vertex_data: Vec<Vertex>, index_data: Vec<u16>) -> Self {
+        Object3D {
+            vertex_data,
+            index_data,
+            vbuf: None,
+            slice: None,
+            data: None,
+        }
+    }
+
+    pub fn gen_cube() -> Self {
+        let vertex_data = vec![
+            //top (0, 0, 1)
+            Vertex::new([-1, -1,  1], [0, 0]),
+            Vertex::new([ 1, -1,  1], [1, 0]),
+            Vertex::new([ 1,  1,  1], [1, 1]),
+            Vertex::new([-1,  1,  1], [0, 1]),
+            //bottom (0, 0, -1)
+            Vertex::new([ 1,  1, -1], [0, 0]),
+            Vertex::new([-1,  1, -1], [1, 0]),
+            Vertex::new([-1, -1, -1], [1, 1]),
+            Vertex::new([ 1, -1, -1], [0, 1]),
+            //right (1, 0, 0)
+            Vertex::new([ 1, -1, -1], [0, 0]),
+            Vertex::new([ 1,  1, -1], [1, 0]),
+            Vertex::new([ 1,  1,  1], [1, 1]),
+            Vertex::new([ 1, -1,  1], [0, 1]),
+            //left (-1, 0, 0)
+            Vertex::new([-1,  1,  1], [0, 0]),
+            Vertex::new([-1, -1,  1], [1, 0]),
+            Vertex::new([-1, -1, -1], [1, 1]),
+            Vertex::new([-1,  1, -1], [0, 1]),
+            //front (0, 1, 0)
+            Vertex::new([-1,  1, -1], [0, 0]),
+            Vertex::new([ 1,  1, -1], [1, 0]),
+            Vertex::new([ 1,  1,  1], [1, 1]),
+            Vertex::new([-1,  1,  1], [0, 1]),
+            //back (0, -1, 0)
+            Vertex::new([ 1, -1,  1], [0, 0]),
+            Vertex::new([-1, -1,  1], [1, 0]),
+            Vertex::new([-1, -1, -1], [1, 1]),
+            Vertex::new([ 1, -1, -1], [0, 1]),
+        ];
+
+        let index_data = vec![
+            0,  1,  2,  2,  3,  0, // top
+            4,  6,  5,  6,  4,  7, // bottom
+            8,  9, 10, 10, 11,  8, // right
+            12, 14, 13, 14, 12, 15, // left
+            16, 18, 17, 18, 16, 19, // front
+            20, 21, 22, 22, 23, 20, // back
+        ];
+
+        Object3D {
+            vertex_data,
+            index_data,
+            vbuf: None,
+            slice: None,
+            data: None,
+        }
+    }
+
+    pub fn gen_buffers(&mut self, window: &PistonWindow) {
+        use gfx::traits::*;
+
+        let mut factory = window.factory.clone();
+
+        let (vbuf, slice) = factory.create_vertex_buffer_with_slice
+        (&self.vertex_data, self.index_data.as_slice());
+
+        let texels = [
+            [0xff, 0xff, 0xff, 0x00],
+            [0xff, 0x00, 0x00, 0x00],
+            [0x00, 0xff, 0x00, 0x00],
+            [0x00, 0x00, 0xff, 0x00]
+        ];
+        let (_, texture_view) = factory.create_texture_immutable::<gfx::format::Rgba8>(
+            gfx::texture::Kind::D2(2, 2, gfx::texture::AaMode::Single),
+            gfx::texture::Mipmap::Provided,
+            &[&texels]).unwrap();
+
+        let sinfo = gfx::texture::SamplerInfo::new(
+            gfx::texture::FilterMethod::Bilinear,
+            gfx::texture::WrapMode::Clamp);
+
+        let data = pipe::Data {
+            vbuf,
+            u_model_view_proj: [[0.0; 4]; 4],
+            t_color: (texture_view, factory.create_sampler(sinfo)),
+            out_color: window.output_color.clone(),
+            out_depth: window.output_stencil.clone(),
+        };
+
+        self.data = Some(data);
+        self.slice = Some(slice);
+    }
+}
+

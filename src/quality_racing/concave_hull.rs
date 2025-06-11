@@ -1,6 +1,6 @@
 use std::cmp::max;
 
-use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject, render_state::RenderState}};
+use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D, render_state::RenderState}};
 
 pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
     let mut dataset = point_list.clone();
@@ -75,7 +75,7 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
     let mut render_state = RenderState::new();
 
     for &point in all_points {
-        render_state.add_object(RenderObject::Circle {
+        render_state.add_object(Object2D::Circle {
             pos: point,
             radius: 3.0,
             color: WHITE,
@@ -83,7 +83,7 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
     }
 
     for i in 1..current_hull.len() {
-        render_state.add_object(RenderObject::Line {
+        render_state.add_object(Object2D::Line {
             start: current_hull[i - 1],
             end: current_hull[i],
             color: BLUE,
@@ -93,13 +93,13 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
     
     let mut index = 0;
     for &point in current_hull {
-        render_state.add_object(RenderObject::Circle {
+        render_state.add_object(Object2D::Circle {
             pos: point,
             radius: 5.0,
             color: BLUE,
         });
 
-        render_state.add_object(RenderObject::Text {
+        render_state.add_object(Object2D::Text {
             pos: point,
             text: index.to_string(),
             color: WHITE,
@@ -115,7 +115,7 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
 
     index = 0;
     for &point in neighbours {
-        render_state.add_object(RenderObject::Circle {
+        render_state.add_object(Object2D::Circle {
             pos: point,
             radius: 5.0,
             color: RED,
@@ -145,7 +145,7 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
         index += 1;
     }
 
-    render_state.add_object(RenderObject::Circle {
+    render_state.add_object(Object2D::Circle {
         pos: next_point,
         radius: 5.0,
         color: GREEN,

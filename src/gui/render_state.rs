@@ -1,16 +1,18 @@
 use std::default;
 
-use crate::gui::render_object::RenderObject;
+use crate::gui::render_object::{Object2D, Object3D};
 
 #[derive(Clone)]
 pub struct RenderState {
-    pub objects: Vec<RenderObject>,
+    pub objects_2d: Vec<Object2D>,
+    pub objects_3d: Vec<Object3D>,
 }
 
 impl default::Default for RenderState {
     fn default() -> Self {
         RenderState {
-            objects: Vec::new(),
+            objects_2d: Vec::new(),
+            objects_3d: Vec::new(),
         }
     }
 }
@@ -20,11 +22,11 @@ impl RenderState {
         RenderState::default()
     }
 
-    pub fn add_object(&mut self, obj: RenderObject) {
-        self.objects.push(obj);
+    pub fn add_object(&mut self, obj: Object2D) {
+        self.objects_2d.push(obj);
     }
 
     pub fn clear(&mut self) {
-        self.objects.clear();
+        self.objects_2d.clear();
     }
 }

@@ -2,7 +2,7 @@
 use std::collections::HashSet;
 
 use piston::Button;
-use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, RenderObject, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
+use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -54,7 +54,7 @@ fn main() {
         let res = track.find_biggest_shortcut();
 
         if let Some((p1, p2, reduction)) = res {
-            track_render.push(RenderObject::Line { start: p1, end: p2, color: YELLOW });
+            track_render.push(Object2D::Line { start: p1, end: p2, color: YELLOW });
             println!("Found shortcut with reduction of {} pixels", reduction);
         }             
         println!("Removed {} not connected checkpoints", rem_con);
@@ -67,7 +67,7 @@ fn main() {
         }
 
         for p in rem_walls {
-            track_render.push(RenderObject::Circle { pos: p, radius: 2.0, color: WHITE });
+            track_render.push(Object2D::Circle { pos: p, radius: 2.0, color: WHITE });
         }
 
 
@@ -82,15 +82,17 @@ fn main() {
             }
 
             let input_state = InputState {
-                gas: if keys.contains(&Button::Keyboard(piston::Key::Up)) { 1.0 } else { 0.0 },
-                brake: if keys.contains(&Button::Keyboard(piston::Key::Down)) { 1.0 } else { 0.0 },
-                steering: if keys.contains(&Button::Keyboard(piston::Key::Right)) { -1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::Left)) { 1.0 } else { 0.0 },
+                gas: if keys.contains(&Button::Keyboard(piston::Key::W)) { 1.0 } else { 0.0 },
+                brake: if keys.contains(&Button::Keyboard(piston::Key::S)) { 1.0 } else { 0.0 },
+                steering: if keys.contains(&Button::Keyboard(piston::Key::D)) { -1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::A)) { 1.0 } else { 0.0 },
             };
 
             sim.update(0.1, &input_state);
 
             let mut render_state = RenderState::new();
-            render_state.objects.append(&mut sim.render());
+            render_state.objects_2d.append(&mut sim.render());
+
+            render_state.objects_3d.push(Object3D::gen_cube());
 
             vis_handle.send_render_state(render_state);     
 
