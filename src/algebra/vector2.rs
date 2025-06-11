@@ -95,6 +95,15 @@ impl Vector2 {
             y: angle.sin(),
         }
     }
+
+    pub fn rotated(self, angle: f64) -> Vector2 {
+        let cos_angle = angle.cos();
+        let sin_angle = angle.sin();
+        Vector2 {
+            x: self.x * cos_angle - self.y * sin_angle,
+            y: self.x * sin_angle + self.y * cos_angle,
+        }
+    }
 }
 
 impl Debug for Vector2 {

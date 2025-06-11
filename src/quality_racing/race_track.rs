@@ -1,13 +1,13 @@
 use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::RenderObject}, quality_racing::{polygon::Polygon, polygon_bezier}};
 
-pub struct Track {
+pub struct RaceTrack {
     pub outer_wall: Polygon,
     pub inner_wall: Polygon,
     pub racing_line: Polygon,
     pub check_points: Vec<[Vector2; 2]>,
 }
 
-impl Track {
+impl RaceTrack {
     pub fn from_skeleton(mut skeleton: Polygon) -> Self {
         if skeleton.is_clockwise() {
             skeleton.vertices.reverse();
@@ -29,7 +29,7 @@ impl Track {
             cps.push([p1, p2]);
         }
 
-        return Track {
+        return RaceTrack {
             outer_wall,
             inner_wall,
             racing_line,

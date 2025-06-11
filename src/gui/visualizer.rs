@@ -64,6 +64,7 @@ impl Visualizer {
 
                     _ => {
                         self.input_state.insert(button);
+                        self.handle.send_input_state(self.input_state.clone());
                     }
                 }
             }
@@ -74,6 +75,7 @@ impl Visualizer {
                     }
                     _ => {
                         self.input_state.remove(&button);
+                        self.handle.send_input_state(self.input_state.clone());
                     }
                 }
             } 

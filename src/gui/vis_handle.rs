@@ -1,4 +1,6 @@
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::{collections::HashSet, sync::mpsc::{channel, Receiver, Sender}};
+
+use piston::Button;
 
 use crate::algebra::vector2::Vector2;
 
@@ -7,15 +9,17 @@ use super::{engine_handle::EngineHandle, render_state::RenderState};
 pub struct VisHandle {
     render_sender: Sender<RenderState>,
     click_reciver: Receiver<Vector2>,
-    dt_reciver: Receiver<f64>
+    dt_reciver: Receiver<f64>,
+    input_state_reciver: Receiver<HashSet<Button>>,
 }
 
 impl VisHandle {
-    fn new(render_sender: Sender<RenderState>, click_reciver: Receiver<Vector2>, dt_reciver: Receiver<f64>) -> Self {
+    fn new(render_sender: Sender<RenderState>, click_reciver: Receiver<Vector2>, dt_reciver: Receiver<f64>, input_state_reciver: Receiver<HashSet<Button>>) -> Self {
         VisHandle {
             render_sender,
             click_reciver,
-            dt_reciver
+            dt_reciver,
+            input_state_reciver,
         }
     }
 
@@ -23,9 +27,10 @@ impl VisHandle {
         let (render_sender, render_reciver) = channel();
         let (move_sender, move_reciver) = channel();
         let (dt_sender, dt_reciver) = channel();
+        let (input_state_sender, input_state_reciver) = channel();
 
-        let vis_handle = VisHandle::new(render_sender, move_reciver, dt_reciver);
-        let engine_handle = EngineHandle::new(render_reciver, move_sender, dt_sender);
+        let vis_handle = VisHandle::new(render_sender, move_reciver, dt_reciver, input_state_reciver);
+        let engine_handle = EngineHandle::new(render_reciver, move_sender, dt_sender, input_state_sender);
 
         (vis_handle, engine_handle)
     }
@@ -44,5 +49,9 @@ impl VisHandle {
 
     pub fn try_recive_click(&self) -> Option<Vector2> {
         self.click_reciver.try_recv().ok()
+    }
+
+    pub fn try_recive_input_state(&self) -> Option<HashSet<Button>> {
+        self.input_state_reciver.try_recv().ok()
     }
 }

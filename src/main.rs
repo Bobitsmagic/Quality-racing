@@ -1,5 +1,8 @@
 
-use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, RenderObject, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, point_generation, polygon::Polygon, polygon_bezier, race_track::Track}};
+use std::collections::HashSet;
+
+use piston::Button;
+use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, RenderObject, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -13,98 +16,86 @@ fn main() {
         let window_width = visualizer::WINDOW_WIDTH as f64;
         let window_height = visualizer::WINDOW_HEIGHT as f64;
         let mut rng = ChaCha8Rng::seed_from_u64(2);
-
-        let mut it = 0;
-        let mut valid = 0;
-        let mut uncut = 0; 
+        
+        let margin = 50.0;
+        let ps = point_generation::gen_random_points_uniform(
+            100, 
+            margin, 
+            window_width - margin, 
+            margin, 
+            window_height - margin, 
+            &mut rng
+        );
+        
+        let mut ch = Vec::new();
+        
+        let mut k = 3;
         loop {
-            it += 1;
-            let margin = 50.0;
-            let ps = point_generation::gen_random_points_uniform(
-                100, 
-                margin, 
-                window_width - margin, 
-                margin, 
-                window_height - margin, 
-                &mut rng
-            );
+            let res = concave_hull::concave_hull(&ps, k, &mut Vec::new());
 
-            // let ps = point_generation::gen_poisson_points( 
-            //     margin, 
-            //     window_width - margin, 
-            //     margin, 
-            //     window_height - margin, 
-            //     250.0,
-            //     &mut rng
-            // );
-
-            
-
-            // let ps = point_generation::gen_random_points_gaussian(
-            //     50, 
-            //     window_width / 2.0, 
-            //     window_height / 2.0, 
-            //     window_width / 4.0, 
-            //     window_height / 4.0, 
-            //     &mut rng
-            // );
-            
-            let mut ch = Vec::new();
-            
-            let mut k = 3;
-            loop {
-                let res = concave_hull::concave_hull(&ps, k, &mut Vec::new());
-
-                if let Some(c) = res {
-                    ch = c;
-                    break;
-                }
-
-                k += 1;
+            if let Some(c) = res {
+                ch = c;
+                break;
             }
 
-            delete_close_points(&mut ch, 20.0);
+            k += 1;
+        }
+
+        delete_close_points(&mut ch, 20.0);
+
+        let mut track_render = Vec::new();
+
+        let skeleton = Polygon::new(ch);
+        let mut track = RaceTrack::from_skeleton(skeleton);
+        let rem_walls = track.remove_intersecting_walls();
+        let rem_con = track.remove_not_connected_checkpoints();
+        let rem_intersecting = track.remove_intersecting_checkpoints(); //There are usually no intersecting checkpoints
+
+        let res = track.find_biggest_shortcut();
+
+        if let Some((p1, p2, reduction)) = res {
+            track_render.push(RenderObject::Line { start: p1, end: p2, color: YELLOW });
+            println!("Found shortcut with reduction of {} pixels", reduction);
+        }             
+        println!("Removed {} not connected checkpoints", rem_con);
+        println!("Removed {} intersecting checkpoints", rem_intersecting);
+
+        let objs = track.render();
+
+        for obj in objs {
+            track_render.push(obj);
+        }
+
+        for p in rem_walls {
+            track_render.push(RenderObject::Circle { pos: p, radius: 2.0, color: WHITE });
+        }
+
+
+        let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);
+
+        let mut keys = HashSet::new();
+        loop {
+            while let Some(s) = vis_handle.try_recive_input_state() {
+                keys = s;
+
+                // println!("Keys: {:?}", keys);
+            }
+
+            let input_state = InputState {
+                gas: if keys.contains(&Button::Keyboard(piston::Key::Up)) { 1.0 } else { 0.0 },
+                brake: if keys.contains(&Button::Keyboard(piston::Key::Down)) { 1.0 } else { 0.0 },
+                steering: if keys.contains(&Button::Keyboard(piston::Key::Right)) { -1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::Left)) { 1.0 } else { 0.0 },
+            };
+
+            sim.update(0.016, &input_state);
 
             let mut render_state = RenderState::new();
-
-            let skeleton = Polygon::new(ch);
-            let mut track = Track::from_skeleton(skeleton);
-            let rem_walls = track.remove_intersecting_walls();
-            let rem_con = track.remove_not_connected_checkpoints();
-            let rem_intersecting = track.remove_intersecting_checkpoints(); //There are usually no intersecting checkpoints
-
-            if !track.is_valid() {
-                // println!("{} / {} = {}", valid, it, valid as f64 / it as f64);
-                continue;
-            }
-            valid += 1;
-
-            let res = track.find_biggest_shortcut();
-
-            if let Some((p1, p2, reduction)) = res {
-                if reduction > 300.0 {
-                    println!("{} / {} = {}", uncut, it, uncut as f64 / it as f64);
-                    continue;
-                }
-                render_state.add_object(RenderObject::Line { start: p1, end: p2, color: YELLOW });
-                println!("Found shortcut with reduction of {} pixels", reduction);
-            }             
-            uncut += 1;
-            println!("Removed {} not connected checkpoints", rem_con);
-            println!("Removed {} intersecting checkpoints", rem_intersecting);
-
-            let objs = track.render();
-
-            for obj in objs {
-                render_state.add_object(obj);
-            }
-
-            for p in rem_walls {
-                render_state.add_object(RenderObject::Circle { pos: p, radius: 2.0, color: WHITE });
-            }
+            render_state.objects.append(&mut sim.render());
 
             vis_handle.send_render_state(render_state);     
-            vis_handle.recive_click();
+
+            std::thread::sleep(std::time::Duration::from_millis(100)); // Simulate 60 FPS
+            // vis_handle.recive_click();
         }
     });
     
