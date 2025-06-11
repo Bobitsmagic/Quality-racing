@@ -71,9 +71,84 @@ impl Track {
         return pre_count - self.check_points.len();
     }
 
-    pub fn remove_intersecting_walls(&mut self) {
-        self.outer_wall.remove_self_intersections();
-        self.inner_wall.remove_self_intersections();
+    pub fn remove_intersecting_walls(&mut self) -> Vec<Vector2> {
+        let mut vertices = Vec::new();
+        vertices.append(&mut self.outer_wall.remove_self_intersections());
+        vertices.append(&mut self.inner_wall.remove_self_intersections());
+        return vertices;
+    }
+
+    pub fn is_valid(&self) -> bool {
+        if self.racing_line.has_self_intersections() {
+            return false;
+        }
+        if self.outer_wall.has_self_intersections() {
+            return false;
+        }
+        if self.inner_wall.has_self_intersections() {
+            return false;
+        }
+
+        if self.racing_line.intersections_polygon(&self.outer_wall).len() > 0 {
+            return false;
+        }
+        if self.racing_line.intersections_polygon(&self.inner_wall).len() > 0 {
+            return false;
+        }
+
+        return true;
+    }
+
+    pub fn find_biggest_shortcut(&self) -> Option<(Vector2, Vector2, f64)> {
+        let mut max_reduction = 0.0;
+        let mut best_pair = None;
+        
+        let length = self.racing_line.path_length();
+
+        for i in 0..self.racing_line.len() {
+            for j in (i + 2)..self.racing_line.len() { //skip atleast one point on racing line
+                
+                let mut arc_length = 0.0;
+                for x in i..j {
+                    arc_length += (self.racing_line[x] - self.racing_line[x + 1]).length();
+                }
+
+                if arc_length > length / 2.0 {
+                    arc_length = length - arc_length; 
+                }
+
+                let cut_length = (self.racing_line[i] - self.racing_line[j]).length();
+
+                let reduction = arc_length - cut_length;
+
+                if reduction <= max_reduction {
+                    continue;
+                }
+
+                let inters = self.inner_wall.intersections_line(self.racing_line[i], self.racing_line[j]);
+                if inters.len() > 0 {
+                    continue; //The shortcut intersects the inner wall
+                }
+                let inters = self.outer_wall.intersections_line(self.racing_line[i], self.racing_line[j]);
+                if inters.len() > 0 {
+                    continue; //The shortcut intersects the outer wall
+                }
+                let mut inters = Vec::new();
+                for &[p1, p2] in &self.check_points {
+                    if algebra::algorithms::line_line_intersection(self.racing_line[i], self.racing_line[j], p1, p2).is_some() {
+                        inters.push(true);
+                    }
+                }
+                if inters.len() > 2 {
+                    continue; //The shortcut intersects a checkpoint
+                }
+
+                max_reduction = reduction;
+                best_pair = Some((self.racing_line[i], self.racing_line[j], max_reduction));
+            }
+        }
+
+        return best_pair;
     }
 
     pub fn render(&self) -> Vec<RenderObject> {

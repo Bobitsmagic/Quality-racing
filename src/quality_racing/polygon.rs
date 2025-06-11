@@ -85,7 +85,19 @@ impl Polygon {
         !self.self_intersections().is_empty()
     }
 
-    pub fn intersections(&self, other: &Polygon) -> Vec<Vector2> {
+    pub fn intersections_line(&self, line_start: Vector2, line_end: Vector2) -> Vec<Vector2> {
+        let mut intersections = Vec::new();
+        
+        for [v1, v2] in self.get_lines() {
+            if let Some(intersection) = algorithms::line_line_intersection(line_start, line_end, v1, v2) {
+                intersections.push(intersection);
+            }
+        }
+
+        return intersections;
+    }
+
+    pub fn intersections_polygon(&self, other: &Polygon) -> Vec<Vector2> {
         let mut intersections = Vec::new();
         
         for [v1, v2] in self.get_lines() {
@@ -113,7 +125,9 @@ impl Polygon {
         count % 2 == 1
     }
 
-    pub fn remove_self_intersections(&mut self) {
+    //Returns all removed points
+    pub fn remove_self_intersections(&mut self) -> Vec<Vector2> { 
+        let mut list = Vec::new();
         loop {
             let mut removed = false;
 
@@ -131,14 +145,15 @@ impl Polygon {
                             
                             if in_between_count < self.len() / 2 {
                                 //Remove all elements between e1 and e2
-                                self.vertices.drain((e1 + 1)..=e2);
+                                list.append(&mut self.vertices.drain((e1 + 1)..=e2).collect());
 
                                 self.vertices.insert(e1 + 1, intersection);
                             }
                             else {
                                 //Remove all elements from e2 to end and from start to e1
-                                self.vertices.drain((e2 + 1)..);
-                                self.vertices.drain(0..=e1);
+                                list.append(&mut self.vertices.drain((e2 + 1)..).collect());
+                                list.append(&mut self.vertices.drain(0..=e1).collect());
+
                                 self.vertices.push(intersection);
                             }
 
@@ -158,7 +173,7 @@ impl Polygon {
             }
         }
 
-        
+        return list;
     }
 
     pub fn render(&self, circle_radius: f64, circle_color: RenderColor, line_color: RenderColor) -> Vec<RenderObject> {

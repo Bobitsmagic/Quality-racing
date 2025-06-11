@@ -6,3 +6,4 @@ pub const RED: RenderColor = [1.0, 0.0, 0.0, 1.0];
 pub const GREEN: RenderColor = [0.0, 1.0, 0.0, 1.0];
 pub const BLUE: RenderColor = [0.0, 0.0, 1.0, 1.0];
 pub const LIGHT_BLUE: RenderColor = [0.3, 0.3, 1.0, 1.0];
+pub const YELLOW: RenderColor = [1.0, 1.0, 0.0, 1.0];
