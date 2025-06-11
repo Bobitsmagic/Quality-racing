@@ -31,10 +31,10 @@ impl Default for Car {
 
 impl Car {
     pub fn get_corners(&self) -> [Vector2; 4] {
-        let front_left = self.position + Vector2::new(HALF_WIDTH, HALF_LENGTH).rotated(self.roation);
-        let front_right = self.position + Vector2::new(-HALF_WIDTH, HALF_LENGTH).rotated(self.roation);
-        let back_left = self.position + Vector2::new(HALF_WIDTH, -HALF_LENGTH).rotated(self.roation);
-        let back_right = self.position + Vector2::new(-HALF_WIDTH, -HALF_LENGTH).rotated(self.roation);
+        let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(self.roation);
+        let front_right = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(self.roation);
+        let back_left = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(self.roation);
+        let back_right = self.position + Vector2::new(-HALF_LENGTH, -HALF_WIDTH).rotated(self.roation);
 
         [front_left, front_right, back_left, back_right]
     }

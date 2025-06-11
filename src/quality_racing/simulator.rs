@@ -17,12 +17,13 @@ impl State {
 
     pub fn update(&mut self, dt: f64, input: &InputState) {
         self.time += dt;
+        
+        let car_speed = self.car.rotation_speed;
+        self.car.velocity = Vector2::from_angle(self.car.roation) * car_speed;
+        self.car.rotation_speed += (input.gas - input.brake) * car::ACCELERATION * dt;
+
         self.car.position += self.car.velocity * dt;
-        self.car.roation += self.car.rotation_speed * dt;
-
-        self.car.velocity += Vector2::from_angle(self.car.roation) * (input.gas - input.brake) * car::ACCELERATION * dt;
-        self.car.rotation_speed += input.steering * car::TURNING_RATE * dt;
-
+        self.car.roation += input.steering * car::TURNING_RATE * dt;
         // println!("Car Position: {:?}", self.car.position);
     }
 
