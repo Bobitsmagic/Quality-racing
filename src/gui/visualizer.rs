@@ -44,7 +44,7 @@ impl Visualizer {
 
     pub fn run(&mut self) {
         while let Some(e) = self.window.next() {
-            if let Some(rs) = self.handle.recive_render_state() {
+            while let Some(rs) = self.handle.recive_render_state() {
                 self.latest_render_state = rs;
 
                 // println!("New circle count: {}", self.latest_render_state.objects.len());

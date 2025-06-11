@@ -87,7 +87,7 @@ fn main() {
                 steering: if keys.contains(&Button::Keyboard(piston::Key::Right)) { -1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::Left)) { 1.0 } else { 0.0 },
             };
 
-            sim.update(0.016, &input_state);
+            sim.update(0.1, &input_state);
 
             let mut render_state = RenderState::new();
             render_state.objects.append(&mut sim.render());

@@ -7,9 +7,9 @@ pub const LENGTH: f64 = 20.0;
 pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
-pub const ACCELERATION: f64 = 500.0; // m/s^2
-pub const MAX_SPEED: f64 = 500.0; // m/s
-pub const TURNING_RATE: f64 = 10.0; // radians per second
+pub const ACCELERATION: f64 = 50.0; // m/s^2
+pub const MAX_SPEED: f64 = 50.0; // m/s
+pub const TURNING_RATE: f64 = 1.0; // radians per second
 
 pub struct Car {
     pub position: Vector2,
