@@ -1,9 +1,10 @@
 use std::collections::HashSet;
+use camera_controllers::{CameraPerspective, FirstPerson};
 use gfx::PipelineState;
-use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, UpdateEvent, WindowSettings};
-use piston_window::{graphics, Glyphs, OpenGL, PistonWindow};
+use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, ResizeEvent, UpdateEvent, WindowSettings};
+use piston_window::{graphics, Glyphs, OpenGL, PistonWindow, Window};
 
-use crate::{algebra::vector2::Vector2, gui::{colors::BACKGROUND, render_object::Object2D}};
+use crate::{algebra::vector2::Vector2, gui::{colors::BACKGROUND, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -14,10 +15,13 @@ pub struct Visualizer {
     input_state: HashSet<Button>,
     handle: EngineHandle,
     window: PistonWindow,
-    pso: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
-    data: Option<pipe::Data<gfx_device_gl::Resources>>,
     last_click_pos: [f64; 2],
     cursor_pos: [f64; 2],
+
+    pso: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
+    renderer: Renderer3D,
+    first_person: FirstPerson,
+    projection: vecmath::Matrix4<f32>,
 }
 
 pub const WINDOW_WIDTH: u32 = 1800;
@@ -29,12 +33,6 @@ impl Visualizer {
             use gfx::traits::*;
             use shader_version::Shaders;
             use shader_version::glsl::GLSL;
-            use camera_controllers::{
-                FirstPersonSettings,
-                FirstPerson,
-                CameraPerspective,
-                model_view_projection
-            };
 
         let opengl = OpenGL::V3_2;
         let mut window: PistonWindow =
@@ -68,16 +66,30 @@ impl Visualizer {
             last_click_pos: [0.0, 0.0],
             latest_render_state: RenderState::new(), 
             handle: engine_handle, 
-            window,
             pso,
-            data: None,};
+            projection: get_projection(&window),
+            first_person: FirstPerson::new(
+                [0.5, 0.5, 4.0],
+                camera_controllers::FirstPersonSettings::keyboard_wasd()
+            ),
+            window,
+            renderer: Renderer3D::new()};
     }
 
     pub fn run(&mut self) {
+        
+
         while let Some(e) = self.window.next() {
+            self.first_person.event(&e);
+
             while let Some(rs) = self.handle.recive_render_state() {
                 self.latest_render_state = rs;
 
+                // println!("New circle count: {}", self.latest_render_state.objects.len());
+            }
+
+            while let Some(rs) = self.handle.recive_object() {
+                self.renderer.add_object(rs);
                 // println!("New circle count: {}", self.latest_render_state.objects.len());
             }
             
@@ -116,14 +128,17 @@ impl Visualizer {
             else if let Some(args) = e.update_args() {
                 self.handle.send_dt(args.dt);
             }
+            else if let Some(_) = e.resize_args() {
+                self.renderer.on_resize(&self.window);
+                self.projection = get_projection(&self.window);
+            }
         }
     }
 
     pub fn render_last_state(&mut self, event: Event) -> bool {
         use graphics::*;
 
-
-        if self.latest_render_state.objects_3d.is_empty() {
+        if self.latest_render_state.render_2d {
             self.window.draw_2d(&event, |context, graphics, device| {
                 clear(BACKGROUND, graphics);
 
@@ -171,36 +186,11 @@ impl Visualizer {
         }
         else {
             use piston_window::*;
-            use gfx::traits::*;
             use camera_controllers::{
-                FirstPersonSettings,
-                FirstPerson,
-                CameraPerspective,
                 model_view_projection
             };
 
-            let get_projection = |w: &PistonWindow| {
-                let draw_size = w.window.draw_size();
-                CameraPerspective {
-                    fov: 90.0, near_clip: 0.1, far_clip: 1000.0,
-                    aspect_ratio: (draw_size.width as f32) / (draw_size.height as f32)
-                }.projection()
-            };
-
-            let model = vecmath::mat4_id();            
-            
-
-            let projection = get_projection(&self.window);
-            let first_person = FirstPerson::new(
-                [0.5, 0.5, 4.0],
-                FirstPersonSettings::keyboard_wasd()
-            );
-
-            for i in 0..self.latest_render_state.objects_3d.len() {
-                if self.latest_render_state.objects_3d[i].data.is_none() {
-                    self.latest_render_state.objects_3d[i].gen_buffers(&self.window);
-                }
-            }
+            self.renderer.init_objects(&self.window);
 
             self.window.draw_3d(&event, |window| {
                 let args = event.render_args().unwrap();
@@ -208,19 +198,18 @@ impl Visualizer {
                 window.encoder.clear(&window.output_color, [0.3, 0.3, 0.3, 1.0]);
                 window.encoder.clear_depth(&window.output_stencil, 1.0);
 
-                for i in 0..self.latest_render_state.objects_3d.len() {
+                for obj_lock in &self.renderer.object_list {
                     
-                    let slice = self.latest_render_state.objects_3d[i].slice.as_ref().unwrap();
-
-                    let mut data = self.latest_render_state.objects_3d[i].data.as_ref().unwrap().clone();
+                    let obj = obj_lock.lock().unwrap();
+                    let mut data = obj.data.as_ref().unwrap().clone();
 
                     data.u_model_view_proj = model_view_projection(
-                        model,
-                        first_person.camera(args.ext_dt).orthogonal(),
-                        projection
+                        obj.model_matrix,
+                        self.first_person.camera(args.ext_dt).orthogonal(),
+                        self.projection
                     );
 
-                    window.encoder.draw(&slice, &self.pso, &data);
+                    window.encoder.draw(&obj.slice.as_ref().unwrap(), &self.pso, &data);
                 }
 
             });
@@ -235,4 +224,12 @@ impl Visualizer {
     }
 
 
+}
+
+fn get_projection(w: &PistonWindow) -> vecmath::Matrix4<f32> {
+    let draw_size = w.window.draw_size();
+    CameraPerspective {
+        fov: 90.0, near_clip: 0.1, far_clip: 1000.0,
+        aspect_ratio: (draw_size.width as f32) / (draw_size.height as f32)
+    }.projection()
 }

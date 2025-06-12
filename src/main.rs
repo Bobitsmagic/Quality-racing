@@ -1,5 +1,5 @@
 
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use piston::Button;
 use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
@@ -73,6 +73,8 @@ fn main() {
 
         let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);
 
+        vis_handle.send_object(Arc::new(Mutex::new(Object3D::gen_cube())));
+
         let mut keys = HashSet::new();
         loop {
             while let Some(s) = vis_handle.try_recive_input_state() {
@@ -91,12 +93,18 @@ fn main() {
 
             let mut render_state = RenderState::new();
             render_state.objects_2d.append(&mut sim.render());
+            render_state.render_2d = false;
+            render_state.render_3d = true;
 
-            render_state.objects_3d.push(Object3D::gen_cube());
+
+
+            
+
+            // render_state.objects_3d.push(Object3D::gen_cube());
 
             vis_handle.send_render_state(render_state);     
 
-            std::thread::sleep(std::time::Duration::from_millis(100)); // Simulate 60 FPS
+            std::thread::sleep(std::time::Duration::from_millis(16)); // Simulate 60 FPS
             // vis_handle.recive_click();
         }
     });

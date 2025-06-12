@@ -1,18 +1,26 @@
 use std::default;
 
-use crate::gui::render_object::{Object2D, Object3D};
+use crate::{algebra::vector3::Vector3, gui::render_object::Object2D};
 
 #[derive(Clone)]
 pub struct RenderState {
     pub objects_2d: Vec<Object2D>,
-    pub objects_3d: Vec<Object3D>,
+    pub render_2d: bool,
+    pub render_3d: bool,
+    pub camera_pos: Vector3,
+    pub camera_target: Vector3,
+    pub camera_up: Vector3,
 }
 
 impl default::Default for RenderState {
     fn default() -> Self {
         RenderState {
             objects_2d: Vec::new(),
-            objects_3d: Vec::new(),
+            render_2d: true,
+            render_3d: false,
+            camera_pos: Vector3::new(0.0, 0.0, 10.0),
+            camera_target: Vector3::new(0.0, 0.0, 0.0),
+            camera_up: Vector3::new(0.0, 1.0, 0.0),
         }
     }
 }

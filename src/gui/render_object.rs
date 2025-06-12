@@ -1,7 +1,6 @@
-use gfx::handle::Buffer;
-use gfx::traits::FactoryExt;
 use gfx_device_gl::{Factory, Resources};
 use piston_window::PistonWindow;
+use vecmath::Matrix4;
 
 use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
@@ -41,11 +40,13 @@ pub enum Object2D {
 
 #[derive(Clone)]
 pub struct Object3D {
+    pub is_dirty: bool,
+    pub is_dead: bool,
     pub vertex_data: Vec<Vertex>,
     pub index_data: Vec<u16>,
-    pub vbuf: Option<Buffer<Resources, Vertex>>,
     pub slice: Option<gfx::Slice<Resources>>,
     pub data: Option<pipe::Data<Resources>>,
+    pub model_matrix: vecmath::Matrix4<f32>,
 }
 
 impl Object3D {
@@ -53,10 +54,16 @@ impl Object3D {
         Object3D {
             vertex_data,
             index_data,
-            vbuf: None,
+            is_dirty: true,
+            is_dead: false,
             slice: None,
             data: None,
+            model_matrix: vecmath::mat4_id(),
         }
+    }
+
+    pub fn is_initialized(&self) -> bool {
+        self.slice.is_some() && self.data.is_some()
     }
 
     pub fn gen_cube() -> Self {
@@ -102,13 +109,7 @@ impl Object3D {
             20, 21, 22, 22, 23, 20, // back
         ];
 
-        Object3D {
-            vertex_data,
-            index_data,
-            vbuf: None,
-            slice: None,
-            data: None,
-        }
+        Object3D::new(vertex_data, index_data)
     }
 
     pub fn gen_buffers(&mut self, window: &PistonWindow) {
@@ -144,6 +145,12 @@ impl Object3D {
 
         self.data = Some(data);
         self.slice = Some(slice);
+        self.is_dirty = false;
+    }
+
+    pub fn on_resize(&mut self, window: &PistonWindow) {
+        self.data.as_mut().unwrap().out_color = window.output_color.clone();
+        self.data.as_mut().unwrap().out_depth = window.output_stencil.clone();
     }
 }
 
