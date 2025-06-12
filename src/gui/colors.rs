@@ -7,4 +7,4 @@ pub const GREEN: RenderColor = [0.0, 1.0, 0.0, 1.0];
 pub const BLUE: RenderColor = [0.0, 0.0, 1.0, 1.0];
 pub const LIGHT_BLUE: RenderColor = [0.3, 0.3, 1.0, 1.0];
 pub const YELLOW: RenderColor = [1.0, 1.0, 0.0, 1.0];
-pub const VIOLET: RenderColor = [1.0, 0.0, 1.0, 1.0];
+pub const VIOLET: RenderColor = [0.5, 0.0, 1.0, 1.0];

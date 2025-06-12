@@ -1,4 +1,6 @@
-use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D}, quality_racing::{polygon::Polygon, polygon_bezier}};
+use rand::seq::index;
+
+use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -151,7 +153,7 @@ impl RaceTrack {
         return best_pair;
     }
 
-    pub fn render(&self) -> Vec<Object2D> {
+    pub fn render_2d(&self) -> Vec<Object2D> {
         let mut list = Vec::new();
 
         
@@ -164,6 +166,41 @@ impl RaceTrack {
         list.append(&mut self.racing_line.render(0.0, WHITE, WHITE));
         
         return list;
+    }
+
+    pub fn render_3d(&self) -> Object3D {
+        let mut vertex_data = Vec::new();
+        let mut index_data = Vec::new();
+
+        for offset in 0..self.outer_wall.vertices.len() {
+            index_data.push((offset + vertex_data.len()) as u16);
+            index_data.push((((offset + 1) % self.outer_wall.vertices.len()) + vertex_data.len()) as u16);
+        }
+        for &v in &self.outer_wall.vertices {
+            let v = v * 0.01;
+            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], GREEN));
+        }
+        
+
+        for offset in 0..self.inner_wall.vertices.len() {
+            index_data.push((offset + vertex_data.len()) as u16);
+            index_data.push((((offset + 1) % self.inner_wall.vertices.len()) + vertex_data.len()) as u16);
+        }
+        for &v in &self.inner_wall.vertices {
+             let v = v * 0.01;
+            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], RED));
+        }
+
+        for offset in 0..self.racing_line.vertices.len() {
+            index_data.push((offset + vertex_data.len()) as u16);
+            index_data.push((((offset + 1) % self.racing_line.vertices.len()) + vertex_data.len()) as u16);
+        }
+        for &v in &self.racing_line.vertices {
+             let v = v * 0.01;
+            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], WHITE));
+        }
+        
+        return Object3D::new(vertex_data, index_data);
     }
 }
 

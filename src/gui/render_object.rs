@@ -2,6 +2,7 @@ use gfx_device_gl::{Factory, Resources};
 use piston_window::PistonWindow;
 use vecmath::Matrix4;
 
+use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
 use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
 use crate::gui::pipe;
@@ -69,35 +70,35 @@ impl Object3D {
     pub fn gen_cube() -> Self {
         let vertex_data = vec![
             //top (0, 0, 1)
-            Vertex::new([-1, -1,  1], [0, 0]),
-            Vertex::new([ 1, -1,  1], [1, 0]),
-            Vertex::new([ 1,  1,  1], [1, 1]),
-            Vertex::new([-1,  1,  1], [0, 1]),
+            Vertex::new([-1.0, -1.0,  1.0], RED),
+            Vertex::new([ 1.0, -1.0,  1.0], RED),
+            Vertex::new([ 1.0,  1.0,  1.0], RED),
+            Vertex::new([-1.0,  1.0,  1.0], RED),
             //bottom (0, 0, -1)
-            Vertex::new([ 1,  1, -1], [0, 0]),
-            Vertex::new([-1,  1, -1], [1, 0]),
-            Vertex::new([-1, -1, -1], [1, 1]),
-            Vertex::new([ 1, -1, -1], [0, 1]),
+            Vertex::new([ 1.0,  1.0, -1.0], WHITE),
+            Vertex::new([-1.0,  1.0, -1.0], WHITE),
+            Vertex::new([-1.0, -1.0, -1.0], WHITE),
+            Vertex::new([ 1.0, -1.0, -1.0], WHITE),
             //right (1, 0, 0)
-            Vertex::new([ 1, -1, -1], [0, 0]),
-            Vertex::new([ 1,  1, -1], [1, 0]),
-            Vertex::new([ 1,  1,  1], [1, 1]),
-            Vertex::new([ 1, -1,  1], [0, 1]),
+            Vertex::new([ 1.0, -1.0, -1.0], BLUE),
+            Vertex::new([ 1.0,  1.0, -1.0], BLUE),
+            Vertex::new([ 1.0,  1.0,  1.0], BLUE),
+            Vertex::new([ 1.0, -1.0,  1.0], BLUE),
             //left (-1, 0, 0)
-            Vertex::new([-1,  1,  1], [0, 0]),
-            Vertex::new([-1, -1,  1], [1, 0]),
-            Vertex::new([-1, -1, -1], [1, 1]),
-            Vertex::new([-1,  1, -1], [0, 1]),
+            Vertex::new([-1.0,  1.0,  1.0], GREEN),
+            Vertex::new([-1.0, -1.0,  1.0], GREEN),
+            Vertex::new([-1.0, -1.0, -1.0], GREEN),
+            Vertex::new([-1.0,  1.0, -1.0], GREEN),
             //front (0, 1, 0)
-            Vertex::new([-1,  1, -1], [0, 0]),
-            Vertex::new([ 1,  1, -1], [1, 0]),
-            Vertex::new([ 1,  1,  1], [1, 1]),
-            Vertex::new([-1,  1,  1], [0, 1]),
+            Vertex::new([-1.0,  1.0, -1.0], VIOLET),
+            Vertex::new([ 1.0,  1.0, -1.0], VIOLET),
+            Vertex::new([ 1.0,  1.0,  1.0], VIOLET),
+            Vertex::new([-1.0,  1.0,  1.0], VIOLET),
             //back (0, -1, 0)
-            Vertex::new([ 1, -1,  1], [0, 0]),
-            Vertex::new([-1, -1,  1], [1, 0]),
-            Vertex::new([-1, -1, -1], [1, 1]),
-            Vertex::new([ 1, -1, -1], [0, 1]),
+            Vertex::new([ 1.0, -1.0,  1.0], YELLOW),
+            Vertex::new([-1.0, -1.0,  1.0], YELLOW),
+            Vertex::new([-1.0, -1.0, -1.0], YELLOW),
+            Vertex::new([ 1.0, -1.0, -1.0], YELLOW),
         ];
 
         let index_data = vec![

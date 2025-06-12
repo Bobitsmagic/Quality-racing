@@ -60,7 +60,7 @@ fn main() {
         println!("Removed {} not connected checkpoints", rem_con);
         println!("Removed {} intersecting checkpoints", rem_intersecting);
 
-        let objs = track.render();
+        let objs = track.render_2d();
 
         for obj in objs {
             track_render.push(obj);
@@ -70,10 +70,12 @@ fn main() {
             track_render.push(Object2D::Circle { pos: p, radius: 2.0, color: WHITE });
         }
 
+        vis_handle.send_object(Arc::new(Mutex::new(track.render_3d())));
+        vis_handle.send_object(Arc::new(Mutex::new(Object3D::gen_cube())));
+
 
         let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);
 
-        vis_handle.send_object(Arc::new(Mutex::new(Object3D::gen_cube())));
 
         let mut keys = HashSet::new();
         loop {
@@ -95,10 +97,6 @@ fn main() {
             render_state.objects_2d.append(&mut sim.render());
             render_state.render_2d = false;
             render_state.render_3d = true;
-
-
-
-            
 
             // render_state.objects_3d.push(Object3D::gen_cube());
 

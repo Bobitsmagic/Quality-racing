@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 use camera_controllers::{CameraPerspective, FirstPerson};
-use gfx::PipelineState;
+use gfx::{state, PipelineState, Primitive};
 use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, ResizeEvent, UpdateEvent, WindowSettings};
 use piston_window::{graphics, Glyphs, OpenGL, PistonWindow, Window};
 
-use crate::{algebra::vector2::Vector2, gui::{colors::BACKGROUND, render_object::Object2D, renderer_3d::Renderer3D}};
+use crate::{algebra::vector2::Vector2, gui::{colors::{BACKGROUND, VIOLET}, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -39,6 +39,7 @@ impl Visualizer {
             WindowSettings::new("Quality Racing", [WINDOW_WIDTH, WINDOW_HEIGHT])
             .exit_on_esc(true)
             .graphics_api(opengl)
+            .samples(4)
             .build()
             .unwrap();
 
@@ -47,17 +48,18 @@ impl Visualizer {
         let glyphs: Glyphs = window.load_font("textures/font.ttf").expect(&"Oh no!");
 
         let glsl = opengl.to_glsl();
-        let pso: gfx::PipelineState<gfx_device_gl::Resources, pipe::Meta> = factory.create_pipeline_simple(
-            Shaders::new()
-                .set(GLSL::V1_20, include_str!("../assets/cube_120.glslv"))
+
+        let set = factory.create_shader_set(Shaders::new()
                 .set(GLSL::V1_50, include_str!("../assets/cube_150.glslv"))
                 .get(glsl).unwrap().as_bytes(),
             Shaders::new()
-                .set(GLSL::V1_20, include_str!("../assets/cube_120.glslf"))
                 .set(GLSL::V1_50, include_str!("../assets/cube_150.glslf"))
-                .get(glsl).unwrap().as_bytes(),
-            pipe::new()
-        ).unwrap();
+                .get(glsl).unwrap().as_bytes()).unwrap();
+
+        
+        let pso = factory.create_pipeline_state(&set, Primitive::LineList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
+
+        // Set up the projection matrix
 
         return Visualizer { 
             glyphs,
@@ -69,7 +71,7 @@ impl Visualizer {
             pso,
             projection: get_projection(&window),
             first_person: FirstPerson::new(
-                [0.5, 0.5, 4.0],
+                [WINDOW_WIDTH as f32 / 200.0, WINDOW_HEIGHT as f32 / 200.0, 7.0],
                 camera_controllers::FirstPersonSettings::keyboard_wasd()
             ),
             window,
@@ -184,7 +186,8 @@ impl Visualizer {
                 self.glyphs.factory.encoder.flush(device);
             });
         }
-        else {
+        
+        if self.latest_render_state.render_3d {
             use piston_window::*;
             use camera_controllers::{
                 model_view_projection
@@ -195,7 +198,7 @@ impl Visualizer {
             self.window.draw_3d(&event, |window| {
                 let args = event.render_args().unwrap();
 
-                window.encoder.clear(&window.output_color, [0.3, 0.3, 0.3, 1.0]);
+                window.encoder.clear(&window.output_color, BACKGROUND);
                 window.encoder.clear_depth(&window.output_stencil, 1.0);
 
                 for obj_lock in &self.renderer.object_list {
@@ -214,11 +217,6 @@ impl Visualizer {
 
             });
         }
-
-        
-
-
-        
 
         return true;        
     }
