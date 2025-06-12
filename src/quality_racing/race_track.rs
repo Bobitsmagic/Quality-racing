@@ -1,6 +1,6 @@
 use rand::seq::index;
 
-use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
+use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -181,7 +181,6 @@ impl RaceTrack {
             vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], GREEN));
         }
         
-
         for offset in 0..self.inner_wall.vertices.len() {
             index_data.push((offset + vertex_data.len()) as u16);
             index_data.push((((offset + 1) % self.inner_wall.vertices.len()) + vertex_data.len()) as u16);
@@ -199,8 +198,109 @@ impl RaceTrack {
              let v = v * 0.01;
             vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], WHITE));
         }
+
+        for i in 0..self.check_points.len() {
+            let [p1, p2] = self.check_points[i];
+            index_data.push((vertex_data.len()) as u16);
+            index_data.push((vertex_data.len() + 1) as u16);
+            vertex_data.push(Vertex::new([p1.x as f32 * 0.01, p1.y as f32 * 0.01, 0.0], BLUE));
+            vertex_data.push(Vertex::new([p2.x as f32 * 0.01, p2.y as f32 * 0.01, 0.0], BLUE));
+        }
+
+        for i in (0..self.check_points.len()).step_by(1) {
+            let [p1, p2] = self.check_points[i];
+            let [p3, p4] = self.check_points[(i + 1) % self.check_points.len()];
+
+            let mut poly_vert = Vec::new();
+            let mut start_index = usize::MAX;
+            let mut end_index = usize::MAX;
+
+            for i in 0..self.inner_wall.vertices.len() {
+                if self.inner_wall.vertices[i] == p1 {
+                    start_index = i;
+                }
+            }
+            for i in 1..=self.inner_wall.len() {
+                let index = i % self.inner_wall.len();
+                if self.inner_wall.vertices[index] == p3 {
+                    end_index = index;
+                }
+            }
+
+            
+            if start_index == usize::MAX || end_index == usize::MAX {
+                println!("Error: Could not find start or end index for inner wall polygon");
+                continue;
+            }
+            
+            println!("Start index: {}, End index: {}", start_index, end_index);
+            while start_index != end_index {
+                poly_vert.push(self.inner_wall.vertices[start_index]);
+                start_index = (start_index + 1) % self.inner_wall.len();
+                println!("\t {} {}", start_index, end_index);
+            }
+            poly_vert.push(self.inner_wall.vertices[start_index]);
+
+
+
+            start_index = usize::MAX;
+            end_index = usize::MAX;
+            for i in 0..self.outer_wall.vertices.len() {
+                if self.outer_wall.vertices[i] == p2 {
+                    start_index = i;
+                }
+            }
+            for i in 1..=self.outer_wall.len() {
+                let index = i % self.outer_wall.len();
+                if self.outer_wall.vertices[index] == p4 {
+                    end_index = index;
+                }
+            }
+
+            while start_index != end_index {
+                poly_vert.insert(0, self.outer_wall.vertices[start_index]);
+                start_index = (start_index + 1) % self.outer_wall.len();
+            }
+            poly_vert.insert(0, self.outer_wall.vertices[start_index]);
+
+            // for offset in 0..poly_vert.len() {
+            //     index_data.push((offset + vertex_data.len()) as u16);
+            //     index_data.push((((offset + 1) % poly_vert.len()) + vertex_data.len()) as u16);
+            // }
+            // for &v in &poly_vert {
+            //     let v = v * 0.01;
+            //     vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.01], YELLOW));
+            // }
+
+            let mut triangles = Polygon::new(poly_vert).triangulate();
+            // triangles.clear();
+
+            for triangle in triangles {
+                let v1 = triangle[0] * 0.01;
+                let v2 = triangle[1] * 0.01;
+                let v3 = triangle[2] * 0.01;
+
+                let base_index = vertex_data.len() as u16;
+
+                vertex_data.push(Vertex::new([v1.x as f32, v1.y as f32, 0.01], YELLOW));
+                vertex_data.push(Vertex::new([v2.x as f32, v2.y as f32, 0.01], YELLOW));
+                vertex_data.push(Vertex::new([v3.x as f32, v3.y as f32, 0.01], YELLOW));
+
+                index_data.push(base_index);
+                index_data.push(base_index + 1);
+
+                index_data.push(base_index);
+                index_data.push(base_index + 2);
+
+                index_data.push(base_index + 1);
+                index_data.push(base_index + 2);
+            }
+
+        }
         
-        return Object3D::new(vertex_data, index_data);
+
+        println!("Kek");
+        return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
     }
 }
 

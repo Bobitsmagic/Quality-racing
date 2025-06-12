@@ -19,7 +19,8 @@ pub struct Visualizer {
     last_click_pos: [f64; 2],
     cursor_pos: [f64; 2],
 
-    pso: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
+    triangle_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
+    line_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
     renderer: Renderer3D,
     first_person: FirstPerson,
     projection: vecmath::Matrix4<f32>,
@@ -58,7 +59,9 @@ impl Visualizer {
                 .get(glsl).unwrap().as_bytes()).unwrap();
 
         
-        let pso = factory.create_pipeline_state(&set, Primitive::LineList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
+        let line_list = factory.create_pipeline_state(&set, Primitive::LineList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
+
+        let triangle_list = factory.create_pipeline_state(&set, Primitive::TriangleList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
 
         // Set up the projection matrix
 
@@ -69,7 +72,8 @@ impl Visualizer {
             last_click_pos: [0.0, 0.0],
             latest_render_state: RenderState::new(), 
             handle: engine_handle, 
-            pso,
+            triangle_pipeline: triangle_list,
+            line_pipeline: line_list,
             projection: get_projection(&window),
             first_person: FirstPerson::new(
                 [WINDOW_WIDTH as f32 / 200.0, WINDOW_HEIGHT as f32 / 200.0, 7.0],
@@ -213,7 +217,12 @@ impl Visualizer {
                         self.projection
                     );
 
-                    window.encoder.draw(&obj.slice.as_ref().unwrap(), &self.pso, &data);
+                    let pl = match obj.primitive_type {
+                        Primitive::LineList => &self.line_pipeline,
+                        Primitive::TriangleList => &self.triangle_pipeline,
+                        _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
+                    };
+                    window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
                 }
 
             });

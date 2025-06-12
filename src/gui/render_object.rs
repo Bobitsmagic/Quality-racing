@@ -1,3 +1,6 @@
+use std::primitive;
+
+use gfx::Primitive;
 use gfx_device_gl::{Factory, Resources};
 use piston_window::PistonWindow;
 use vecmath::Matrix4;
@@ -45,13 +48,14 @@ pub struct Object3D {
     pub is_dead: bool,
     pub vertex_data: Vec<Vertex>,
     pub index_data: Vec<u16>,
+    pub primitive_type: gfx::Primitive,
     pub slice: Option<gfx::Slice<Resources>>,
     pub data: Option<pipe::Data<Resources>>,
     pub model_matrix: vecmath::Matrix4<f32>,
 }
 
 impl Object3D {
-    pub fn new(vertex_data: Vec<Vertex>, index_data: Vec<u16>) -> Self {
+    pub fn new(vertex_data: Vec<Vertex>, index_data: Vec<u16>, primitive: Primitive) -> Self {
         Object3D {
             vertex_data,
             index_data,
@@ -59,6 +63,7 @@ impl Object3D {
             is_dead: false,
             slice: None,
             data: None,
+            primitive_type: primitive,
             model_matrix: vecmath::mat4_id(),
         }
     }
@@ -110,7 +115,7 @@ impl Object3D {
             20, 21, 22, 22, 23, 20, // back
         ];
 
-        Object3D::new(vertex_data, index_data)
+        Object3D::new(vertex_data, index_data, Primitive::TriangleList)
     }
 
     pub fn gen_buffers(&mut self, window: &PistonWindow) {
