@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use camera_controllers::{CameraPerspective, FirstPerson};
 use gfx::{state, PipelineState, Primitive};
+use graphics::color::{gamma_linear_to_srgb, gamma_srgb_to_linear};
 use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, ResizeEvent, UpdateEvent, WindowSettings};
 use piston_window::{graphics, Glyphs, OpenGL, PistonWindow, Window};
 
@@ -198,7 +199,7 @@ impl Visualizer {
             self.window.draw_3d(&event, |window| {
                 let args = event.render_args().unwrap();
 
-                window.encoder.clear(&window.output_color, BACKGROUND);
+                window.encoder.clear(&window.output_color, gamma_srgb_to_linear(BACKGROUND));
                 window.encoder.clear_depth(&window.output_stencil, 1.0);
 
                 for obj_lock in &self.renderer.object_list {
