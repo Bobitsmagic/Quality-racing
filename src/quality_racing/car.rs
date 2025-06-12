@@ -1,6 +1,6 @@
 use piston_window::color::WHITE;
 
-use crate::{algebra::vector2::Vector2, gui::{colors::{RED, VIOLET}, render_object::Object2D}, quality_racing::polygon::Polygon};
+use crate::{algebra::vector2::Vector2, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
 
 pub const WIDTH: f64 = 10.0;
 pub const LENGTH: f64 = 20.0;
@@ -39,7 +39,7 @@ impl Car {
         [front_left, front_right, back_left, back_right]
     }
 
-    pub fn render(&self) -> Vec<Object2D> {
+    pub fn render_2d(&self) -> Vec<Object2D> {
         let [front_left, front_right, back_left, back_right] = self.get_corners();
         let mut objects = Vec::new();
 
@@ -58,5 +58,49 @@ impl Car {
         }
 
         objects
+    }
+
+    pub fn render_3d(&self) -> Object3D {
+        let [front_left, front_right, back_left, back_right] = self.get_corners();
+        
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+
+        Polygon::new(vec![front_left - self.position, front_right - self.position, back_right - self.position, back_left - self.position]).add_line_data(VIOLET, &mut vertices, &mut indices);
+
+        for i in 0..vertices.len() {
+            vertices[i].a_pos[2] = 0.2;
+        }
+
+        return Object3D::new(vertices, indices, gfx::Primitive::LineList);
+    }
+
+    pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
+        let scale = 0.01;
+        let cos = self.roation.cos() as f32;
+        let sin = self.roation.sin() as f32;
+
+        let rotation = [
+            [cos, sin, 0.0, 0.0],
+            [-sin, cos, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0]
+        ];
+
+        let transl = [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [self.position.x as f32 * scale , 0.00001, self.position.y as f32 * scale, 1.0]
+        ];
+
+        let sm = [
+            [scale, 0.0, 0.0, 0.0],
+            [0.0, 0.0, scale, 0.0],
+            [0.0, scale, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0]
+        ];
+
+        return vecmath::col_mat4_mul(vecmath::col_mat4_mul(transl, sm), rotation);
     }
 }

@@ -18,7 +18,7 @@ impl default::Default for RenderState {
             objects_2d: Vec::new(),
             render_2d: true,
             render_3d: false,
-            camera_pos: Vector3::new(0.0, 0.0, 10.0),
+            camera_pos: Vector3::new(0.0, 0.0, 5.0),
             camera_target: Vector3::new(0.0, 0.0, 0.0),
             camera_up: Vector3::new(0.0, 1.0, 0.0),
         }

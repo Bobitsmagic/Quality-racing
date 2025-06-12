@@ -3,7 +3,7 @@ use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use graphics::line;
 use piston::Button;
-use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
+use quality_framework::{algebra::{vector2::Vector2, vector3::Vector3}, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self, Car}, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -90,27 +90,40 @@ fn main() {
 
         let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);
 
+        let car_obj = Arc::new(Mutex::new(sim.car.render_3d()));
+
+        vis_handle.send_object(car_obj.clone());
 
         let mut keys = HashSet::new();
         loop {
             while let Some(s) = vis_handle.try_recive_input_state() {
                 keys = s;
-
-                // println!("Keys: {:?}", keys);
             }
 
             let input_state = InputState {
                 gas: if keys.contains(&Button::Keyboard(piston::Key::W)) { 1.0 } else { 0.0 },
                 brake: if keys.contains(&Button::Keyboard(piston::Key::S)) { 1.0 } else { 0.0 },
-                steering: if keys.contains(&Button::Keyboard(piston::Key::D)) { -1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::A)) { 1.0 } else { 0.0 },
+                steering: if keys.contains(&Button::Keyboard(piston::Key::D)) { 1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::A)) { -1.0 } else { 0.0 },
             };
+
 
             sim.update(0.1, &input_state);
 
+            car_obj.lock().unwrap().model_matrix = sim.car.get_model_matrix();
+
             let mut render_state = RenderState::new();
+
             render_state.objects_2d.append(&mut sim.render());
             render_state.render_2d = false;
             render_state.render_3d = true;
+            let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 100.0;
+            let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH;
+
+            render_state.camera_pos = Vector3::new(pos.x * scale as f64, 0.1, pos.y * scale as f64);
+            
+            render_state.camera_target = Vector3::new(look_at.x * scale as f64, 0.07
+                , look_at.y * scale as f64);
+
 
             // render_state.objects_3d.push(Object3D::gen_cube());
 

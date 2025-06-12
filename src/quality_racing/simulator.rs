@@ -32,7 +32,7 @@ impl State {
         objects.append(&mut self.track.outer_wall.render(0.0, crate::gui::colors::BLUE, crate::gui::colors::WHITE));
         objects.append(&mut self.track.inner_wall.render(0.0, crate::gui::colors::GREEN, crate::gui::colors::WHITE));
         objects.append(&mut self.track.racing_line.render(0.0, crate::gui::colors::YELLOW, crate::gui::colors::WHITE));
-        objects.append(&mut self.car.render());
+        objects.append(&mut self.car.render_2d());
         objects
     }
 }

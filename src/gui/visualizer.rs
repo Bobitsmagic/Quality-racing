@@ -4,6 +4,7 @@ use gfx::{state, PipelineState, Primitive};
 use graphics::color::{gamma_linear_to_srgb, gamma_srgb_to_linear};
 use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, ResizeEvent, UpdateEvent, WindowSettings};
 use piston_window::{graphics, Glyphs, OpenGL, PistonWindow, Window};
+use vecmath::Matrix4;
 
 use crate::{algebra::vector2::Vector2, gui::{colors::{BACKGROUND, VIOLET}, render_object::Object2D, renderer_3d::Renderer3D}};
 
@@ -26,8 +27,8 @@ pub struct Visualizer {
     projection: vecmath::Matrix4<f32>,
 }
 
-pub const WINDOW_WIDTH: u32 = 1800;
-pub const WINDOW_HEIGHT: u32 = 1200;
+pub const WINDOW_WIDTH: u32 = 1600;
+pub const WINDOW_HEIGHT: u32 = 1000;
 
 impl Visualizer {
     pub fn new(engine_handle: EngineHandle) -> Self {
@@ -46,6 +47,7 @@ impl Visualizer {
             .unwrap();
 
 
+        window.set_capture_cursor(true);
         let mut factory = window.factory.clone();
         let glyphs: Glyphs = window.load_font("textures/font.ttf").expect(&"Oh no!");
 
@@ -65,6 +67,12 @@ impl Visualizer {
 
         // Set up the projection matrix
 
+        let first_person =  FirstPerson::new(
+                [10.0, 1.0, 1.0],
+                camera_controllers::FirstPersonSettings::keyboard_wasd()
+            );
+        
+        
         return Visualizer { 
             glyphs,
             input_state: HashSet::new(),
@@ -75,19 +83,19 @@ impl Visualizer {
             triangle_pipeline: triangle_list,
             line_pipeline: line_list,
             projection: get_projection(&window),
-            first_person: FirstPerson::new(
-                [WINDOW_WIDTH as f32 / 200.0, WINDOW_HEIGHT as f32 / 200.0, 7.0],
-                camera_controllers::FirstPersonSettings::keyboard_wasd()
-            ),
+            first_person,    
             window,
             renderer: Renderer3D::new()};
     }
 
     pub fn run(&mut self) {
+        use piston_window::*;
         
 
         while let Some(e) = self.window.next() {
-            self.first_person.event(&e);
+            if self.input_state.contains(&Button::Mouse(MouseButton::Left)) {
+                self.first_person.event(&e);
+            }
 
             while let Some(rs) = self.handle.recive_render_state() {
                 self.latest_render_state = rs;
@@ -110,24 +118,27 @@ impl Visualizer {
                         self.last_click_pos = self.cursor_pos.clone();
 
                         self.handle.send_click(Vector2::new(self.cursor_pos[0], self.cursor_pos[1]));
+
+                        self.window.set_capture_cursor(true);
                     }
 
-                    _ => {
-                        self.input_state.insert(button);
-                        self.handle.send_input_state(self.input_state.clone());
-                    }
+                    _ => { }
                 }
+
+                self.input_state.insert(button);
+                self.handle.send_input_state(self.input_state.clone());
             }
             else if let Some(button) = e.release_args() {
                 match button {
                     Button::Mouse(MouseButton::Left) => {
-                        
+                        self.window.set_capture_cursor(false);
                     }
                     _ => {
-                        self.input_state.remove(&button);
-                        self.handle.send_input_state(self.input_state.clone());
                     }
                 }
+                
+                self.input_state.remove(&button);
+                self.handle.send_input_state(self.input_state.clone());
             } 
             else if let Some(pos) = e.mouse_cursor_args() {
                 self.cursor_pos = pos;
@@ -200,6 +211,23 @@ impl Visualizer {
 
             self.renderer.init_objects(&self.window);
 
+            let eye = self.latest_render_state.camera_pos;
+            let target = self.latest_render_state.camera_target;
+            let up = self.latest_render_state.camera_up;
+
+            let view_matrix = nalgebra_glm::look_at_lh(
+                &nalgebra_glm::vec3(eye.x as f32, eye.y as f32, eye.z as f32),
+                &nalgebra_glm::vec3(target.x as f32, target.y as f32, target.z as f32),
+                &nalgebra_glm::vec3(up.x as f32, up.y as f32, up.z as f32)
+            );
+
+            let mut view = [[0.0; 4]; 4];
+            for i in 0..4 {
+                for j in 0..4 {
+                    view[i][j] = view_matrix[(j, i)];
+                }
+            }
+
             self.window.draw_3d(&event, |window| {
                 let args = event.render_args().unwrap();
 
@@ -213,7 +241,7 @@ impl Visualizer {
 
                     data.u_model_view_proj = model_view_projection(
                         obj.model_matrix,
-                        self.first_person.camera(args.ext_dt).orthogonal(),
+                        view,
                         self.projection
                     );
 
