@@ -1,6 +1,6 @@
 use std::ops::Index;
 
-use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}}};
+use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}, Vertex}};
 
 pub struct Polygon {
     pub vertices: Vec<Vector2>
@@ -190,6 +190,43 @@ impl Polygon {
         }
 
         return list;
+    }
+
+    pub fn find_enclosed_points(&self, start: Vector2, end: Vector2) -> Vec<Vector2> {
+        let mut start_index = usize::MAX;
+        let mut end_index = usize::MAX;
+
+        for (i, vertex) in self.vertices.iter().enumerate() {
+            if *vertex == start {
+                start_index = i;
+            }
+            if *vertex == end {
+                end_index = i;
+            }
+        }
+
+        if start_index == usize::MAX || end_index == usize::MAX {
+            return Vec::new(); // Start or end point not found in the polygon
+        }
+
+        let mut enclosed_points = Vec::new();
+        while start_index != end_index {
+            enclosed_points.push(self[start_index]);
+            start_index = (start_index + 1) % self.len();
+        }
+        enclosed_points.push(self[end_index]);
+
+        return enclosed_points;
+    }
+
+    pub fn add_line_data(&self, color: RenderColor, vertex_data: &mut Vec<Vertex>, index_data: &mut Vec<u16>) {
+        for offset in 0..self.len() {
+            index_data.push((offset + vertex_data.len()) as u16);
+            index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u16);
+        }
+        for &v in &self.vertices {
+            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], color));
+        }
     }
 
     pub fn triangulate(&self) -> Vec<[Vector2; 3]> {

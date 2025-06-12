@@ -1,6 +1,7 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
+use graphics::line;
 use piston::Button;
 use quality_framework::{algebra::vector2::Vector2, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::Car, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
 use rand::{Rng, SeedableRng};
@@ -70,8 +71,21 @@ fn main() {
             track_render.push(Object2D::Circle { pos: p, radius: 2.0, color: WHITE });
         }
 
-        vis_handle.send_object(Arc::new(Mutex::new(track.render_3d())));
-        vis_handle.send_object(Arc::new(Mutex::new(Object3D::gen_cube())));
+        let line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
+        let floor_obj = Arc::new(Mutex::new(track.render_floor()));
+
+        let scale = 0.01;
+        let m4 = [
+            [scale, 0.0, 0.0, 0.0],
+            [0.0, 0.0, scale, 0.0],
+            [0.0, scale, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0]
+        ];
+        line_obj.lock().unwrap().model_matrix = m4;
+        floor_obj.lock().unwrap().model_matrix = m4;
+
+        vis_handle.send_object(line_obj);
+        vis_handle.send_object(floor_obj);
 
 
         let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);

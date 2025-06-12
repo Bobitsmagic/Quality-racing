@@ -1,6 +1,6 @@
 use rand::seq::index;
 
-use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
+use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -168,43 +168,25 @@ impl RaceTrack {
         return list;
     }
 
-    pub fn render_3d(&self) -> Object3D {
+
+    pub fn render_lines_3d(&self, triangulation: bool) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
 
-        for offset in 0..self.outer_wall.vertices.len() {
-            index_data.push((offset + vertex_data.len()) as u16);
-            index_data.push((((offset + 1) % self.outer_wall.vertices.len()) + vertex_data.len()) as u16);
-        }
-        for &v in &self.outer_wall.vertices {
-            let v = v * 0.01;
-            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], GREEN));
-        }
-        
-        for offset in 0..self.inner_wall.vertices.len() {
-            index_data.push((offset + vertex_data.len()) as u16);
-            index_data.push((((offset + 1) % self.inner_wall.vertices.len()) + vertex_data.len()) as u16);
-        }
-        for &v in &self.inner_wall.vertices {
-             let v = v * 0.01;
-            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], RED));
-        }
-
-        for offset in 0..self.racing_line.vertices.len() {
-            index_data.push((offset + vertex_data.len()) as u16);
-            index_data.push((((offset + 1) % self.racing_line.vertices.len()) + vertex_data.len()) as u16);
-        }
-        for &v in &self.racing_line.vertices {
-             let v = v * 0.01;
-            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], WHITE));
-        }
+        self.inner_wall.add_line_data(RED, &mut vertex_data, &mut index_data);
+        self.outer_wall.add_line_data(GREEN, &mut vertex_data, &mut index_data);
+        self.racing_line.add_line_data(WHITE, &mut vertex_data, &mut index_data);
 
         for i in 0..self.check_points.len() {
             let [p1, p2] = self.check_points[i];
             index_data.push((vertex_data.len()) as u16);
             index_data.push((vertex_data.len() + 1) as u16);
-            vertex_data.push(Vertex::new([p1.x as f32 * 0.01, p1.y as f32 * 0.01, 0.0], BLUE));
-            vertex_data.push(Vertex::new([p2.x as f32 * 0.01, p2.y as f32 * 0.01, 0.0], BLUE));
+            vertex_data.push(Vertex::new([p1.x as f32, p1.y as f32, 0.0], BLUE));
+            vertex_data.push(Vertex::new([p2.x as f32, p2.y as f32, 0.0], BLUE));
+        }
+
+        if !triangulation {
+            return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
         }
 
         for i in (0..self.check_points.len()).step_by(1) {
@@ -212,73 +194,19 @@ impl RaceTrack {
             let [p3, p4] = self.check_points[(i + 1) % self.check_points.len()];
 
             let mut poly_vert = Vec::new();
-            let mut start_index = usize::MAX;
-            let mut end_index = usize::MAX;
+            poly_vert.append(&mut self.inner_wall.find_enclosed_points(p1, p3));
 
-            for i in 0..self.inner_wall.vertices.len() {
-                if self.inner_wall.vertices[i] == p1 {
-                    start_index = i;
-                }
-            }
-            for i in 1..=self.inner_wall.len() {
-                let index = i % self.inner_wall.len();
-                if self.inner_wall.vertices[index] == p3 {
-                    end_index = index;
-                }
-            }
-
-            
-            if start_index == usize::MAX || end_index == usize::MAX {
-                println!("Error: Could not find start or end index for inner wall polygon");
-                continue;
-            }
-            
-            println!("Start index: {}, End index: {}", start_index, end_index);
-            while start_index != end_index {
-                poly_vert.push(self.inner_wall.vertices[start_index]);
-                start_index = (start_index + 1) % self.inner_wall.len();
-                println!("\t {} {}", start_index, end_index);
-            }
-            poly_vert.push(self.inner_wall.vertices[start_index]);
-
-
-
-            start_index = usize::MAX;
-            end_index = usize::MAX;
-            for i in 0..self.outer_wall.vertices.len() {
-                if self.outer_wall.vertices[i] == p2 {
-                    start_index = i;
-                }
-            }
-            for i in 1..=self.outer_wall.len() {
-                let index = i % self.outer_wall.len();
-                if self.outer_wall.vertices[index] == p4 {
-                    end_index = index;
-                }
-            }
-
-            while start_index != end_index {
-                poly_vert.insert(0, self.outer_wall.vertices[start_index]);
-                start_index = (start_index + 1) % self.outer_wall.len();
-            }
-            poly_vert.insert(0, self.outer_wall.vertices[start_index]);
-
-            // for offset in 0..poly_vert.len() {
-            //     index_data.push((offset + vertex_data.len()) as u16);
-            //     index_data.push((((offset + 1) % poly_vert.len()) + vertex_data.len()) as u16);
-            // }
-            // for &v in &poly_vert {
-            //     let v = v * 0.01;
-            //     vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.01], YELLOW));
-            // }
-
-            let mut triangles = Polygon::new(poly_vert).triangulate();
+            let mut outer_points = self.outer_wall.find_enclosed_points(p2, p4);
+            outer_points.reverse();
+            poly_vert.append(&mut outer_points);
+        
+            let triangles = Polygon::new(poly_vert).triangulate();
             // triangles.clear();
 
             for triangle in triangles {
-                let v1 = triangle[0] * 0.01;
-                let v2 = triangle[1] * 0.01;
-                let v3 = triangle[2] * 0.01;
+                let v1 = triangle[0];
+                let v2 = triangle[1];
+                let v3 = triangle[2];
 
                 let base_index = vertex_data.len() as u16;
 
@@ -295,12 +223,46 @@ impl RaceTrack {
                 index_data.push(base_index + 1);
                 index_data.push(base_index + 2);
             }
-
         }
         
-
-        println!("Kek");
         return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
+    }
+
+    pub fn render_floor(&self) -> Object3D {
+        let mut vertex_data = Vec::new();
+        let mut index_data = Vec::new();
+
+        for i in (0..self.check_points.len()).step_by(1) {
+            let [p1, p2] = self.check_points[i];
+            let [p3, p4] = self.check_points[(i + 1) % self.check_points.len()];
+
+            let mut poly_vert = Vec::new();
+            poly_vert.append(&mut self.inner_wall.find_enclosed_points(p1, p3));
+
+            let mut outer_points = self.outer_wall.find_enclosed_points(p2, p4);
+            outer_points.reverse();
+            poly_vert.append(&mut outer_points);
+        
+            let triangles = Polygon::new(poly_vert).triangulate();
+
+            for triangle in triangles {
+                let v1 = triangle[0];
+                let v2 = triangle[1];
+                let v3 = triangle[2];
+
+                let base_index = vertex_data.len() as u16;
+
+                vertex_data.push(Vertex::new([v1.x as f32, v1.y as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v2.x as f32, v2.y as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v3.x as f32, v3.y as f32, -1.0], ROAD_COLOR));
+
+                index_data.push(base_index);
+                index_data.push(base_index + 1);
+                index_data.push(base_index + 2);
+            }
+        }
+
+        return Object3D::new(vertex_data, index_data, gfx::Primitive::TriangleList);
     }
 }
 
