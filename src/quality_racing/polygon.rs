@@ -1,6 +1,6 @@
 use std::ops::Index;
 
-use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}, Vertex}};
+use crate::{algebra::{algorithms, vector::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}, Vertex}};
 
 pub struct Polygon {
     pub vertices: Vec<Vector2>
@@ -15,9 +15,8 @@ impl Polygon {
         let mut vertices = Vec::with_capacity(n);
         for i in 0..n {
             let angle = 2.0 * std::f64::consts::PI * (i as f64 / n as f64);
-            let x = center.x + radius * angle.cos();
-            let y = center.y + radius * angle.sin();
-            vertices.push(Vector2::new(x, y));
+            let v = Vector2::from_angle(angle) * radius + center;
+            vertices.push(v);
         }
         Polygon { vertices }
     }
@@ -44,7 +43,7 @@ impl Polygon {
     pub fn signed_area(&self) -> f64 {
         let mut area = 0.0;
         for [v1, v2] in self.get_lines() {
-            area += v1.x * v2.y - v2.x * v1.y;
+            area += v1.determinant(v2);
         }
         area / 2.0
     }
@@ -225,7 +224,7 @@ impl Polygon {
             index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u16);
         }
         for &v in &self.vertices {
-            vertex_data.push(Vertex::new([v.x as f32, v.y as f32, 0.0], color));
+            vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, 0.0], color));
         }
     }
 

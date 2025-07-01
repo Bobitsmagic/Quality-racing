@@ -1,6 +1,6 @@
 use piston_window::color::WHITE;
 
-use crate::{algebra::vector2::Vector2, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
+use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
 
 pub const WIDTH: f64 = 10.0;
 pub const LENGTH: f64 = 20.0;
@@ -85,31 +85,16 @@ impl Car {
     }
 
     pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
-        let scale = 0.01;
-        let cos = self.roation.cos() as f32;
-        let sin = self.roation.sin() as f32;
+        let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.roation));
 
-        let rotation = [
-            [cos, sin, 0.0, 0.0],
-            [-sin, cos, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0]
-        ];
+        let trans = Matrix4::translation(
+            self.position.x() as f64 * 0.01,
+            0.00001,
+            self.position.y() as f64 * 0.01
+        );
 
-        let transl = [
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            [self.position.x as f32 * scale , 0.00001, self.position.y as f32 * scale, 1.0]
-        ];
+        let sm = Matrix4::from_m3(Matrix3::scale(0.01)) * Matrix4::permutation(&[0, 2, 1, 3]);
 
-        let sm = [
-            [scale, 0.0, 0.0, 0.0],
-            [0.0, 0.0, scale, 0.0],
-            [0.0, scale, 0.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0]
-        ];
-
-        return vecmath::col_mat4_mul(vecmath::col_mat4_mul(transl, sm), rotation);
+        return (trans * sm * rm).transpose().to_vecmath();
     }
 }

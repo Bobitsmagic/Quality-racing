@@ -1,4 +1,6 @@
-use super::vector2::Vector2;
+use crate::algebra::matrix::Matrix2;
+
+use super::vector::Vector2;
 
 pub fn line_line_intersection(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2) -> Option<Vector2> {
     let d1 = p2 - p1;
@@ -16,19 +18,20 @@ pub fn line_line_intersection(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2
     return None;
 }
 
-pub fn ray_intersection(p1: Vector2, d1: Vector2, p2: Vector2, d2: Vector2) -> Option<(f64, f64)> { 
-    let det = d1.x * d2.y - d1.y * d2.x;
+pub fn ray_intersection(p1: Vector2, d1: Vector2, p2: Vector2, d2: Vector2) -> Option<(f64, f64)> {
+    // let det = d1.x * d2.y - d1.y * d2.x;
+    let det = Matrix2::new([d1, d2]).determinant();
 
     if det == 0.0 {
-        // println!("Lines are parallel: {:?} {:?}", d1, d2);
         return None; // lines are parallel
     }
 
-    let x_dif = p1.x - p2.x;
-    let y_dif = p1.y - p2.y;
-
-    let t = -(x_dif * d2.y - y_dif * d2.x) / det;
-    let u = (y_dif * d1.x - x_dif * d1.y) / det;
+    let dif = p1 - p2;
+    
+    // let t = -(x_dif * d2.y - y_dif * d2.x) / det;
+    let t = Matrix2::new([d2, dif]).determinant() / det;
+    // let u = (y_dif * d1.x - x_dif * d1.y) / det;
+    let u = Matrix2::new([d1, dif]).determinant() / det;
 
     return Some((t, u));
 }

@@ -1,4 +1,4 @@
-use crate::{algebra::{self, vector2::{Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon}};
+use crate::{algebra::{self, vector::{Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -246,8 +246,8 @@ impl RaceTrack {
             let [p1, p2] = self.check_points[i];
             index_data.push((vertex_data.len()) as u16);
             index_data.push((vertex_data.len() + 1) as u16);
-            vertex_data.push(Vertex::new([p1.x as f32, p1.y as f32, 0.0], BLUE));
-            vertex_data.push(Vertex::new([p2.x as f32, p2.y as f32, 0.0], BLUE));
+            vertex_data.push(Vertex::new([p1.x() as f32, p1.y() as f32, 0.0], BLUE));
+            vertex_data.push(Vertex::new([p2.x() as f32, p2.y() as f32, 0.0], BLUE));
         }
 
         if !triangulation {
@@ -275,9 +275,9 @@ impl RaceTrack {
 
                 let base_index = vertex_data.len() as u16;
 
-                vertex_data.push(Vertex::new([v1.x as f32, v1.y as f32, 0.01], YELLOW));
-                vertex_data.push(Vertex::new([v2.x as f32, v2.y as f32, 0.01], YELLOW));
-                vertex_data.push(Vertex::new([v3.x as f32, v3.y as f32, 0.01], YELLOW));
+                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, 0.01], YELLOW));
+                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, 0.01], YELLOW));
+                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, 0.01], YELLOW));
 
                 index_data.push(base_index);
                 index_data.push(base_index + 1);
@@ -317,9 +317,9 @@ impl RaceTrack {
 
                 let base_index = vertex_data.len() as u16;
 
-                vertex_data.push(Vertex::new([v1.x as f32, v1.y as f32, -1.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v2.x as f32, v2.y as f32, -1.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v3.x as f32, v3.y as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, -1.0], ROAD_COLOR));
 
                 index_data.push(base_index);
                 index_data.push(base_index + 1);

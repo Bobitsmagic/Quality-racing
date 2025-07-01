@@ -5,7 +5,7 @@ use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Event};
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
 
-use crate::{algebra::vector2::Vector2, gui::{colors::{BACKGROUND}, render_object::Object2D, renderer_3d::Renderer3D}};
+use crate::{algebra::vector::{Vector2}, gui::{colors::BACKGROUND, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -167,9 +167,9 @@ impl Visualizer {
             let up = self.latest_render_state.camera_up;
 
             let view_matrix = nalgebra_glm::look_at_lh(
-                &nalgebra_glm::vec3(eye.x as f32, eye.y as f32, eye.z as f32),
-                &nalgebra_glm::vec3(target.x as f32, target.y as f32, target.z as f32),
-                &nalgebra_glm::vec3(up.x as f32, up.y as f32, up.z as f32)
+                &eye.to_naglebra_glm_vec3(),
+                &target.to_naglebra_glm_vec3(),
+                &up.to_naglebra_glm_vec3()
             );
 
             let mut view = [[0.0; 4]; 4];
@@ -212,16 +212,19 @@ impl Visualizer {
                 // clear(BACKGROUND, graphics);
 
                 for object in &self.latest_render_state.objects_2d {
-                    fn flip_y(y: f64) -> f64 {
-                        WINDOW_HEIGHT as f64 - y
+                    fn flip_y(pos: Vector2) -> Vector2 {
+                        pos * Vector2::new(1.0, -1.0) + Vector2::new(0.0, WINDOW_HEIGHT as f64)
                     }
 
                     match object {
                         Object2D::Circle { pos, radius, color } => {
-                            ellipse(*color, [pos.x - radius, flip_y(pos.y + radius), radius * 2.0, radius * 2.0], context.transform, graphics);
+                            let p = flip_y(*pos) - Vector2::new(*radius, *radius);
+                            ellipse(*color, [p[0], p[1], radius * 2.0, radius * 2.0], context.transform, graphics);
                         }
                         Object2D::Line { start, end, color } => {
-                            line(*color, 1.0, [start.x, flip_y(start.y), end.x, flip_y(end.y)], context.transform, graphics);
+                            let start = flip_y(*start);
+                            let end = flip_y(*end);
+                            line(*color, 1.0, [start[0], start[1], end[1], end[2]], context.transform, graphics);
                         }
                         Object2D::Text { pos, text, color, font_size, text_align } => {
                             let text_width = self.glyphs.width(*font_size, text).unwrap();
@@ -238,12 +241,14 @@ impl Visualizer {
                                 super::render_object::Align::Max => *font_size as f64,
                             };
 
+                            let p = flip_y(*pos) + Vector2::new(dx, dy);
+
                             text::Text::new_color(*color, *font_size)
                             .draw(
                                 &text,
                                 &mut self.glyphs,
                                 &context.draw_state,
-                                context.transform.trans(pos.x + dx, flip_y(pos.y + dy)),
+                                context.transform.trans(p[0], p[1]),
                                 graphics,
                             ).unwrap();
                         }

@@ -1,8 +1,8 @@
-use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D, render_state::RenderState}};
+use crate::{algebra::{algorithms, vector::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D, render_state::RenderState}};
 
 pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
     let mut dataset = point_list.clone();
-    let first_point = *point_list.iter().min_by(|a, b| a.y.partial_cmp(&b.y).unwrap()).unwrap();
+    let first_point = *point_list.iter().min_by(|a, b| a.y().partial_cmp(&b.y()).unwrap()).unwrap();
     let mut hull = vec![first_point];
     let mut current_point = first_point;
     dataset.retain(|&p| p != current_point);

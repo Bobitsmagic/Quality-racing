@@ -1,4 +1,4 @@
-use crate::{algebra::vector2::Vector2, quality_racing::polygon::Polygon};
+use crate::{algebra::vector::Vector2, quality_racing::polygon::Polygon};
 use bezier_rs::Bezier;
 
 pub fn polygon_to_quadratic_bezier(polygon: &[Vector2]) -> Vec<Bezier> {
@@ -19,9 +19,9 @@ pub fn polygon_to_quadratic_bezier(polygon: &[Vector2]) -> Vec<Bezier> {
 
         // Create a quadratic Bezier curve from p0, p1, and p2
         let bezier = Bezier::from_quadratic_coordinates(
-            start.x, start.y,
-            p1.x, p1.y,
-            end.x, end.y,
+            start.x(), start.y(),
+            p1.x(), p1.y(),
+            end.x(), end.y(),
         );
         bezier_curves.push(bezier);
     }

@@ -2,7 +2,7 @@ use std::{collections::HashSet, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
 
 use piston::Button;
 
-use crate::{algebra::vector2::Vector2, gui::render_object::Object3D};
+use crate::{algebra::vector::Vector2, gui::render_object::Object3D};
 
 use super::render_state::RenderState;
 

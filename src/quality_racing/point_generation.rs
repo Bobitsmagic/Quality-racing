@@ -1,4 +1,4 @@
-use crate::algebra::vector2::Vector2;
+use crate::algebra::vector::Vector2;
 use fast_poisson::Poisson2D;
 
 pub fn gen_random_points_uniform(

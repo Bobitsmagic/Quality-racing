@@ -2,7 +2,7 @@
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use piston::Button;
-use quality_framework::{algebra::{vector2::Vector2, vector3::Vector3}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator}};
+use quality_framework::{algebra::{vector::Vector2, vector::Vector3}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -106,10 +106,9 @@ fn main() {
 
             let input_state = InputState {
                 gas: if keys.contains(&Button::Keyboard(piston::Key::W)) { 1.0 } else { 0.0 },
-                brake: if keys.contains(&Button::Keyboard(piston::Key::S)) { 1.0 } else { 0.0 },
+                brake: if keys.contains(&Button::Keyboard(piston::Key::S)) || keys.contains(&Button::Keyboard(piston::Key::Space)) { 1.0 } else { 0.0 },
                 steering: if keys.contains(&Button::Keyboard(piston::Key::D)) { 1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::A)) { -1.0 } else { 0.0 },
             };
-
 
             sim.update(1.0 / 60.0, &input_state);
 
@@ -121,10 +120,10 @@ fn main() {
             let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 100.0;
             let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH;
             
-            render_state.camera_pos = Vector3::new(pos.x * scale as f64, 0.1, pos.y * scale as f64);
+            render_state.camera_pos = Vector3::new(pos.x() * scale as f64, 0.1, pos.y() * scale as f64);
             
-            render_state.camera_target = Vector3::new(look_at.x * scale as f64, 0.07
-                , look_at.y * scale as f64);
+            render_state.camera_target = Vector3::new(look_at.x() * scale as f64, 0.07
+                , look_at.y() * scale as f64);
                 
                 
             render_state.objects_2d.push(Object2D::Text {

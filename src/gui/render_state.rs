@@ -1,6 +1,6 @@
 use std::default;
 
-use crate::{algebra::vector3::Vector3, gui::render_object::Object2D};
+use crate::{algebra::vector::Vector3, gui::render_object::Object2D};
 
 #[derive(Clone)]
 pub struct RenderState {

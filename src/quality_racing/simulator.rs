@@ -1,4 +1,4 @@
-use crate::{algebra::{self, vector2::Vector2}, quality_racing::{car::{self, Car}, input_state::InputState, race_track::RaceTrack}};
+use crate::{algebra::{self, vector::Vector2}, quality_racing::{car::{self, Car}, input_state::InputState, race_track::RaceTrack}};
 
 pub struct State {
     pub time: f64,

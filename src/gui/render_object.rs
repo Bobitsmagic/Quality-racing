@@ -4,7 +4,7 @@ use gfx_device_gl::Resources;
 use piston_window::PistonWindow;
 
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
-use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
+use crate::{algebra::vector::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
 use crate::gui::pipe;
 
