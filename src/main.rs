@@ -118,18 +118,35 @@ fn main() {
 
             let mut render_state = RenderState::new();
 
-            render_state.objects_2d.append(&mut sim.render());
-            render_state.render_2d = false;
             render_state.render_3d = true;
             let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 100.0;
             let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH;
-
+            
             render_state.camera_pos = Vector3::new(pos.x * scale as f64, 0.1, pos.y * scale as f64);
             
             render_state.camera_target = Vector3::new(look_at.x * scale as f64, 0.07
                 , look_at.y * scale as f64);
+                
+                
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Time: {:.3} seconds", sim.time),
+                pos: Vector2::new(10.0, window_height - 20.0),
+                color: WHITE,
+                font_size: 20,
+                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Min },
+            });
+
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Delta: {:.3}", sim.last_delta),
+                pos: Vector2::new(10.0, window_height - 50.0),
+                color: if sim.last_delta < 0.0 { GREEN } else { RED },
+                font_size: 20,
+                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Min },
+            });
 
 
+            render_state.render_2d = true;
+                
             // render_state.objects_3d.push(Object3D::gen_cube());
 
             vis_handle.send_render_state(render_state);     

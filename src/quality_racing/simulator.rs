@@ -6,6 +6,7 @@ pub struct State {
     pub track: RaceTrack,
     pub next_cp_index: usize,
     pub cp_delta: Vec<f64>,
+    pub last_delta: f64,
 }
 
 impl State {
@@ -18,6 +19,7 @@ impl State {
             track,
             next_cp_index: 1,
             car: Car::default(),
+            last_delta: 0.0,
         };
 
         res.set_car_to_cp(0);
@@ -93,7 +95,8 @@ impl State {
             // println!("Checkpoint crossed: {}", self.next_cp_index);
             // self.set_car_to_cp(self.cp_index);
             
-            println!("Delta: {:.3}", self.time - self.cp_delta[self.next_cp_index]);
+            self.last_delta = self.time - self.cp_delta[self.next_cp_index];
+            println!("Delta: {:.3}", self.last_delta);
             self.cp_delta[self.next_cp_index] = self.time;
 
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();

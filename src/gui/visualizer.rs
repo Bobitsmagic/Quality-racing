@@ -155,53 +155,6 @@ impl Visualizer {
 
     pub fn render_last_state(&mut self, event: Event) -> bool {
         use graphics::*;
-
-        if self.latest_render_state.render_2d {
-            self.window.draw_2d(&event, |context, graphics, device| {
-                clear(BACKGROUND, graphics);
-
-                for object in &self.latest_render_state.objects_2d {
-                    fn flip_y(y: f64) -> f64 {
-                        WINDOW_HEIGHT as f64 - y
-                    }
-
-                    match object {
-                        Object2D::Circle { pos, radius, color } => {
-                            ellipse(*color, [pos.x - radius, flip_y(pos.y + radius), radius * 2.0, radius * 2.0], context.transform, graphics);
-                        }
-                        Object2D::Line { start, end, color } => {
-                            line(*color, 1.0, [start.x, flip_y(start.y), end.x, flip_y(end.y)], context.transform, graphics);
-                        }
-                        Object2D::Text { pos, text, color, font_size, text_align } => {
-                            let text_width = self.glyphs.width(*font_size, text).unwrap();
-                            
-                            let dx = match text_align.horizontal {
-                                super::render_object::Align::Min => 0.0,
-                                super::render_object::Align::Center => -text_width / 2.0,
-                                super::render_object::Align::Max => -text_width,
-                            };
-
-                            let dy = match text_align.vertical {
-                                super::render_object::Align::Min => 0.0,
-                                super::render_object::Align::Center => (*font_size as f64) / 2.0,
-                                super::render_object::Align::Max => *font_size as f64,
-                            };
-
-                            text::Text::new_color(*color, *font_size)
-                            .draw(
-                                &text,
-                                &mut self.glyphs,
-                                &context.draw_state,
-                                context.transform.trans(pos.x + dx, flip_y(pos.y + dy)),
-                                graphics,
-                            ).unwrap();
-                        }
-                    }
-                }
-
-                self.glyphs.factory.encoder.flush(device);
-            });
-        }
         
         if self.latest_render_state.render_3d {
             use piston_window::*;
@@ -253,6 +206,53 @@ impl Visualizer {
                     window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
                 }
 
+            });
+        }
+
+        if self.latest_render_state.render_2d {
+            self.window.draw_2d(&event, |context, graphics, device| {
+                // clear(BACKGROUND, graphics);
+
+                for object in &self.latest_render_state.objects_2d {
+                    fn flip_y(y: f64) -> f64 {
+                        WINDOW_HEIGHT as f64 - y
+                    }
+
+                    match object {
+                        Object2D::Circle { pos, radius, color } => {
+                            ellipse(*color, [pos.x - radius, flip_y(pos.y + radius), radius * 2.0, radius * 2.0], context.transform, graphics);
+                        }
+                        Object2D::Line { start, end, color } => {
+                            line(*color, 1.0, [start.x, flip_y(start.y), end.x, flip_y(end.y)], context.transform, graphics);
+                        }
+                        Object2D::Text { pos, text, color, font_size, text_align } => {
+                            let text_width = self.glyphs.width(*font_size, text).unwrap();
+                            
+                            let dx = match text_align.horizontal {
+                                super::render_object::Align::Min => 0.0,
+                                super::render_object::Align::Center => -text_width / 2.0,
+                                super::render_object::Align::Max => -text_width,
+                            };
+
+                            let dy = match text_align.vertical {
+                                super::render_object::Align::Min => 0.0,
+                                super::render_object::Align::Center => (*font_size as f64) / 2.0,
+                                super::render_object::Align::Max => *font_size as f64,
+                            };
+
+                            text::Text::new_color(*color, *font_size)
+                            .draw(
+                                &text,
+                                &mut self.glyphs,
+                                &context.draw_state,
+                                context.transform.trans(pos.x + dx, flip_y(pos.y + dy)),
+                                graphics,
+                            ).unwrap();
+                        }
+                    }
+                }
+
+                self.glyphs.factory.encoder.flush(device);
             });
         }
 
