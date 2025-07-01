@@ -5,7 +5,7 @@ pub struct State {
     pub car: Car,
     pub track: RaceTrack,
     pub next_cp_index: usize,
-    pub cp_delta: Vec<f64>,
+    pub cp_time: Vec<f64>,
     pub last_delta: f64,
 }
 
@@ -15,7 +15,7 @@ impl State {
 
         let mut res = State {
             time: 0.0,
-            cp_delta: vec![0.0; track.check_points.len()],
+            cp_time: vec![0.0; track.check_points.len()],
             track,
             next_cp_index: 1,
             car: Car::default(),
@@ -48,12 +48,11 @@ impl State {
     pub fn restart_lap(&mut self) {
         self.time = 0.0;
         self.next_cp_index = 1;
-        self.cp_delta.fill(0.0);
+        self.cp_time.fill(0.0);
         self.set_car_to_cp(0);
     }
 
     pub fn update(&mut self, dt: f64, input: &InputState) {
-        self.time += dt;
         
         let car_speed = self.car.rotation_speed;
         self.car.velocity = Vector2::from_angle(self.car.roation) * car_speed;
@@ -61,22 +60,20 @@ impl State {
         if input.brake == 1.0 {
             self.car.rotation_speed *= 0.9; // Apply some friction when braking
         }
-
+        
         let pos = self.car.position;
         let next_pos = pos + self.car.velocity * dt;
-
+        
         self.car.position += self.car.velocity * dt;
         self.car.roation += input.steering * car::TURNING_RATE * dt;
-        // println!("Car Position: {:?}", self.car.position);
-
+        
+        
         //Check if next chekpoint is crossed
-        let [n1, n2] = self.track.check_points[self.next_cp_index];
-
         let prev_index = (self.next_cp_index + self.track.check_points.len() - 1) % self.track.check_points.len();
         let [inner_wall, outer_wall] = self.track.get_wall_subsections(prev_index);
-
+        
         // println!("inner wall length: {}, outer wall length: {}", inner_wall.len(), outer_wall.len());
-
+        
         for i in 1..inner_wall.len() {
             if algebra::algorithms::line_line_intersection(pos, next_pos, inner_wall[i - 1], inner_wall[i]).is_some() {
                 //Reset to last checkpoint
@@ -89,25 +86,45 @@ impl State {
                 self.set_car_to_cp(prev_index);
             }
         }
-
-
+        
+        let [n1, n2] = self.track.check_points[self.next_cp_index];
         if algebra::algorithms::line_line_intersection(pos, next_pos, n1, n2).is_some() {
-            // println!("Checkpoint crossed: {}", self.next_cp_index);
-            // self.set_car_to_cp(self.cp_index);
+            let (u, _) = algebra::algorithms::ray_intersection(pos, next_pos - pos, n1, n2 - n1).unwrap();
             
-            self.last_delta = self.time - self.cp_delta[self.next_cp_index];
-            println!("Delta: {:.3}", self.last_delta);
-            self.cp_delta[self.next_cp_index] = self.time;
-
+            let hit_time = self.time + u * dt;
+            
+            self.last_delta = hit_time - self.cp_time[self.next_cp_index];
+            self.cp_time[self.next_cp_index] = hit_time;
+            
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
-
+            
             if self.next_cp_index == 1 {
-                println!("Lap completed: {:.3} seconds", self.time);
+                println!("Lap completed: {:.3} seconds", hit_time);
                 self.time = 0.0;
             }
+            
+            let prev_index = (self.next_cp_index + self.track.check_points.len() - 1) % self.track.check_points.len();
+            let [inner_wall, outer_wall] = self.track.get_wall_subsections(prev_index);
+            
+            // println!("inner wall length: {}, outer wall length: {}", inner_wall.len(), outer_wall.len());
+            
+            for i in 1..inner_wall.len() {
+                if algebra::algorithms::line_line_intersection(pos, next_pos, inner_wall[i - 1], inner_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }
+            }
+            for i in 1..outer_wall.len() {
+                if algebra::algorithms::line_line_intersection(pos, next_pos, outer_wall[i - 1], outer_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }
+            }
         }
-    }
 
+        self.time += dt;
+    }
+    
     pub fn render(&self) -> Vec<crate::gui::render_object::Object2D> {
         let mut objects = Vec::new();
         objects.append(&mut self.track.outer_wall.render(0.0, crate::gui::colors::BLUE, crate::gui::colors::WHITE));
