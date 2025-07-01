@@ -88,7 +88,7 @@ fn main() {
         vis_handle.send_object(floor_obj);
 
 
-        let mut sim = simulator::State::new(Car{ position: Vector2::new(500.0, 500.0), ..Car::default()} , track);
+        let mut sim = simulator::State::new(track);
 
         let car_obj = Arc::new(Mutex::new(sim.car.render_3d()));
 
@@ -100,6 +100,11 @@ fn main() {
                 keys = s;
             }
 
+            if keys.contains(&Button::Keyboard(piston::Key::Delete)) {
+                sim.restart_lap();
+                println!("Lap restarted");
+            }
+
             let input_state = InputState {
                 gas: if keys.contains(&Button::Keyboard(piston::Key::W)) { 1.0 } else { 0.0 },
                 brake: if keys.contains(&Button::Keyboard(piston::Key::S)) { 1.0 } else { 0.0 },
@@ -107,7 +112,7 @@ fn main() {
             };
 
 
-            sim.update(0.1, &input_state);
+            sim.update(1.0 / 60.0, &input_state);
 
             car_obj.lock().unwrap().model_matrix = sim.car.get_model_matrix();
 

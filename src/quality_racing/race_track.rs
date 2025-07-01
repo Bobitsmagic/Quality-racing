@@ -7,6 +7,8 @@ pub struct RaceTrack {
     pub inner_wall: Polygon,
     pub racing_line: Polygon,
     pub check_points: Vec<[Vector2; 2]>,
+    pub inner_index_map: Vec<usize>,
+    pub outer_index_map: Vec<usize>,
 }
 
 impl RaceTrack {
@@ -32,11 +34,76 @@ impl RaceTrack {
         }
 
         return RaceTrack {
+            inner_index_map: (0..inner_wall.len()).collect(),
+            outer_index_map: (0..outer_wall.len()).collect(),
+
             outer_wall,
             inner_wall,
             racing_line,
             check_points: cps,
         };
+    }
+
+    pub fn gen_index_maps(&mut self) {
+        let cps = &self.check_points;
+
+        let mut inner_index_map = vec![0; cps.len()];
+        let mut outer_index_map = vec![0; cps.len()];
+
+        // println!("Inner wall length: {}, Outer wall length: {}", self.inner_wall.len(), self.outer_wall.len());
+
+        for i in 0..cps.len() {
+            let [p1, p2] = cps[i];
+            
+            for j in 0..self.inner_wall.len() {
+                if self.inner_wall[j] == p1 {
+                    inner_index_map[i] = j;
+                    break;
+                }
+            }
+
+            for j in 0..self.outer_wall.len() {
+                if self.outer_wall[j] == p2 {
+                    outer_index_map[i] = j;
+                    break;
+                }
+            }
+        }
+
+        // println!("Inner index map: {:?}", inner_index_map);
+        // println!("Outer index map: {:?}", outer_index_map);
+
+        self.inner_index_map = inner_index_map;
+        self.outer_index_map = outer_index_map;
+    }
+
+    pub fn get_wall_subsections(&self, start_cp_index: usize) -> [Vec<Vector2>; 2] {
+        let mut inner_wall = Vec::new();
+        let mut outer_wall = Vec::new();
+
+        let min_index = self.inner_index_map[start_cp_index];
+        let max_index = self.inner_index_map[(start_cp_index + 1) % self.check_points.len()];
+
+        let mut index = min_index;
+        while index != max_index {
+            inner_wall.push(self.inner_wall.vertices[index]);
+            index = (index + 1) % self.inner_wall.len();
+        }
+
+        inner_wall.push(self.inner_wall.vertices[max_index]);
+
+        let min_index = self.outer_index_map[start_cp_index];
+        let max_index = self.outer_index_map[(start_cp_index + 1) % self.check_points.len()];
+
+        let mut index = min_index;
+        while index != max_index {
+            outer_wall.push(self.outer_wall.vertices[index]);
+            index = (index + 1) % self.outer_wall.len();
+        }
+
+        outer_wall.push(self.outer_wall.vertices[max_index]);
+        
+        return [inner_wall, outer_wall];
     }
 
     pub fn remove_intersecting_checkpoints(&mut self) -> usize{

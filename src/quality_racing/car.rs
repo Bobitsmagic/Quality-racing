@@ -7,7 +7,7 @@ pub const LENGTH: f64 = 20.0;
 pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
-pub const ACCELERATION: f64 = 50.0; // m/s^2
+pub const ACCELERATION: f64 = 20.0; // m/s^2
 pub const MAX_SPEED: f64 = 50.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
@@ -31,10 +31,11 @@ impl Default for Car {
 
 impl Car {
     pub fn get_corners(&self) -> [Vector2; 4] {
-        let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(self.roation);
-        let front_right = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(self.roation);
-        let back_left = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(self.roation);
-        let back_right = self.position + Vector2::new(-HALF_LENGTH, -HALF_WIDTH).rotated(self.roation);
+        let rot = 0.0;
+        let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(rot);
+        let front_right = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(rot);
+        let back_left = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(rot);
+        let back_right = self.position + Vector2::new(-HALF_LENGTH, -HALF_WIDTH).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
     }
@@ -66,7 +67,15 @@ impl Car {
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
 
-        Polygon::new(vec![front_left - self.position, front_right - self.position, back_right - self.position, back_left - self.position]).add_line_data(VIOLET, &mut vertices, &mut indices);
+        let corners = [
+            front_left - self.position,
+            front_right - self.position,
+            back_left - self.position,
+            back_right - self.position,
+        ];
+
+        Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(VIOLET, &mut vertices, &mut indices);
+        Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(VIOLET, &mut vertices, &mut indices);
 
         for i in 0..vertices.len() {
             vertices[i].a_pos[2] = 0.2;
