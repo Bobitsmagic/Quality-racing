@@ -1,6 +1,4 @@
-use rand::seq::index;
-
-use crate::{algebra::{self, vector2::{self, Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon, polygon_bezier}};
+use crate::{algebra::{self, vector2::{Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon}};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,

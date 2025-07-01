@@ -1,12 +1,11 @@
 use std::collections::HashSet;
 use camera_controllers::{CameraPerspective, FirstPerson};
 use gfx::{state, PipelineState, Primitive};
-use graphics::color::{gamma_linear_to_srgb, gamma_srgb_to_linear};
-use piston::{Button, Event, MouseButton, MouseCursorEvent, PressEvent, ReleaseEvent, RenderEvent, ResizeEvent, UpdateEvent, WindowSettings};
-use piston_window::{graphics, Glyphs, OpenGL, PistonWindow, Window};
-use vecmath::Matrix4;
+use graphics::color::gamma_srgb_to_linear;
+use piston::{Button, Event};
+use piston_window::{graphics, Glyphs, PistonWindow, Window};
 
-use crate::{algebra::vector2::Vector2, gui::{colors::{BACKGROUND, VIOLET}, render_object::Object2D, renderer_3d::Renderer3D}};
+use crate::{algebra::vector2::Vector2, gui::{colors::{BACKGROUND}, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -157,7 +156,6 @@ impl Visualizer {
         use graphics::*;
         
         if self.latest_render_state.render_3d {
-            use piston_window::*;
             use camera_controllers::{
                 model_view_projection
             };
@@ -182,7 +180,7 @@ impl Visualizer {
             }
 
             self.window.draw_3d(&event, |window| {
-                let args = event.render_args().unwrap();
+                // let args = event.render_args().unwrap();
 
                 window.encoder.clear(&window.output_color, gamma_srgb_to_linear(BACKGROUND));
                 window.encoder.clear_depth(&window.output_stencil, 1.0);

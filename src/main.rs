@@ -1,10 +1,9 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
-use graphics::line;
 use piston::Button;
-use quality_framework::{algebra::{vector2::Vector2, vector3::Vector3}, gui::{colors::{BLUE, GREEN, RED, WHITE, YELLOW}, render_object::{self, Align, Object2D, Object3D, TextAlign}, render_state::{self, RenderState}, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self, Car}, concave_hull::{self, delete_close_points, fix_self_intersection_points, k_nearest_neighbors}, input_state::InputState, point_generation, polygon::Polygon, polygon_bezier, race_track::RaceTrack, simulator}};
-use rand::{Rng, SeedableRng};
+use quality_framework::{algebra::{vector2::Vector2, vector3::Vector3}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator}};
+use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 fn main() {

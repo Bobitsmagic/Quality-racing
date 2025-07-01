@@ -1,5 +1,3 @@
-use std::cmp::max;
-
 use crate::{algebra::{algorithms, vector2::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D, render_state::RenderState}};
 
 pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
@@ -121,7 +119,7 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
             color: RED,
         });
 
-        let abs_angle = (point - current_point).abs_angle();
+        // let abs_angle = (point - current_point).abs_angle();
         
         let mut angle = (point - current_point).angle() - prev_angle;
         while angle < 0.0 {

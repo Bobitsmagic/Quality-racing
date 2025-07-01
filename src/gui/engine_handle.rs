@@ -1,4 +1,4 @@
-use std::{collections::HashSet, hash::Hash, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
+use std::{collections::HashSet, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
 
 use piston::Button;
 

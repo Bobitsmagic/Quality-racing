@@ -1,9 +1,7 @@
-use std::primitive;
 
 use gfx::Primitive;
-use gfx_device_gl::{Factory, Resources};
+use gfx_device_gl::Resources;
 use piston_window::PistonWindow;
-use vecmath::Matrix4;
 
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
 use crate::{algebra::vector2::Vector2, gui::colors::RenderColor};
