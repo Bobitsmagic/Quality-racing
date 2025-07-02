@@ -8,19 +8,21 @@ pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
 pub const ACCELERATION: f64 = 5.0; // m/s^2
+pub const BRAKE_ACCELERATION: f64 = 20.0; // m/s^2
 pub const MAX_SPEED: f64 = 27.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
-pub struct Car {
+#[derive(Clone)]
+pub struct CarState {
     pub position: Vector2,
     pub velocity: Vector2,
     pub roation: f64,
     pub rotation_speed: f64,
 }
 
-impl Default for Car {
+impl Default for CarState {
     fn default() -> Self {
-        Car {
+        CarState {
             position: Vector2::new(0.0, 0.0),
             velocity: Vector2::new(0.0, 0.0),
             roation: 0.0,
@@ -29,7 +31,7 @@ impl Default for Car {
     }
 }
 
-impl Car {
+impl CarState {
     pub fn get_corners(&self) -> [Vector2; 4] {
         let rot = 0.0;
         let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(rot);

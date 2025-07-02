@@ -348,6 +348,50 @@ impl RaceTrack {
             }
         }
 
+        for [e1, e2] in self.inner_wall.get_lines() {
+            let v1: Vector3 = e1.into();
+            let v2: Vector3 = e2.into();
+
+            let v3 = v1 + Vector3::new(0.0, 0.0, 0.2);
+            let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);
+
+            let base_index = vertex_data.len() as u16;
+            vertex_data.push(Vertex::new(v1.to_array_f32(), RED));
+            vertex_data.push(Vertex::new(v2.to_array_f32(), RED));
+            vertex_data.push(Vertex::new(v3.to_array_f32(), RED));
+            vertex_data.push(Vertex::new(v4.to_array_f32(), RED));
+
+            index_data.push(base_index);
+            index_data.push(base_index + 1);
+            index_data.push(base_index + 2);
+
+            index_data.push(base_index + 1);
+            index_data.push(base_index + 3);
+            index_data.push(base_index + 2);
+        }
+
+        for [e1, e2] in self.outer_wall.get_lines() {
+            let v1: Vector3 = e1.into();
+            let v2: Vector3 = e2.into();
+
+            let v3 = v1 + Vector3::new(0.0, 0.0, 0.2);
+            let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);
+
+            let base_index = vertex_data.len() as u16;
+            vertex_data.push(Vertex::new(v1.to_array_f32(), GREEN));
+            vertex_data.push(Vertex::new(v2.to_array_f32(), GREEN));
+            vertex_data.push(Vertex::new(v3.to_array_f32(), GREEN));
+            vertex_data.push(Vertex::new(v4.to_array_f32(), GREEN));
+
+            index_data.push(base_index);
+            index_data.push(base_index + 1);
+            index_data.push(base_index + 2);
+
+            index_data.push(base_index + 1);
+            index_data.push(base_index + 3);
+            index_data.push(base_index + 2);
+        }
+
         return Object3D::new(vertex_data, index_data, gfx::Primitive::TriangleList);
     }
 }
