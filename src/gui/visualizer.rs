@@ -156,6 +156,8 @@ impl Visualizer {
         use graphics::*;
         
         if self.latest_render_state.render_3d {
+            self.renderer.remove_dead_objects();
+
             use camera_controllers::{
                 model_view_projection
             };
@@ -261,8 +263,6 @@ impl Visualizer {
 
         return true;        
     }
-
-
 }
 
 fn get_projection(w: &PistonWindow) -> vecmath::Matrix4<f32> {

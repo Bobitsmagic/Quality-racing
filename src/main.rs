@@ -1,6 +1,7 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
+use nalgebra_glm::pi;
 use piston::Button;
 use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator, track_generation}};
 use rand::SeedableRng;
@@ -19,15 +20,15 @@ fn main() {
         
         let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
 
-        let line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
-        let floor_obj = Arc::new(Mutex::new(track.render_floor()));
+        let mut line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
+        let mut floor_obj = Arc::new(Mutex::new(track.render_floor()));
 
         let m4 = Matrix4::permutation(&[0, 2, 1, 3]).to_vecmath();
         line_obj.lock().unwrap().model_matrix = m4;
         floor_obj.lock().unwrap().model_matrix = m4;
 
-        vis_handle.send_object(line_obj);
-        vis_handle.send_object(floor_obj);
+        vis_handle.send_object(line_obj.clone());
+        vis_handle.send_object(floor_obj.clone());
 
 
         let mut sim = simulator::State::new(track);
@@ -45,6 +46,25 @@ fn main() {
             if keys.contains(&Button::Keyboard(piston::Key::Delete)) {
                 sim.restart_lap();
                 println!("Lap restarted");
+            }
+
+            if keys.contains(&Button::Keyboard(piston::Key::Backspace)) {
+                line_obj.lock().unwrap().is_dead = true;
+                floor_obj.lock().unwrap().is_dead = true;
+
+                let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
+
+                line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
+                floor_obj = Arc::new(Mutex::new(track.render_floor()));
+
+                let m4 = Matrix4::permutation(&[0, 2, 1, 3]).to_vecmath();
+                line_obj.lock().unwrap().model_matrix = m4;
+                floor_obj.lock().unwrap().model_matrix = m4;
+
+                vis_handle.send_object(line_obj.clone());
+                vis_handle.send_object(floor_obj.clone());
+
+                sim = simulator::State::new(track);
             }
 
             let input_state = InputState {
