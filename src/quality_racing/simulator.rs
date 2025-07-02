@@ -6,7 +6,10 @@ pub struct State {
     pub track: RaceTrack,
     pub next_cp_index: usize,
     pub cp_time: Vec<f64>,
+    pub best_cp_time: Vec<f64>,
+
     pub last_delta: f64,
+    pub best_lap_time: f64,
 }
 
 impl State {
@@ -16,6 +19,8 @@ impl State {
         let mut res = State {
             time: 0.0,
             cp_time: vec![0.0; track.check_points.len()],
+            best_cp_time: vec![0.0; track.check_points.len()],
+            best_lap_time: f64::INFINITY,
             track,
             next_cp_index: 1,
             car: Car::default(),
@@ -92,13 +97,20 @@ impl State {
             
             let hit_time = self.time + u * dt;
             
-            self.last_delta = hit_time - self.cp_time[self.next_cp_index];
+            self.last_delta = hit_time - self.best_cp_time[self.next_cp_index];
             self.cp_time[self.next_cp_index] = hit_time;
             
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
             
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
+
+                if hit_time < self.best_lap_time {
+                    self.best_lap_time = hit_time;
+                    println!("New best!");
+                    self.best_cp_time = self.cp_time.clone();
+                }
+
                 self.time = 0.0;
             }
             

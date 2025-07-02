@@ -38,17 +38,23 @@ fn main() {
         vis_handle.send_object(car_obj.clone());
 
         let mut keys = HashSet::new();
+        let mut prev_keys = HashSet::new();
+
+        fn key_first_press(keys: &HashSet<Button>, prev_keys: &HashSet<Button>, key: piston::Key) -> bool {
+            keys.contains(&Button::Keyboard(key)) && !prev_keys.contains(&Button::Keyboard(key))
+        }
+
         loop {
             while let Some(s) = vis_handle.try_recive_input_state() {
                 keys = s;
             }
 
-            if keys.contains(&Button::Keyboard(piston::Key::Delete)) {
+            if key_first_press(&keys, &prev_keys, piston::Key::Escape) {
                 sim.restart_lap();
                 println!("Lap restarted");
             }
 
-            if keys.contains(&Button::Keyboard(piston::Key::Backspace)) {
+            if key_first_press(&keys, &prev_keys, piston::Key::Backspace) {
                 line_obj.lock().unwrap().is_dead = true;
                 floor_obj.lock().unwrap().is_dead = true;
 
@@ -89,20 +95,29 @@ fn main() {
                 
                 
             render_state.objects_2d.push(Object2D::Text {
-                text: format!("Time: {:.3} seconds", sim.time),
-                pos: Vector2::new(10.0, window_height - 20.0),
+                text: format!("Best: {:.3}", sim.best_lap_time),
+                pos: Vector2::new(10.0, window_height - 10.0),
                 color: WHITE,
-                font_size: 20,
-                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Min },
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
+            });
+
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Time: {:.3}", sim.time),
+                pos: Vector2::new(10.0, window_height - 70.0),
+                color: WHITE,
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
             });
 
             render_state.objects_2d.push(Object2D::Text {
                 text: format!("Delta: {:.3}", sim.last_delta),
-                pos: Vector2::new(10.0, window_height - 50.0),
+                pos: Vector2::new(10.0, window_height - 130.0),
                 color: if sim.last_delta < 0.0 { GREEN } else { RED },
-                font_size: 20,
-                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Min },
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
             });
+
 
 
             render_state.render_2d = true;
@@ -113,6 +128,8 @@ fn main() {
 
             std::thread::sleep(std::time::Duration::from_millis(16)); // Simulate 60 FPS
             // vis_handle.recive_click();
+
+            prev_keys = keys.clone();
         }
     });
     
