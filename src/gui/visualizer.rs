@@ -46,7 +46,7 @@ impl Visualizer {
             .unwrap();
 
 
-        window.set_capture_cursor(true);
+        window.set_capture_cursor(false);
         let mut factory = window.factory.clone();
         let glyphs: Glyphs = window.load_font("textures/font.ttf").expect(&"Oh no!");
 
@@ -268,7 +268,7 @@ impl Visualizer {
 fn get_projection(w: &PistonWindow) -> vecmath::Matrix4<f32> {
     let draw_size = w.window.draw_size();
     CameraPerspective {
-        fov: 90.0, near_clip: 0.1, far_clip: 1000.0,
+        fov: 90.0, near_clip: 0.001, far_clip: 1000.0,
         aspect_ratio: (draw_size.width as f32) / (draw_size.height as f32)
     }.projection()
 }

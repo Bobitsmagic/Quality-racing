@@ -6,3 +6,4 @@ pub mod race_track;
 pub mod simulator;
 pub mod car;
 pub mod input_state;
+pub mod track_generation;

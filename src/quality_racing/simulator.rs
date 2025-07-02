@@ -52,8 +52,7 @@ impl State {
         self.set_car_to_cp(0);
     }
 
-    pub fn update(&mut self, dt: f64, input: &InputState) {
-        
+    pub fn update(&mut self, dt: f64, input: &InputState) {    
         let car_speed = self.car.rotation_speed;
         self.car.velocity = Vector2::from_angle(self.car.roation) * car_speed;
         self.car.rotation_speed += input.gas * car::ACCELERATION * dt;

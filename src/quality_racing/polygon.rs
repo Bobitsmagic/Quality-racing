@@ -11,6 +11,12 @@ impl Polygon {
         Polygon { vertices: points }
     }
 
+    pub fn transform(&mut self, offset: Vector2, scale: Vector2) {
+        for v in &mut self.vertices {
+            *v = (*v + offset) * scale;
+        }
+    }
+
     pub fn regular(n: usize, radius: f64, center: Vector2) -> Self {
         let mut vertices = Vec::with_capacity(n);
         for i in 0..n {
@@ -46,6 +52,33 @@ impl Polygon {
             area += v1.determinant(v2);
         }
         area / 2.0
+    }
+
+    pub fn center_of_mass(&self) -> Vector2 {
+        let mut cx = 0.0;
+        let mut cy = 0.0;
+
+        for [v1, v2] in self.get_lines() {
+            let cross = v1.determinant(v2);
+            cx += (v1.x() + v2.x()) * cross;
+            cy += (v1.y() + v2.y()) * cross;
+        }
+
+        let area = self.signed_area();
+
+        return Vector2::new(cx, cy) / (6.0 * area);
+    }
+
+    pub fn bounding_box(&self) -> [Vector2; 2] {
+        let mut min = self.vertices[0];
+        let mut max = self.vertices[0];
+
+        for v in &self.vertices {
+            min = min.min(v);
+            max = max.max(v);
+        }
+
+        return [min, max];
     }
 
     pub fn area(&self) -> f64 {

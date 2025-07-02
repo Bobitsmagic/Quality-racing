@@ -2,7 +2,7 @@
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use piston::Button;
-use quality_framework::{algebra::{vector::Vector2, vector::Vector3}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -17,69 +17,12 @@ fn main() {
         let window_height = visualizer::WINDOW_HEIGHT as f64;
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         
-        let margin = 50.0;
-        let ps = point_generation::gen_random_points_uniform(
-            100, 
-            margin, 
-            window_width - margin, 
-            margin, 
-            window_height - margin, 
-            &mut rng
-        );
-        
-        let mut ch = Vec::new();
-        
-        let mut k = 3;
-        loop {
-            let res = concave_hull::concave_hull(&ps, k, &mut Vec::new());
-
-            if let Some(c) = res {
-                ch = c;
-                break;
-            }
-
-            k += 1;
-        }
-
-        delete_close_points(&mut ch, 20.0);
-
-        let mut track_render = Vec::new();
-
-        let skeleton = Polygon::new(ch);
-        let mut track = RaceTrack::from_skeleton(skeleton);
-        let rem_walls = track.remove_intersecting_walls();
-        let rem_con = track.remove_not_connected_checkpoints();
-        let rem_intersecting = track.remove_intersecting_checkpoints(); //There are usually no intersecting checkpoints
-
-        let res = track.find_biggest_shortcut();
-
-        if let Some((p1, p2, reduction)) = res {
-            track_render.push(Object2D::Line { start: p1, end: p2, color: YELLOW });
-            println!("Found shortcut with reduction of {} pixels", reduction);
-        }             
-        println!("Removed {} not connected checkpoints", rem_con);
-        println!("Removed {} intersecting checkpoints", rem_intersecting);
-
-        let objs = track.render_2d();
-
-        for obj in objs {
-            track_render.push(obj);
-        }
-
-        for p in rem_walls {
-            track_render.push(Object2D::Circle { pos: p, radius: 2.0, color: WHITE });
-        }
+        let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
 
         let line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
         let floor_obj = Arc::new(Mutex::new(track.render_floor()));
 
-        let scale = 0.01;
-        let m4 = [
-            [scale, 0.0, 0.0, 0.0],
-            [0.0, 0.0, scale, 0.0],
-            [0.0, scale, 0.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0]
-        ];
+        let m4 = Matrix4::permutation(&[0, 2, 1, 3]).to_vecmath();
         line_obj.lock().unwrap().model_matrix = m4;
         floor_obj.lock().unwrap().model_matrix = m4;
 
@@ -117,13 +60,12 @@ fn main() {
             let mut render_state = RenderState::new();
 
             render_state.render_3d = true;
-            let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 100.0;
+            let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 10.0;
             let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH;
             
-            render_state.camera_pos = Vector3::new(pos.x() * scale as f64, 0.1, pos.y() * scale as f64);
+            render_state.camera_pos = Vector3::new(pos.x(), 1.0, pos.y());
             
-            render_state.camera_target = Vector3::new(look_at.x() * scale as f64, 0.07
-                , look_at.y() * scale as f64);
+            render_state.camera_target = Vector3::new(look_at.x(), 0.1, look_at.y());
                 
                 
             render_state.objects_2d.push(Object2D::Text {

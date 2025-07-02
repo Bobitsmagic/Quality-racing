@@ -78,6 +78,30 @@ impl<const N: usize> Vector<N> {
     pub fn distance_to(&self, other: &Self) -> f64 {
         (*self - *other).length()
     }
+
+    pub fn min(mut self, other: &Self) -> Self {
+        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for min operation");
+        for i in 0..N {
+            self.data[i] = self.data[i].min(other.data[i]);
+        }
+        self
+    }
+
+    pub fn max(mut self, other: &Self) -> Self {
+        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for max operation");
+        for i in 0..N {
+            self.data[i] = self.data[i].max(other.data[i]);
+        }
+        self
+    }
+
+    pub fn to_array_f32(&self) -> [f32; N] {
+        let mut arr = [0.0; N];
+        for i in 0..N {
+            arr[i] = self.data[i] as f32;
+        }
+        arr
+    }
 }
 
 impl Vector2 {
@@ -202,6 +226,17 @@ impl<const N: usize> std::ops::IndexMut<usize> for Vector<N> {
 }
 
 //Operators
+impl<const N: usize> std::ops::Neg for Vector<N> {
+    type Output = Self;
+
+    fn neg(mut self) -> Self {
+        for i in 0..N {
+            self.data[i] = -self.data[i];
+        }
+        self
+    }
+}
+
 impl<const N: usize> std::ops::Add for Vector<N> {
     type Output = Self;
 

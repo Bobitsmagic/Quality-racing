@@ -2,13 +2,13 @@ use piston_window::color::WHITE;
 
 use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
 
-pub const WIDTH: f64 = 10.0;
-pub const LENGTH: f64 = 20.0;
+pub const WIDTH: f64 = 1.0;
+pub const LENGTH: f64 = 2.0;
 pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
-pub const ACCELERATION: f64 = 20.0; // m/s^2
-pub const MAX_SPEED: f64 = 50.0; // m/s
+pub const ACCELERATION: f64 = 5.0; // m/s^2
+pub const MAX_SPEED: f64 = 27.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
 pub struct Car {
@@ -77,10 +77,6 @@ impl Car {
         Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(VIOLET, &mut vertices, &mut indices);
         Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(VIOLET, &mut vertices, &mut indices);
 
-        for i in 0..vertices.len() {
-            vertices[i].a_pos[2] = 0.2;
-        }
-
         return Object3D::new(vertices, indices, gfx::Primitive::LineList);
     }
 
@@ -88,12 +84,12 @@ impl Car {
         let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.roation));
 
         let trans = Matrix4::translation(
-            self.position.x() as f64 * 0.01,
-            0.00001,
-            self.position.y() as f64 * 0.01
+            self.position.x() as f64,
+            0.02,
+            self.position.y() as f64
         );
 
-        let sm = Matrix4::from_m3(Matrix3::scale(0.01)) * Matrix4::permutation(&[0, 2, 1, 3]);
+        let sm = Matrix4::permutation(&[0, 2, 1, 3]);
 
         return (trans * sm * rm).transpose().to_vecmath();
     }

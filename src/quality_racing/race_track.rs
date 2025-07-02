@@ -1,4 +1,4 @@
-use crate::{algebra::{self, vector::{Vector2}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::{polygon::Polygon}};
+use crate::{algebra::{self, vector::{Vector2, Vector3}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
 pub struct RaceTrack {
     pub outer_wall: Polygon,
@@ -10,7 +10,7 @@ pub struct RaceTrack {
 }
 
 impl RaceTrack {
-    pub fn from_skeleton(mut skeleton: Polygon) -> Self {
+    pub fn from_skeleton(mut skeleton: Polygon, track_width: f64) -> Self {
         if skeleton.is_clockwise() {
             skeleton.vertices.reverse();
         }
@@ -19,7 +19,7 @@ impl RaceTrack {
 
         let racing_line = crate::quality_racing::polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 8);
 
-        let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line);
+        let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line, track_width);
 
         assert!(inner_wall.len() == outer_wall.len(), "Inner and outer walls must have the same number of vertices");
 
@@ -242,7 +242,7 @@ impl RaceTrack {
         self.outer_wall.add_line_data(GREEN, &mut vertex_data, &mut index_data);
         self.racing_line.add_line_data(WHITE, &mut vertex_data, &mut index_data);
 
-        for i in 0..self.check_points.len() {
+        for i in 1..self.check_points.len() {
             let [p1, p2] = self.check_points[i];
             index_data.push((vertex_data.len()) as u16);
             index_data.push((vertex_data.len() + 1) as u16);
@@ -250,6 +250,27 @@ impl RaceTrack {
             vertex_data.push(Vertex::new([p2.x() as f32, p2.y() as f32, 0.0], BLUE));
         }
 
+        
+        let points: [Vector3; 4] = [
+            self.check_points[0][0].into(),
+            self.check_points[0][1].into(),
+            self.check_points[0][1].into() + Vector3::new(0.0, 0.0, 2.0),
+            self.check_points[0][0].into() + Vector3::new(0.0, 0.0, 2.0),
+            ];
+            
+            for i in 0..points.len() {
+                let v1 = points[i];
+                let v2 = points[(i + 1) % points.len()];
+                
+                index_data.push((vertex_data.len()) as u16);
+                vertex_data.push(Vertex::new(v1.to_array_f32(), YELLOW));
+            index_data.push((vertex_data.len()) as u16);
+            vertex_data.push(Vertex::new(v2.to_array_f32(), YELLOW));
+        }     
+
+        for i in 0..vertex_data.len() {
+            vertex_data[i].a_pos[2] += 0.01; // Raise the vertices slightly above the ground
+        }
         if !triangulation {
             return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
         }
@@ -317,9 +338,9 @@ impl RaceTrack {
 
                 let base_index = vertex_data.len() as u16;
 
-                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, -1.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, -1.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, -1.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, 0.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, 0.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, 0.0], ROAD_COLOR));
 
                 index_data.push(base_index);
                 index_data.push(base_index + 1);
@@ -333,7 +354,7 @@ impl RaceTrack {
 
 
 //Helper functions
-pub fn gen_walls_from_racing_line(poly: &Polygon) -> [Polygon; 2] {
+pub fn gen_walls_from_racing_line(poly: &Polygon, track_width: f64) -> [Polygon; 2] {
     
     let mut walls = [Vec::new(), Vec::new()];
     
@@ -342,9 +363,8 @@ pub fn gen_walls_from_racing_line(poly: &Polygon) -> [Polygon; 2] {
         let angle2 = (p2 - p1).angle();
 
         let avg_angle = (angle1 + angle2) / 2.0;
-
-        let radius = 30.0; // Example radius for the walls
-        let angle_wall = Vector2::from_angle(avg_angle) * radius;
+        
+        let angle_wall = Vector2::from_angle(avg_angle) * (track_width / 2.0);
         let perp_left = (p1 - p0).perp_left();
 
         let inside_point = p1 + angle_wall;
