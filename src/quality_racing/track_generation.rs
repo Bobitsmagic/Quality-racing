@@ -37,6 +37,10 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
         let tack_length = skeleton.path_length();
 
         println!("Track length: {}", tack_length);
+
+        if tack_length < 1000.0 {
+            continue; // Skip this iteration if the track is too short
+        }
         
         let mut track = RaceTrack::from_skeleton(skeleton, track_wdith);
         track.remove_intersecting_walls();

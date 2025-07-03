@@ -13,8 +13,6 @@ fn main() {
     
     //Start random move thread
     std::thread::spawn(move || {        
-        // let window_width = visualizer::WINDOW_WIDTH as f64;
-        let window_height = visualizer::WINDOW_HEIGHT as f64;
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         
         let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
@@ -43,7 +41,13 @@ fn main() {
             keys.contains(&Button::Keyboard(key)) && !prev_keys.contains(&Button::Keyboard(key))
         }
 
+        let mut map_id = 0;
+
         loop {
+            let ws = vis_handle.get_window_state();
+            let window_width = ws.width as f64;
+            let window_height = ws.height as f64;
+
             while let Some(s) = vis_handle.try_recive_input_state() {
                 keys = s;
             }
@@ -54,6 +58,8 @@ fn main() {
             }
 
             if key_first_press(&keys, &prev_keys, piston::Key::Backspace) {
+                map_id += 1;
+
                 line_obj.lock().unwrap().is_dead = true;
                 floor_obj.lock().unwrap().is_dead = true;
 
@@ -117,7 +123,21 @@ fn main() {
                 text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
             });
 
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Map number: {}", map_id),
+                pos: Vector2::new(window_width / 2.0 , window_height - 10.0),
+                color: WHITE,
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Center },
+            });
 
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Speed: {:.0} km/h", sim.car.velocity.length() * 3.6),
+                pos: Vector2::new(window_width - 10.0, 10.0),
+                color: WHITE,
+                font_size: 30,
+                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
+            });
 
             render_state.render_2d = true;
                 

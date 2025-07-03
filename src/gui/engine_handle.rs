@@ -2,11 +2,12 @@ use std::{collections::HashSet, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
 
 use piston::Button;
 
-use crate::{algebra::vector::Vector2, gui::render_object::Object3D};
+use crate::{algebra::vector::Vector2, gui::{render_object::Object3D, vis_handle::WindowState}};
 
 use super::render_state::RenderState;
 
 pub struct EngineHandle {
+    pub window_state: Arc<Mutex<WindowState>>,
     pub render_reciver: Receiver<RenderState>,
     pub object_reciver: Receiver<Arc<Mutex<Object3D>>>,
     pub click_sender: Sender<Vector2>,
@@ -15,6 +16,7 @@ pub struct EngineHandle {
 
 }
 impl EngineHandle {
+
     pub fn recive_render_state(&self) -> Option<RenderState> {
         if let Ok(render_state) = self.render_reciver.try_recv() {
             Some(render_state)
@@ -28,6 +30,12 @@ impl EngineHandle {
         } else {
             None
         }
+    }
+
+    pub fn set_window_state(&self, width: f64, height: f64) {
+        let mut state = self.window_state.lock().unwrap();
+        state.width = width;
+        state.height = height;
     }
 
     pub fn send_click(&self, click_pos: Vector2) {

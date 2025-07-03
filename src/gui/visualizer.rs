@@ -26,8 +26,8 @@ pub struct Visualizer {
     projection: vecmath::Matrix4<f32>,
 }
 
-pub const WINDOW_WIDTH: u32 = 1600;
-pub const WINDOW_HEIGHT: u32 = 1000;
+// pub const WINDOW_WIDTH: u32 = 1600;
+// pub const WINDOW_HEIGHT: u32 = 1000;
 
 impl Visualizer {
     pub fn new(engine_handle: EngineHandle) -> Self {
@@ -36,14 +36,21 @@ impl Visualizer {
             use shader_version::Shaders;
             use shader_version::glsl::GLSL;
 
-        let opengl = OpenGL::V3_2;
-        let mut window: PistonWindow =
-            WindowSettings::new("Quality Racing", [WINDOW_WIDTH, WINDOW_HEIGHT])
+            
+            let opengl = OpenGL::V3_2;
+            let mut window: PistonWindow =
+            WindowSettings::new("Quality Racing", [1600, 1000])
             .exit_on_esc(true)
             .graphics_api(opengl)
             .samples(4)
             .build()
             .unwrap();
+        
+        
+        engine_handle.set_window_state(
+            window.window.draw_size().width,
+            window.window.draw_size().height
+        );
 
 
         window.set_capture_cursor(false);
@@ -148,6 +155,11 @@ impl Visualizer {
             else if let Some(_) = e.resize_args() {
                 self.renderer.on_resize(&self.window);
                 self.projection = get_projection(&self.window);
+
+                self.handle.set_window_state(
+                    self.window.window.draw_size().width,
+                    self.window.window.draw_size().height
+                );
             }
         }
     }
@@ -209,23 +221,27 @@ impl Visualizer {
             });
         }
 
+
         if self.latest_render_state.render_2d {
+            let window_size = self.window.window.draw_size();
+            let window_height = window_size.height as f64;
+
             self.window.draw_2d(&event, |context, graphics, device| {
                 // clear(BACKGROUND, graphics);
 
                 for object in &self.latest_render_state.objects_2d {
-                    fn flip_y(pos: Vector2) -> Vector2 {
-                        pos * Vector2::new(1.0, -1.0) + Vector2::new(0.0, WINDOW_HEIGHT as f64)
+                    fn flip_y(pos: Vector2, window_height: f64) -> Vector2 {
+                        pos * Vector2::new(1.0, -1.0) + Vector2::new(0.0, window_height)
                     }
 
                     match object {
                         Object2D::Circle { pos, radius, color } => {
-                            let p = flip_y(*pos) - Vector2::new(*radius, *radius);
+                            let p = flip_y(*pos, window_height) - Vector2::new(*radius, *radius);
                             ellipse(*color, [p[0], p[1], radius * 2.0, radius * 2.0], context.transform, graphics);
                         }
                         Object2D::Line { start, end, color } => {
-                            let start = flip_y(*start);
-                            let end = flip_y(*end);
+                            let start = flip_y(*start, window_height);
+                            let end = flip_y(*end, window_height);
                             line(*color, 1.0, [start[0], start[1], end[1], end[2]], context.transform, graphics);
                         }
                         Object2D::Text { pos, text, color, font_size, text_align } => {
@@ -243,7 +259,7 @@ impl Visualizer {
                                 super::render_object::Align::Max => *font_size as f64,
                             };
 
-                            let p = flip_y(*pos) + Vector2::new(dx, dy);
+                            let p = flip_y(*pos, window_height) + Vector2::new(dx, dy);
 
                             text::Text::new_color(*color, *font_size)
                             .draw(
@@ -267,6 +283,8 @@ impl Visualizer {
 
 fn get_projection(w: &PistonWindow) -> vecmath::Matrix4<f32> {
     let draw_size = w.window.draw_size();
+
+    println!("Draw size: {:?}", draw_size);
     CameraPerspective {
         fov: 90.0, near_clip: 0.001, far_clip: 1000.0,
         aspect_ratio: (draw_size.width as f32) / (draw_size.height as f32)

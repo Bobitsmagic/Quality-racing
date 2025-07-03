@@ -31,6 +31,7 @@ impl Brrrrrr for AxisTurning {
         
         self.speed = self.speed.clamp(0.0, car::MAX_SPEED);
         
+        car.velocity = facing * self.speed;
         let steer_angle = input.steering * steer_angle_from_speed(self.speed);
         if steer_angle.abs() < 0.001 { //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
@@ -48,6 +49,7 @@ impl Brrrrrr for AxisTurning {
 
         let t = car.position - facing * car::HALF_LENGTH;
         let new_t = t + offset;
+
 
         let new_angle = car.roation + alpha;
         let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH;

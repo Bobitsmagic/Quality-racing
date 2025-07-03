@@ -31,9 +31,7 @@ impl Renderer3D {
     pub fn on_resize(&mut self, window: &PistonWindow) {
         for obj_lock in &self.object_list {
             let mut obj = obj_lock.lock().unwrap();
-            if obj.is_dirty {
-                obj.gen_buffers(window);
-            }
+            obj.gen_buffers(window);
         }
     }
 

@@ -6,7 +6,14 @@ use crate::{algebra::vector::Vector2, gui::render_object::Object3D};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 
+#[derive(Clone)]
+pub struct WindowState {
+    pub width: f64,
+    pub height: f64,
+}
+
 pub struct VisHandle {
+    window_state: Arc<Mutex<WindowState>>,
     render_sender: Sender<RenderState>,
     object_sender: Sender<Arc<Mutex<Object3D>>>,
     click_reciver: Receiver<Vector2>,
@@ -21,9 +28,13 @@ impl VisHandle {
         let (click_sender, click_reciver) = channel();
         let (dt_sender, dt_reciver) = channel();
         let (input_state_sender, input_state_reciver) = channel();
+        let window_state = Arc::new(Mutex::new(WindowState {
+            width: 0.0, // Default width
+            height: 0.0, // Default height
+        }));
 
-        let vis_handle = VisHandle{ render_sender, object_sender, click_reciver, dt_reciver, input_state_reciver };
-        let engine_handle = EngineHandle{ render_reciver, object_reciver, click_sender, dt_sender, input_state_sender };
+        let vis_handle = VisHandle{ render_sender, object_sender, click_reciver, dt_reciver, input_state_reciver, window_state: window_state.clone() };
+        let engine_handle = EngineHandle{ render_reciver, object_reciver, click_sender, dt_sender, input_state_sender, window_state };
 
         (vis_handle, engine_handle)
     }
@@ -50,5 +61,9 @@ impl VisHandle {
 
     pub fn try_recive_input_state(&self) -> Option<HashSet<Button>> {
         self.input_state_reciver.try_recv().ok()
+    }
+
+    pub fn get_window_state(&self) -> WindowState {
+        self.window_state.lock().unwrap().clone()
     }
 }
