@@ -1,4 +1,4 @@
-use crate::{algebra::{self, vector::Vector2}, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, input_state::InputState, race_track::RaceTrack}};
+use crate::{algebra::{self}, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, input_state::InputState, race_track::RaceTrack}};
 
 pub struct Simmulator<T> {
     pub time: f64,

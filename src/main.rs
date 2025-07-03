@@ -1,9 +1,8 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
-use nalgebra_glm::pi;
 use piston::Button;
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, car_physics::{axis_turning::AxisTurning, hans_phys::HansPhys}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, car_physics::axis_turning::AxisTurning, input_state::InputState, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -14,7 +13,7 @@ fn main() {
     
     //Start random move thread
     std::thread::spawn(move || {        
-        let window_width = visualizer::WINDOW_WIDTH as f64;
+        // let window_width = visualizer::WINDOW_WIDTH as f64;
         let window_height = visualizer::WINDOW_HEIGHT as f64;
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         

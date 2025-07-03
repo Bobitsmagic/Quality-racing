@@ -6,6 +6,12 @@ pub struct AxisTurning {
     pub speed: f64,
 }
 
+fn steer_angle_from_speed(speed: f64) -> f64 {
+    let ratio = 1.0 - (speed / car::MAX_SPEED) * 0.8;
+
+    return 25.0_f64.to_radians() * ratio;
+}
+
 impl Brrrrrr for AxisTurning {
     fn new() -> Self {
         AxisTurning { speed: 0.0 }
@@ -25,7 +31,7 @@ impl Brrrrrr for AxisTurning {
         
         self.speed = self.speed.clamp(0.0, car::MAX_SPEED);
         
-        let steer_angle = input.steering * 45.0_f64.to_radians();
+        let steer_angle = input.steering * steer_angle_from_speed(self.speed);
         if steer_angle.abs() < 0.001 { //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
             return car;
