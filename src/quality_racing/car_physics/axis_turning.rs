@@ -7,9 +7,19 @@ pub struct AxisTurning {
 }
 
 fn steer_angle_from_speed(speed: f64) -> f64 {
-    let ratio = 1.0 - (speed / car::MAX_SPEED) * 0.8;
+    let percent = speed / car::MAX_SPEED;
 
-    return 25.0_f64.to_radians() * ratio;
+    // let ratio = 1.0 - percent * 0.8; //Linear scaling from 1.0 to 0.2
+
+    let a = 5.0; //Minimum angle
+    let m = 0.10;
+    // let ratio = a / (percent + a); //1/x
+    let ratio = (1.0 - m) * (-a * percent).exp() + m;
+
+    // println!("Steer angle ratio: {}", ratio);
+    
+
+    return 40.0_f64.to_radians() * ratio;
 }
 
 impl Brrrrrr for AxisTurning {
