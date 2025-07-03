@@ -4,6 +4,7 @@ use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, ca
 
 pub struct AxisTurning {
     pub speed: f64,
+    pub last_steering_angle: f64,
 }
 
 fn steer_angle_from_speed(speed: f64) -> f64 {
@@ -18,17 +19,19 @@ fn steer_angle_from_speed(speed: f64) -> f64 {
 
     // println!("Steer angle ratio: {}", ratio);
     
-
     return 40.0_f64.to_radians() * ratio;
 }
 
+const STEER_SPEED: f64 = 180.0_f64.to_radians(); //degree per second
+
 impl Brrrrrr for AxisTurning {
     fn new() -> Self {
-        AxisTurning { speed: 0.0 }
+        AxisTurning { speed: 0.0, last_steering_angle: 0.0 }
     }
 
     fn reset(&mut self, _: &CarState) {
         self.speed = 0.0;
+        self.last_steering_angle = 0.0;
     }
 
     fn update(&mut self, mut car: CarState, dt: f64, input: &InputState) -> CarState {
@@ -42,7 +45,16 @@ impl Brrrrrr for AxisTurning {
         self.speed = self.speed.clamp(0.0, car::MAX_SPEED);
         
         car.velocity = facing * self.speed;
-        let steer_angle = input.steering * steer_angle_from_speed(self.speed);
+        let target_steering_angle = input.steering * steer_angle_from_speed(self.speed);
+
+        let steer_dir = target_steering_angle - self.last_steering_angle;
+        let steer_diff = steer_dir.signum() * steer_dir.abs().min(STEER_SPEED * dt);
+
+        let steer_angle = self.last_steering_angle + steer_diff;
+        self.last_steering_angle = steer_angle;
+
+        // let steer_angle = target_steering_angle;
+
         if steer_angle.abs() < 0.001 { //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
             return car;

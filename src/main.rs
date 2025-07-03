@@ -15,7 +15,7 @@ fn main() {
     std::thread::spawn(move || {        
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         
-        let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
+        let track = track_generation::generate_track(&mut rng, 30, Vector2::new(200.0, 200.0), 8.0, 200.0);        
 
         let mut line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
         let mut floor_obj = Arc::new(Mutex::new(track.render_floor()));
@@ -63,7 +63,7 @@ fn main() {
                 line_obj.lock().unwrap().is_dead = true;
                 floor_obj.lock().unwrap().is_dead = true;
 
-                let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 5.0, 200.0);        
+                let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 8.0, 200.0);        
 
                 line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
                 floor_obj = Arc::new(Mutex::new(track.render_floor()));
