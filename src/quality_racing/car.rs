@@ -35,8 +35,8 @@ impl CarState {
     pub fn get_corners(&self) -> [Vector2; 4] {
         let rot = 0.0;
         let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(rot);
-        let front_right = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(rot);
-        let back_left = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(rot);
+        let front_right = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(rot);
+        let back_left = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(rot);
         let back_right = self.position + Vector2::new(-HALF_LENGTH, -HALF_WIDTH).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
@@ -78,6 +78,11 @@ impl CarState {
 
         Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(VIOLET, &mut vertices, &mut indices);
         Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(VIOLET, &mut vertices, &mut indices);
+
+        // let turnradius = 0.17;
+        // let v1 = Vector2::new(-HALF_LENGTH, turnradius);
+        // let v2 = Vector2::new(-HALF_LENGTH, 0.0);
+        // Polygon::new(vec![v1, v2]).add_line_data(WHITE, &mut vertices, &mut indices);
 
         return Object3D::new(vertices, indices, gfx::Primitive::LineList);
     }

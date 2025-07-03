@@ -4,15 +4,11 @@ pub struct HansPhys {
     pub speed: f64,
 }
 
-impl Default for HansPhys {
-    fn default() -> Self {
-        HansPhys {
-            speed: 0.0,
-        }
-    }
-}
-
 impl  Brrrrrr for HansPhys {
+    fn new() -> Self {
+        HansPhys { speed: 0.0 }
+    }
+
     fn reset(&mut self, _: &CarState) {
         self.speed = 0.0;
     }

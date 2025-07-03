@@ -238,8 +238,8 @@ impl RaceTrack {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
 
-        self.inner_wall.add_line_data(RED, &mut vertex_data, &mut index_data);
-        self.outer_wall.add_line_data(GREEN, &mut vertex_data, &mut index_data);
+        // self.inner_wall.add_line_data(RED, &mut vertex_data, &mut index_data);
+        // self.outer_wall.add_line_data(GREEN, &mut vertex_data, &mut index_data);
         self.racing_line.add_line_data(WHITE, &mut vertex_data, &mut index_data);
 
         for i in 1..self.check_points.len() {
@@ -349,6 +349,10 @@ impl RaceTrack {
         }
 
         for [e1, e2] in self.inner_wall.get_lines() {
+            let perp = (e2 - e1).perp_left();
+
+            let normal: Vector3 = perp.into().normalized();
+
             let v1: Vector3 = e1.into();
             let v2: Vector3 = e2.into();
 
@@ -356,10 +360,10 @@ impl RaceTrack {
             let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);
 
             let base_index = vertex_data.len() as u16;
-            vertex_data.push(Vertex::new(v1.to_array_f32(), RED));
-            vertex_data.push(Vertex::new(v2.to_array_f32(), RED));
-            vertex_data.push(Vertex::new(v3.to_array_f32(), RED));
-            vertex_data.push(Vertex::new(v4.to_array_f32(), RED));
+            vertex_data.push(Vertex::new_with_normal(v1.to_array_f32(), RED, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v2.to_array_f32(), RED, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v3.to_array_f32(), RED, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v4.to_array_f32(), RED, normal.to_array_f32()));
 
             index_data.push(base_index);
             index_data.push(base_index + 1);
@@ -371,6 +375,9 @@ impl RaceTrack {
         }
 
         for [e1, e2] in self.outer_wall.get_lines() {
+            let perp = (e2 - e1).perp_left();
+            let normal: Vector3 = perp.into().normalized();
+
             let v1: Vector3 = e1.into();
             let v2: Vector3 = e2.into();
 
@@ -378,10 +385,10 @@ impl RaceTrack {
             let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);
 
             let base_index = vertex_data.len() as u16;
-            vertex_data.push(Vertex::new(v1.to_array_f32(), GREEN));
-            vertex_data.push(Vertex::new(v2.to_array_f32(), GREEN));
-            vertex_data.push(Vertex::new(v3.to_array_f32(), GREEN));
-            vertex_data.push(Vertex::new(v4.to_array_f32(), GREEN));
+            vertex_data.push(Vertex::new_with_normal(v1.to_array_f32(), GREEN, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v2.to_array_f32(), GREEN, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v3.to_array_f32(), GREEN, normal.to_array_f32()));
+            vertex_data.push(Vertex::new_with_normal(v4.to_array_f32(), GREEN, normal.to_array_f32()));
 
             index_data.push(base_index);
             index_data.push(base_index + 1);

@@ -20,6 +20,7 @@ gfx_pipeline!( pipe {
 gfx_vertex_struct!( Vertex {
     a_pos: [f32; 4] = "a_pos",
     a_color: [f32; 4] = "a_color",
+    a_normal: [f32; 4] = "a_normal",
 });
 
 impl Vertex {
@@ -27,6 +28,15 @@ impl Vertex {
         Vertex {
             a_pos: [pos[0], pos[1], pos[2], 1.0],
             a_color: col,
+            a_normal: [0.0, 1.0, 0.0, 0.0],
+        }
+    }
+
+    pub fn new_with_normal(pos: [f32; 3], col: [f32; 4], normal: [f32; 3]) -> Vertex {
+        Vertex {
+            a_pos: [pos[0], pos[1], pos[2], 1.0],
+            a_color: col,
+            a_normal: [normal[0], normal[1], normal[2], 0.0],
         }
     }
 }

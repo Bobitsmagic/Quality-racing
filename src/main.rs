@@ -3,7 +3,7 @@ use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use nalgebra_glm::pi;
 use piston::Button;
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, car_physics::hans_phys::HansPhys, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE, YELLOW}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, car_physics::{axis_turning::AxisTurning, hans_phys::HansPhys}, concave_hull::{self, delete_close_points}, input_state::InputState, point_generation, polygon::Polygon, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -31,7 +31,7 @@ fn main() {
         vis_handle.send_object(floor_obj.clone());
 
 
-        let mut sim: Simmulator<HansPhys> = simulator::Simmulator::new(track);
+        let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
 
         let car_obj = Arc::new(Mutex::new(sim.car.render_3d()));
 
@@ -87,7 +87,7 @@ fn main() {
 
             render_state.render_3d = true;
             let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 10.0;
-            let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH;
+            let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH * 1.5;
             
             render_state.camera_pos = Vector3::new(pos.x(), 1.0, pos.y());
             

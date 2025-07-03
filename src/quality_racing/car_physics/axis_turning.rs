@@ -1,0 +1,54 @@
+//https://math.stackexchange.com/questions/3055263/path-of-a-simple-turning-car
+
+use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, input_state::InputState}};
+
+pub struct AxisTurning {
+    pub speed: f64,
+}
+
+impl Brrrrrr for AxisTurning {
+    fn new() -> Self {
+        AxisTurning { speed: 0.0 }
+    }
+
+    fn reset(&mut self, _: &CarState) {
+        self.speed = 0.0;
+    }
+
+    fn update(&mut self, mut car: CarState, dt: f64, input: &InputState) -> CarState {
+        
+        let facing = Vector2::from_angle(car.roation);
+        
+        let distance_traveled = self.speed * dt;
+        self.speed += input.gas * car::ACCELERATION * dt;
+        self.speed -= input.brake * car::BRAKE_ACCELERATION * dt;
+        
+        self.speed = self.speed.clamp(0.0, car::MAX_SPEED);
+        
+        let steer_angle = input.steering * 45.0_f64.to_radians();
+        if steer_angle.abs() < 0.001 { //if angle is too shallow, just move straight
+            car.position += facing * distance_traveled;
+            return car;
+        }
+
+        let alpha = steer_angle.tan() * distance_traveled / car::LENGTH;
+        let orth = if steer_angle > 0.0 {
+            facing.perp_right()
+        } else {
+            facing.perp_left()
+        };
+        let turn_radius = car::LENGTH / steer_angle.tan();
+        let offset = turn_radius * ((1.0 - alpha.cos()) * orth + alpha.sin() * facing);
+
+        let t = car.position - facing * car::HALF_LENGTH;
+        let new_t = t + offset;
+
+        let new_angle = car.roation + alpha;
+        let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH;
+
+        car.position = new_center;
+        car.roation = new_angle;
+
+        return car;
+    }
+}

@@ -13,7 +13,7 @@ pub struct Simmulator<T> {
     pub physics: T,
 }
 
-impl<T: Brrrrrr + Default> Simmulator<T> {
+impl<T: Brrrrrr> Simmulator<T> {
     pub fn new(mut track: RaceTrack) -> Self {
         track.gen_index_maps();
 
@@ -26,7 +26,7 @@ impl<T: Brrrrrr + Default> Simmulator<T> {
             next_cp_index: 1,
             car: CarState::default(),
             last_delta: 0.0,
-            physics: T::default(),
+            physics: T::new(),
         };
 
         res.set_car_to_cp(0);
