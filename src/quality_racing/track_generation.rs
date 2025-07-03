@@ -36,8 +36,7 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
 
         let tack_length = skeleton.path_length();
 
-        println!("Track length: {}", tack_length);
-
+        
         if tack_length < 1000.0 {
             continue; // Skip this iteration if the track is too short
         }
@@ -46,15 +45,16 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
         track.remove_intersecting_walls();
         track.remove_not_connected_checkpoints();
         track.remove_intersecting_checkpoints();
-    
+        
         let res = track.find_biggest_shortcut();
-
+        
         if let Some((_, _, reduction)) = res {
             if reduction > max_cut {
                 continue; 
             }
         }
-
+        
+        println!("Track length: {}", tack_length);
         return track;
     }
 }

@@ -22,7 +22,7 @@ fn steer_angle_from_speed(speed: f64) -> f64 {
     return 40.0_f64.to_radians() * ratio;
 }
 
-const STEER_SPEED: f64 = 180.0_f64.to_radians(); //degree per second
+const STEER_SPEED: f64 = 100.0_f64.to_radians(); //degree per second
 
 impl Brrrrrr for AxisTurning {
     fn new() -> Self {
@@ -42,10 +42,10 @@ impl Brrrrrr for AxisTurning {
         self.speed += input.gas * car::ACCELERATION * dt;
         self.speed -= input.brake * car::BRAKE_ACCELERATION * dt;
         
-        self.speed = self.speed.clamp(0.0, car::MAX_SPEED);
+        self.speed = self.speed.clamp(-car::MAX_SPEED * 0.1, car::MAX_SPEED);
         
         car.velocity = facing * self.speed;
-        let target_steering_angle = input.steering * steer_angle_from_speed(self.speed);
+        let target_steering_angle = input.steering * steer_angle_from_speed(self.speed.abs());
 
         let steer_dir = target_steering_angle - self.last_steering_angle;
         let steer_diff = steer_dir.signum() * steer_dir.abs().min(STEER_SPEED * dt);

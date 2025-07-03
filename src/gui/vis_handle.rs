@@ -43,8 +43,12 @@ impl VisHandle {
         self.render_sender.send(render_state).unwrap();
     }
 
-    pub fn send_object(&self, object: Arc<Mutex<Object3D>>) {
-        self.object_sender.send(object).unwrap();
+    pub fn send_object(&self, object: Object3D) -> Arc<Mutex<Object3D>> {
+        let object_ptr = Arc::new(Mutex::new(object));
+
+        self.object_sender.send(object_ptr.clone()).unwrap();
+
+        return object_ptr;
     }
 
     pub fn recive_dt(&self) -> f64 {

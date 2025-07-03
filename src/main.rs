@@ -1,8 +1,8 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
-use piston::Button;
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, render_object::{Align, Object2D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::{self, Visualizer}}, quality_racing::{car::{self}, car_physics::axis_turning::AxisTurning, input_state::InputState, simulator::{self, Simmulator}, track_generation}};
+use piston::{Button, Key};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, input_state::InputState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -15,24 +15,34 @@ fn main() {
     std::thread::spawn(move || {        
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         
-        let track = track_generation::generate_track(&mut rng, 30, Vector2::new(200.0, 200.0), 8.0, 200.0);        
+        fn gen_new_track(rng: &mut ChaCha8Rng, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
+            -> (RaceTrack, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
+            let track = track_generation::generate_track(rng, 30, Vector2::new(200.0, 200.0), 8.0, 200.0);
+            let mut race_line_obj = track.render_lines_3d(false, true, false);
+            let mut floor_obj = track.render_floor();
+            let mut minimap_obj = track.render_lines_3d(false, true, true);
 
-        let mut line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
-        let mut floor_obj = Arc::new(Mutex::new(track.render_floor()));
+            let world_matrix = Matrix4::plane_to_world();
 
-        let m4 = Matrix4::permutation(&[0, 2, 1, 3]).to_vecmath();
-        line_obj.lock().unwrap().model_matrix = m4;
-        floor_obj.lock().unwrap().model_matrix = m4;
+            race_line_obj.model_matrix = world_matrix.to_opengl_matrix();
+            floor_obj.model_matrix = world_matrix.to_opengl_matrix(); 
 
-        vis_handle.send_object(line_obj.clone());
-        vis_handle.send_object(floor_obj.clone());
+            minimap_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
+            minimap_obj.draw_2d = true;
 
+            let race_line_ptr = vis_handle.send_object(race_line_obj);
+            let floor_ptr = vis_handle.send_object(floor_obj);
+            let minimap_ptr = vis_handle.send_object(minimap_obj);
 
+            return (track, race_line_ptr, floor_ptr, minimap_ptr);
+        }
+
+        let (track, mut line_ptr, mut floor_ptr, mut minimap_ptr) = gen_new_track(&mut rng, &vis_handle, 1600.0, 1000.0);
+        
         let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
-
-        let car_obj = Arc::new(Mutex::new(sim.car.render_3d()));
-
-        vis_handle.send_object(car_obj.clone());
+        
+        let car_ptr = vis_handle.send_object(sim.car.render_3d());
+        let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
 
         let mut keys = HashSet::new();
         let mut prev_keys = HashSet::new();
@@ -41,7 +51,12 @@ fn main() {
             keys.contains(&Button::Keyboard(key)) && !prev_keys.contains(&Button::Keyboard(key))
         }
 
+        fn key_pressed(keys: &HashSet<Button>, key: piston::Key) -> bool {
+            keys.contains(&Button::Keyboard(key))
+        }
+
         let mut map_id = 0;
+
 
         loop {
             let ws = vis_handle.get_window_state();
@@ -60,43 +75,50 @@ fn main() {
             if key_first_press(&keys, &prev_keys, piston::Key::Backspace) {
                 map_id += 1;
 
-                line_obj.lock().unwrap().is_dead = true;
-                floor_obj.lock().unwrap().is_dead = true;
+                line_ptr.lock().unwrap().delete();
+                floor_ptr.lock().unwrap().delete();
+                minimap_ptr.lock().unwrap().delete();
 
-                let track = track_generation::generate_track(&mut rng, 100, Vector2::new(200.0, 200.0), 8.0, 200.0);        
+                let (new_track, new_line_ptr, new_floor_ptr, new_minimap_ptr) 
+                    = gen_new_track(&mut rng, &vis_handle, window_width, window_height);
 
-                line_obj = Arc::new(Mutex::new(track.render_lines_3d(false)));
-                floor_obj = Arc::new(Mutex::new(track.render_floor()));
+                line_ptr = new_line_ptr;
+                floor_ptr = new_floor_ptr;
+                minimap_ptr = new_minimap_ptr;
 
-                let m4 = Matrix4::permutation(&[0, 2, 1, 3]).to_vecmath();
-                line_obj.lock().unwrap().model_matrix = m4;
-                floor_obj.lock().unwrap().model_matrix = m4;
-
-                vis_handle.send_object(line_obj.clone());
-                vis_handle.send_object(floor_obj.clone());
-
-                sim = simulator::Simmulator::new(track);
+                sim = simulator::Simmulator::new(new_track);
             }
 
             let input_state = InputState {
-                gas: if keys.contains(&Button::Keyboard(piston::Key::W)) { 1.0 } else { 0.0 },
-                brake: if keys.contains(&Button::Keyboard(piston::Key::S)) || keys.contains(&Button::Keyboard(piston::Key::Space)) { 1.0 } else { 0.0 },
-                steering: if keys.contains(&Button::Keyboard(piston::Key::D)) { 1.0 } else { 0.0 } + if keys.contains(&Button::Keyboard(piston::Key::A)) { -1.0 } else { 0.0 },
+                gas: if key_pressed(&keys, Key::W) { 1.0 } else { 0.0 },
+                brake: if key_pressed(&keys, Key::S) || key_pressed(&keys, Key::Space) { 1.0 } else { 0.0 },
+                steering: if key_pressed(&keys, Key::D) { -1.0 } else { 0.0 } 
+                    + if key_pressed(&keys, Key::A) { 1.0 } else { 0.0 },
             };
 
             sim.update(1.0 / 60.0, &input_state);
 
-            car_obj.lock().unwrap().model_matrix = sim.car.get_model_matrix();
+            car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
+            let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
+            // let (cx, cy) = (0.0, 0.0);
+            minimap_car_obj.lock().unwrap().model_matrix = (
+                Matrix4::pixel_to_screen_space(window_width, window_height) 
+                * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0) 
+                * Matrix4::translation(cx, cy, 0.0)
+            ).to_opengl_matrix();
+
+            minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
+        
 
             let mut render_state = RenderState::new();
 
             render_state.render_3d = true;
-            let look_at = sim.car.position - Vector2::from_angle(sim.car.roation) * 10.0;
-            let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * car::LENGTH * 1.5;
+            let look_at = sim.car.position + Vector2::from_angle(sim.car.roation) * 10.0;
+            let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * 2.5;
             
-            render_state.camera_pos = Vector3::new(pos.x(), 1.0, pos.y());
+            render_state.camera_pos = Vector3::new(-pos.x(), 1.0, pos.y());
             
-            render_state.camera_target = Vector3::new(look_at.x(), 0.1, look_at.y());
+            render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());
                 
                 
             render_state.objects_2d.push(Object2D::Text {
@@ -138,8 +160,11 @@ fn main() {
                 font_size: 30,
                 text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
             });
+            // render_state.objects_2d.append(&mut minimap.clone());
 
             render_state.render_2d = true;
+
+            
                 
             // render_state.objects_3d.push(Object3D::gen_cube());
 

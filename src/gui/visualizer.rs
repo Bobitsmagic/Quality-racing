@@ -180,7 +180,7 @@ impl Visualizer {
             let target = self.latest_render_state.camera_target;
             let up = self.latest_render_state.camera_up;
 
-            let view_matrix = nalgebra_glm::look_at_lh(
+            let view_matrix = nalgebra_glm::look_at_rh(
                 &eye.to_naglebra_glm_vec3(),
                 &target.to_naglebra_glm_vec3(),
                 &up.to_naglebra_glm_vec3()
@@ -204,11 +204,22 @@ impl Visualizer {
                     let obj = obj_lock.lock().unwrap();
                     let mut data = obj.data.as_ref().unwrap().clone();
 
-                    data.u_model_view_proj = model_view_projection(
-                        obj.model_matrix,
-                        view,
-                        self.projection
-                    );
+                    if !obj.is_visible {
+                        continue;
+                    }
+
+                    if obj.draw_2d {
+                        data.u_model_view_proj = obj.model_matrix;
+
+                        // println!("Drawing 2D object: {:?}", obj.model_matrix);
+                    }
+                    else {
+                        data.u_model_view_proj = model_view_projection(
+                            obj.model_matrix,
+                            view,
+                            self.projection
+                        );
+                    }
 
                     let pl = match obj.primitive_type {
                         Primitive::LineList => &self.line_pipeline,
@@ -242,7 +253,7 @@ impl Visualizer {
                         Object2D::Line { start, end, color } => {
                             let start = flip_y(*start, window_height);
                             let end = flip_y(*end, window_height);
-                            line(*color, 1.0, [start[0], start[1], end[1], end[2]], context.transform, graphics);
+                            line(*color, 1.0, [start[0], start[1], end[0], end[1]], context.transform, graphics);
                         }
                         Object2D::Text { pos, text, color, font_size, text_align } => {
                             let text_width = self.glyphs.width(*font_size, text).unwrap();

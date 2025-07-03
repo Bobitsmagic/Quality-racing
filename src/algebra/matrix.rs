@@ -42,7 +42,7 @@ impl<const HEIGHT: usize, const WIDTH: usize> Matrix<HEIGHT, WIDTH> {
         }
     }
 
-    pub fn to_vecmath(&self) -> [[f32; WIDTH]; HEIGHT] {
+    fn to_array_f32(&self) -> [[f32; WIDTH]; HEIGHT] {
         let mut result = [[0.0; WIDTH]; HEIGHT];
         for i in 0..HEIGHT {
             for j in 0..WIDTH {
@@ -50,6 +50,10 @@ impl<const HEIGHT: usize, const WIDTH: usize> Matrix<HEIGHT, WIDTH> {
             }
         }
         result
+    }
+
+    pub fn to_opengl_matrix(&self) -> [[f32; HEIGHT]; WIDTH] {
+        self.transpose().to_array_f32()
     }
 }
 
@@ -193,6 +197,26 @@ impl Matrix4 {
                 Vector::from_array([0.0, 0.0, 0.0, 1.0]),
             ],
         }
+    }
+
+    pub fn plane_to_world() -> Matrix4 {
+        Matrix::permutation(&[0, 2, 1, 3]) * Matrix::scale_dims(-1.0, 1.0, 1.0)
+    }
+
+    pub fn scale_dims(x: f64, y: f64, z: f64) -> Matrix4 {
+        Matrix {
+            rows: [
+                Vector::from_array([x, 0.0, 0.0, 0.0]),
+                Vector::from_array([0.0, y, 0.0, 0.0]),
+                Vector::from_array([0.0, 0.0, z, 0.0]),
+                Vector::from_array([0.0, 0.0, 0.0, 1.0]),
+            ],
+        }
+    }
+
+    pub fn pixel_to_screen_space(width: f64, height: f64) -> Matrix4 {
+        Matrix4::translation(-1.0, -1.0, 0.0) * Matrix4::scale_dims(2.0 / width, 2.0 / height, 1.0)
+        
     }
 
     pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {

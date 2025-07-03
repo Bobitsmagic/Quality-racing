@@ -1,6 +1,6 @@
 use piston_window::color::WHITE;
 
-use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
+use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
 pub const WIDTH: f64 = 1.0;
 pub const LENGTH: f64 = 2.0;
@@ -87,17 +87,46 @@ impl CarState {
         return Object3D::new(vertices, indices, gfx::Primitive::LineList);
     }
 
+    pub fn render_minimap_circle(&self) -> Object3D {
+        let n = 10;
+        let poly = Polygon::regular(n, 10.0, Vector2::new(0.0, 0.0));
+
+        
+
+        let mut vertices = Vec::new();
+        let color = VIOLET;
+        
+        vertices.push(Vertex::new([0.0, 0.0, 0.0], color));
+        for &v in poly.vertices.iter() {
+            vertices.push(Vertex::new(v.into::<3>().to_array_f32(), color));
+        }
+
+        let mut indices = Vec::new();
+
+        for i in 0..n {
+            indices.push(0);
+            indices.push(i as u16 + 1);
+            indices.push(((i + 1) % n) as u16 + 1);
+        }
+
+        let mut obj = Object3D::new(vertices, indices, gfx::Primitive::TriangleList);
+
+        obj.draw_2d = true;
+
+        return obj;
+    }
+
     pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
         let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.roation));
 
         let trans = Matrix4::translation(
-            self.position.x() as f64,
+            -self.position.x() as f64,
             0.02,
             self.position.y() as f64
         );
 
-        let sm = Matrix4::permutation(&[0, 2, 1, 3]);
+        let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 
-        return (trans * sm * rm).transpose().to_vecmath();
+        return (trans * sm * rm).to_opengl_matrix();
     }
 }

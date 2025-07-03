@@ -44,6 +44,8 @@ pub enum Object2D {
 pub struct Object3D {
     pub is_dirty: bool,
     pub is_dead: bool,
+    pub is_visible: bool,
+    pub draw_2d: bool,
     pub vertex_data: Vec<Vertex>,
     pub index_data: Vec<u16>,
     pub primitive_type: gfx::Primitive,
@@ -59,11 +61,35 @@ impl Object3D {
             index_data,
             is_dirty: true,
             is_dead: false,
+            is_visible: true,
+            draw_2d: false,
             slice: None,
             data: None,
             primitive_type: primitive,
             model_matrix: vecmath::mat4_id(),
         }
+    }
+
+    //Drawn directly in screenspace
+    pub fn new_2d(vertex_data: Vec<Vertex>, index_data: Vec<u16>, primitive: Primitive) -> Self {
+        Object3D {
+            vertex_data,
+            index_data,
+            is_dirty: true,
+            is_dead: false,
+            is_visible: true,
+            draw_2d: true,
+            slice: None,
+            data: None,
+            primitive_type: primitive,
+            model_matrix: vecmath::mat4_id(),
+        }
+    }
+
+    pub fn delete(&mut self) {
+        self.is_dead = true;
+        self.is_visible = false;
+        self.is_dirty = false;
     }
 
     pub fn is_initialized(&self) -> bool {
