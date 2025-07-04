@@ -1,6 +1,6 @@
 //https://math.stackexchange.com/questions/3055263/path-of-a-simple-turning-car
 
-use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, input_state::InputState}};
+use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
 
 pub struct AxisTurning {
     pub speed: f64,
@@ -34,7 +34,7 @@ impl Brrrrrr for AxisTurning {
         self.last_steering_angle = 0.0;
     }
 
-    fn update(&mut self, mut car: CarState, dt: f64, input: &InputState) -> CarState {
+    fn update(&mut self, mut car: CarState, dt: f64, input: &ControlState) -> CarState {
         
         let facing = Vector2::from_angle(car.roation);
         

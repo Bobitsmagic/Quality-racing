@@ -5,7 +5,7 @@ use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Event};
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
 
-use crate::{algebra::vector::{Vector2}, gui::{colors::BACKGROUND, render_object::Object2D, renderer_3d::Renderer3D}};
+use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, gamepad::GamepadListener, input_state::InputState, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -96,9 +96,16 @@ impl Visualizer {
 
     pub fn run(&mut self) {
         use piston_window::*;
-        
+        let mut kek = GamepadListener::new();
+
+        let mut input_state = InputState::default();
 
         while let Some(e) = self.window.next() {
+            if let Some(gs) = kek.update() {
+                input_state.gamepad = gs;
+                self.handle.send_input_state(input_state.clone());
+            }
+
             if self.input_state.contains(&Button::Mouse(MouseButton::Left)) {
                 self.first_person.event(&e);
             }
@@ -126,25 +133,43 @@ impl Visualizer {
                         self.handle.send_click(Vector2::new(self.cursor_pos[0], self.cursor_pos[1]));
 
                         self.window.set_capture_cursor(true);
+
+                        input_state.mouse_buttons.insert(MouseButton::Left);
+                    }
+                    Button::Mouse(MouseButton::Right) => {
+                        input_state.mouse_buttons.insert(MouseButton::Right);
+                    }
+                    Button::Keyboard(k) => {
+                        input_state.keys.insert(k);
                     }
 
                     _ => { }
                 }
 
                 self.input_state.insert(button);
-                self.handle.send_input_state(self.input_state.clone());
+                self.handle.send_input_state(input_state.clone());
             }
             else if let Some(button) = e.release_args() {
                 match button {
                     Button::Mouse(MouseButton::Left) => {
+                        self.last_click_pos = self.cursor_pos.clone();
+
                         self.window.set_capture_cursor(false);
+
+                        input_state.mouse_buttons.remove(&MouseButton::Left);
+                    }
+                    Button::Mouse(MouseButton::Right) => {
+                        input_state.mouse_buttons.remove(&MouseButton::Right);
+                    }
+                    Button::Keyboard(k) => {
+                        input_state.keys.remove(&k);
                     }
                     _ => {
+
                     }
                 }
                 
-                self.input_state.remove(&button);
-                self.handle.send_input_state(self.input_state.clone());
+                self.handle.send_input_state(input_state.clone());
             } 
             else if let Some(pos) = e.mouse_cursor_args() {
                 self.cursor_pos = pos;
@@ -204,14 +229,12 @@ impl Visualizer {
                     let obj = obj_lock.lock().unwrap();
                     let mut data = obj.data.as_ref().unwrap().clone();
 
-                    if !obj.is_visible {
+                    if !obj.is_visible || obj.is_dead{
                         continue;
                     }
 
                     if obj.draw_2d {
                         data.u_model_view_proj = obj.model_matrix;
-
-                        // println!("Drawing 2D object: {:?}", obj.model_matrix);
                     }
                     else {
                         data.u_model_view_proj = model_view_projection(
@@ -295,7 +318,7 @@ impl Visualizer {
 fn get_projection(w: &PistonWindow) -> vecmath::Matrix4<f32> {
     let draw_size = w.window.draw_size();
 
-    println!("Draw size: {:?}", draw_size);
+    // println!("Draw size: {:?}", draw_size);
     CameraPerspective {
         fov: 90.0, near_clip: 0.001, far_clip: 1000.0,
         aspect_ratio: (draw_size.width as f32) / (draw_size.height as f32)

@@ -2,7 +2,7 @@ use std::{collections::HashSet, sync::{mpsc::{channel, Receiver, Sender}, Arc, M
 
 use piston::Button;
 
-use crate::{algebra::vector::Vector2, gui::render_object::Object3D};
+use crate::{algebra::vector::Vector2, gui::{input_state::InputState, render_object::Object3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 
@@ -18,7 +18,7 @@ pub struct VisHandle {
     object_sender: Sender<Arc<Mutex<Object3D>>>,
     click_reciver: Receiver<Vector2>,
     dt_reciver: Receiver<f64>,
-    input_state_reciver: Receiver<HashSet<Button>>,
+    input_state_reciver: Receiver<InputState>,
 }
 
 impl VisHandle {
@@ -63,7 +63,7 @@ impl VisHandle {
         self.click_reciver.try_recv().ok()
     }
 
-    pub fn try_recive_input_state(&self) -> Option<HashSet<Button>> {
+    pub fn try_recive_input_state(&self) -> Option<InputState> {
         self.input_state_reciver.try_recv().ok()
     }
 

@@ -1,4 +1,4 @@
-use crate::{algebra::{self}, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, input_state::InputState, race_track::RaceTrack}};
+use crate::{algebra::{self}, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, control_state::ControlState, race_track::RaceTrack}};
 
 pub struct Simmulator<T> {
     pub time: f64,
@@ -60,7 +60,7 @@ impl<T: Brrrrrr> Simmulator<T> {
         self.set_car_to_cp(0);
     }
 
-    pub fn update(&mut self, dt: f64, input: &InputState) {    
+    pub fn update(&mut self, dt: f64, input: &ControlState) {    
         let pos = self.car.position;
 
         self.car = self.physics.update(self.car.clone(), dt, input);

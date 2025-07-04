@@ -2,7 +2,7 @@
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, input_state::InputState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, input_state::{self, InputState}, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -44,15 +44,15 @@ fn main() {
         let car_ptr = vis_handle.send_object(sim.car.render_3d());
         let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
 
-        let mut keys = HashSet::new();
-        let mut prev_keys = HashSet::new();
+        let mut input_state = InputState::default();
+        let mut prev_state = InputState::default();
 
-        fn key_first_press(keys: &HashSet<Button>, prev_keys: &HashSet<Button>, key: piston::Key) -> bool {
-            keys.contains(&Button::Keyboard(key)) && !prev_keys.contains(&Button::Keyboard(key))
+        fn key_first_press(keys: &HashSet<piston::Key>, prev_keys: &HashSet<piston::Key>, key: piston::Key) -> bool {
+            keys.contains(&key) && !prev_keys.contains(&key)
         }
 
-        fn key_pressed(keys: &HashSet<Button>, key: piston::Key) -> bool {
-            keys.contains(&Button::Keyboard(key))
+        fn key_pressed(keys: &HashSet<piston::Key>, key: piston::Key) -> bool {
+            keys.contains(&key)
         }
 
         let mut map_id = 0;
@@ -64,8 +64,11 @@ fn main() {
             let window_height = ws.height as f64;
 
             while let Some(s) = vis_handle.try_recive_input_state() {
-                keys = s;
+                input_state = s;
             }
+
+            let keys = &input_state.keys;
+            let prev_keys = prev_state.keys.clone();
 
             if key_first_press(&keys, &prev_keys, piston::Key::Delete) {
                 sim.restart_lap();
@@ -89,14 +92,20 @@ fn main() {
                 sim = simulator::Simmulator::new(new_track);
             }
 
-            let input_state = InputState {
+            let mut control_state = ControlState {
                 gas: if key_pressed(&keys, Key::W) { 1.0 } else { 0.0 },
                 brake: if key_pressed(&keys, Key::S) || key_pressed(&keys, Key::Space) { 1.0 } else { 0.0 },
                 steering: if key_pressed(&keys, Key::D) { -1.0 } else { 0.0 } 
                     + if key_pressed(&keys, Key::A) { 1.0 } else { 0.0 },
             };
 
-            sim.update(1.0 / 60.0, &input_state);
+            control_state.gas += input_state.gamepad.right_stick;
+            control_state.brake += input_state.gamepad.left_trigger;
+            control_state.steering -= input_state.gamepad.left_stick[0];
+
+            control_state.clamp();
+
+            sim.update(1.0 / 60.0, &control_state);
 
             car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
             let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
@@ -173,7 +182,7 @@ fn main() {
             std::thread::sleep(std::time::Duration::from_millis(16)); // Simulate 60 FPS
             // vis_handle.recive_click();
 
-            prev_keys = keys.clone();
+            prev_state = input_state.clone();
         }
     });
     

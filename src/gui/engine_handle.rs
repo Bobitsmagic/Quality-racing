@@ -2,7 +2,7 @@ use std::{collections::HashSet, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
 
 use piston::Button;
 
-use crate::{algebra::vector::Vector2, gui::{render_object::Object3D, vis_handle::WindowState}};
+use crate::{algebra::vector::Vector2, gui::{input_state::InputState, render_object::Object3D, vis_handle::WindowState}};
 
 use super::render_state::RenderState;
 
@@ -12,7 +12,7 @@ pub struct EngineHandle {
     pub object_reciver: Receiver<Arc<Mutex<Object3D>>>,
     pub click_sender: Sender<Vector2>,
     pub dt_sender: Sender<f64>,
-    pub input_state_sender: Sender<HashSet<Button>>,
+    pub input_state_sender: Sender<InputState>,
 
 }
 impl EngineHandle {
@@ -46,7 +46,7 @@ impl EngineHandle {
         self.dt_sender.send(dt).unwrap();
     }
 
-    pub fn send_input_state(&self, input_state: HashSet<Button>) {
+    pub fn send_input_state(&self, input_state: InputState) {
         self.input_state_sender.send(input_state).unwrap();
     }
 
