@@ -1,8 +1,8 @@
 
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
-use piston::{Button, Key};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, input_state::{self, InputState}, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use piston::Key;
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, input_state::InputState, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -117,7 +117,6 @@ fn main() {
             ).to_opengl_matrix();
 
             minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
-        
 
             let mut render_state = RenderState::new();
 
@@ -166,6 +165,14 @@ fn main() {
                 text: format!("Speed: {:.0} km/h", sim.car.velocity.length() * 3.6),
                 pos: Vector2::new(window_width - 10.0, 10.0),
                 color: WHITE,
+                font_size: 30,
+                text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
+            });
+
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Delta: {:.0} km/h", sim.last_speed_delta * 3.6),
+                pos: Vector2::new(window_width - 10.0, 70.0),
+                color: if sim.last_speed_delta > 0.0 { GREEN } else { RED },
                 font_size: 30,
                 text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
             });

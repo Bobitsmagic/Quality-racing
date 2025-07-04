@@ -5,10 +5,14 @@ pub struct Simmulator<T> {
     pub car: CarState,
     pub track: RaceTrack,
     pub next_cp_index: usize,
+
     pub cp_time: Vec<f64>,
+    pub cp_speed: Vec<f64>,
     pub best_cp_time: Vec<f64>,
+    pub best_cp_speed: Vec<f64>,
 
     pub last_delta: f64,
+    pub last_speed_delta: f64,
     pub best_lap_time: f64,
     pub physics: T,
 }
@@ -20,12 +24,15 @@ impl<T: Brrrrrr> Simmulator<T> {
         let mut res = Simmulator {
             time: 0.0,
             cp_time: vec![0.0; track.check_points.len()],
+            cp_speed: vec![0.0; track.check_points.len()],
             best_cp_time: vec![0.0; track.check_points.len()],
+            best_cp_speed: vec![0.0; track.check_points.len()],
             best_lap_time: f64::INFINITY,
             track,
             next_cp_index: 1,
             car: CarState::default(),
             last_delta: 0.0,
+            last_speed_delta: 0.0,
             physics: T::new(),
         };
 
@@ -67,7 +74,6 @@ impl<T: Brrrrrr> Simmulator<T> {
 
         let next_pos = self.car.position;
         
-        
         //Check if next chekpoint is crossed
         let prev_index = (self.next_cp_index + self.track.check_points.len() - 1) % self.track.check_points.len();
         let [inner_wall, outer_wall] = self.track.get_wall_subsections(prev_index);
@@ -92,9 +98,12 @@ impl<T: Brrrrrr> Simmulator<T> {
             let (u, _) = algebra::algorithms::ray_intersection(pos, next_pos - pos, n1, n2 - n1).unwrap();
             
             let hit_time = self.time + u * dt;
+            let speed = self.car.velocity.length();
             
             self.last_delta = hit_time - self.best_cp_time[self.next_cp_index];
+            self.last_speed_delta = speed - self.best_cp_speed[self.next_cp_index];
             self.cp_time[self.next_cp_index] = hit_time;
+            self.cp_speed[self.next_cp_index] = speed;
             
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
             
@@ -105,6 +114,7 @@ impl<T: Brrrrrr> Simmulator<T> {
                     self.best_lap_time = hit_time;
                     println!("New best!");
                     self.best_cp_time = self.cp_time.clone();
+                    self.best_cp_speed = self.cp_speed.clone();
                 }
 
                 self.time = 0.0;

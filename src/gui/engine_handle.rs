@@ -1,6 +1,4 @@
-use std::{collections::HashSet, sync::{mpsc::{Receiver, Sender}, Arc, Mutex}};
-
-use piston::Button;
+use std::sync::{mpsc::{Receiver, Sender}, Arc, Mutex};
 
 use crate::{algebra::vector::Vector2, gui::{input_state::InputState, render_object::Object3D, vis_handle::WindowState}};
 
@@ -16,7 +14,6 @@ pub struct EngineHandle {
 
 }
 impl EngineHandle {
-
     pub fn recive_render_state(&self) -> Option<RenderState> {
         if let Ok(render_state) = self.render_reciver.try_recv() {
             Some(render_state)

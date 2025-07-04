@@ -1,6 +1,4 @@
-use std::{collections::HashSet, sync::{mpsc::{channel, Receiver, Sender}, Arc, Mutex}};
-
-use piston::Button;
+use std::sync::{mpsc::{channel, Receiver, Sender}, Arc, Mutex};
 
 use crate::{algebra::vector::Vector2, gui::{input_state::InputState, render_object::Object3D}};
 

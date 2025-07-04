@@ -5,7 +5,7 @@ use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Event};
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
 
-use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, gamepad::GamepadListener, input_state::InputState, render_object::Object2D, renderer_3d::Renderer3D}};
+use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, g29_wheel::G29Listener, gamepad::GamepadListener, input_state::InputState, render_object::Object2D, renderer_3d::Renderer3D}};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 use super::pipe;
@@ -96,14 +96,22 @@ impl Visualizer {
 
     pub fn run(&mut self) {
         use piston_window::*;
-        let mut kek = GamepadListener::new();
+        let mut gamepad_listener = GamepadListener::new();
+        let mut wheel_listener = G29Listener::new();
 
         let mut input_state = InputState::default();
 
         while let Some(e) = self.window.next() {
-            if let Some(gs) = kek.update() {
+            if let Some(gs) = gamepad_listener.update() {
                 input_state.gamepad = gs;
                 self.handle.send_input_state(input_state.clone());
+            }
+
+            if let Some(ws) = wheel_listener.update() {
+                if input_state.wheel != ws {
+                    input_state.wheel = ws;
+                    self.handle.send_input_state(input_state.clone());
+                }
             }
 
             if self.input_state.contains(&Button::Mouse(MouseButton::Left)) {
