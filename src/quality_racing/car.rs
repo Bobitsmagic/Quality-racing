@@ -1,3 +1,4 @@
+use graphics::types::Color;
 use piston_window::color::WHITE;
 
 use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
@@ -63,7 +64,7 @@ impl CarState {
         objects
     }
 
-    pub fn render_3d(&self) -> Object3D {
+    pub fn render_3d(&self, color: Color) -> Object3D {
         let [front_left, front_right, back_left, back_right] = self.get_corners();
         
         let mut vertices = Vec::new();
@@ -76,8 +77,8 @@ impl CarState {
             back_right - self.position,
         ];
 
-        Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(VIOLET, &mut vertices, &mut indices);
-        Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(VIOLET, &mut vertices, &mut indices);
+        Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(color, &mut vertices, &mut indices);
+        Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(color, &mut vertices, &mut indices);
 
         // let turnradius = 0.17;
         // let v1 = Vector2::new(-HALF_LENGTH, turnradius);

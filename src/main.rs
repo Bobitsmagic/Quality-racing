@@ -2,7 +2,7 @@
 use std::{collections::HashSet, sync::{Arc, Mutex}};
 
 use piston::Key;
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, WHITE}, input_state::InputState, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, input_state::InputState, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::VisHandle, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -41,7 +41,8 @@ fn main() {
         
         let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
         
-        let car_ptr = vis_handle.send_object(sim.car.render_3d());
+        let car_ptr = vis_handle.send_object(sim.car.render_3d(VIOLET));
+        let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
         let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
 
         let mut input_state = InputState::default();
@@ -56,7 +57,6 @@ fn main() {
         }
 
         let mut map_id = 0;
-
 
         loop {
             let ws = vis_handle.get_window_state();
@@ -105,9 +105,14 @@ fn main() {
 
             control_state.clamp();
 
-            sim.update(1.0 / 60.0, &control_state);
+            sim.update(1.0 / 1000.0, &control_state);
 
             car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
+
+            if let Some(ghost) = sim.get_ghost_car() {
+                ghost_ptr.lock().unwrap().model_matrix = ghost.get_model_matrix();
+            }
+
             let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
             // let (cx, cy) = (0.0, 0.0);
             minimap_car_obj.lock().unwrap().model_matrix = (
@@ -176,18 +181,12 @@ fn main() {
                 font_size: 30,
                 text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
             });
-            // render_state.objects_2d.append(&mut minimap.clone());
 
-            render_state.render_2d = true;
-
-            
-                
-            // render_state.objects_3d.push(Object3D::gen_cube());
+            render_state.render_2d = true;           
 
             vis_handle.send_render_state(render_state);     
 
-            std::thread::sleep(std::time::Duration::from_millis(16)); // Simulate 60 FPS
-            // vis_handle.recive_click();
+            std::thread::sleep(std::time::Duration::from_millis(1)); // Simulate 60 FPS
 
             prev_state = input_state.clone();
         }

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, time::Instant};
 use camera_controllers::{CameraPerspective, FirstPerson};
 use gfx::{state, PipelineState, Primitive};
 use graphics::color::gamma_srgb_to_linear;
@@ -24,6 +24,9 @@ pub struct Visualizer {
     renderer: Renderer3D,
     first_person: FirstPerson,
     projection: vecmath::Matrix4<f32>,
+    last_time: Instant,
+    frame_count: u64,
+    last_fps: f64,
 }
 
 // pub const WINDOW_WIDTH: u32 = 1600;
@@ -36,13 +39,15 @@ impl Visualizer {
             use shader_version::Shaders;
             use shader_version::glsl::GLSL;
 
+            let start_time = std::time::Instant::now();
             
             let opengl = OpenGL::V3_2;
             let mut window: PistonWindow =
             WindowSettings::new("Quality Racing", [1600, 1000])
             .exit_on_esc(true)
             .graphics_api(opengl)
-            .samples(4)
+            .vsync(false)
+            // .samples(4)
             .build()
             .unwrap();
         
@@ -51,6 +56,11 @@ impl Visualizer {
             window.window.draw_size().width,
             window.window.draw_size().height
         );
+
+        // window.set_bench_mode(true);
+        window.set_lazy(false);
+        window.set_swap_buffers(false);
+        window.set_max_fps(3000);
 
 
         window.set_capture_cursor(false);
@@ -91,7 +101,11 @@ impl Visualizer {
             projection: get_projection(&window),
             first_person,    
             window,
+            last_time: start_time,
+            frame_count: 0,
+            last_fps: 0.0,
             renderer: Renderer3D::new()};
+
     }
 
     pub fn run(&mut self) {
@@ -200,6 +214,19 @@ impl Visualizer {
     pub fn render_last_state(&mut self, event: Event) -> bool {
         use graphics::*;
         
+        let max_time = 1.0; //seconds
+        self.frame_count += 1;
+
+        if self.last_time.elapsed().as_secs_f64() > max_time {
+            let fps = self.frame_count as f64 / self.last_time.elapsed().as_secs_f64();
+            if fps != self.last_fps {
+                println!("FPS: {}", fps);
+                self.last_fps = fps;
+            }
+            self.frame_count = 0;
+            self.last_time = Instant::now();
+        }
+
         if self.latest_render_state.render_3d {
             self.renderer.remove_dead_objects();
 
@@ -262,20 +289,20 @@ impl Visualizer {
 
             });
         }
-
-
+        
+        
         if self.latest_render_state.render_2d {
             let window_size = self.window.window.draw_size();
             let window_height = window_size.height as f64;
-
+            
             self.window.draw_2d(&event, |context, graphics, device| {
                 // clear(BACKGROUND, graphics);
-
+                
                 for object in &self.latest_render_state.objects_2d {
                     fn flip_y(pos: Vector2, window_height: f64) -> Vector2 {
                         pos * Vector2::new(1.0, -1.0) + Vector2::new(0.0, window_height)
                     }
-
+                    
                     match object {
                         Object2D::Circle { pos, radius, color } => {
                             let p = flip_y(*pos, window_height) - Vector2::new(*radius, *radius);
@@ -294,15 +321,15 @@ impl Visualizer {
                                 super::render_object::Align::Center => -text_width / 2.0,
                                 super::render_object::Align::Max => -text_width,
                             };
-
+                            
                             let dy = match text_align.vertical {
                                 super::render_object::Align::Min => 0.0,
                                 super::render_object::Align::Center => (*font_size as f64) / 2.0,
                                 super::render_object::Align::Max => *font_size as f64,
                             };
-
+                            
                             let p = flip_y(*pos, window_height) + Vector2::new(dx, dy);
-
+                            
                             text::Text::new_color(*color, *font_size)
                             .draw(
                                 &text,
@@ -314,10 +341,12 @@ impl Visualizer {
                         }
                     }
                 }
-
+                
                 self.glyphs.factory.encoder.flush(device);
             });
         }
+        
+        self.window.swap_buffers();
 
         return true;        
     }

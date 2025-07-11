@@ -10,6 +10,8 @@ pub struct Simmulator<T> {
     pub cp_speed: Vec<f64>,
     pub best_cp_time: Vec<f64>,
     pub best_cp_speed: Vec<f64>,
+    pub lap_frames: Vec<CarState>,
+    pub best_lap_frames: Vec<CarState>,
 
     pub last_delta: f64,
     pub last_speed_delta: f64,
@@ -34,12 +36,27 @@ impl<T: Brrrrrr> Simmulator<T> {
             last_delta: 0.0,
             last_speed_delta: 0.0,
             physics: T::new(),
+            lap_frames: Vec::new(),
+            best_lap_frames: Vec::new(),
         };
 
         res.set_car_to_cp(0);
         res.next_cp_index = 1;
 
         return res;
+    }
+
+    pub fn get_ghost_car(&self) -> Option<CarState> {
+        if self.best_lap_frames.is_empty() {
+            return None;
+        }
+        
+        let index = self.lap_frames.len();
+
+        if index >= self.best_lap_frames.len() {
+            return None;
+        }
+        Some(self.best_lap_frames[index].clone())
     }
 
     pub fn set_car_to_cp(&mut self, cp_index: usize) {
@@ -68,7 +85,10 @@ impl<T: Brrrrrr> Simmulator<T> {
     }
 
     pub fn update(&mut self, dt: f64, input: &ControlState) {    
+        self.lap_frames.push(self.car.clone());
+
         let pos = self.car.position;
+
 
         self.car = self.physics.update(self.car.clone(), dt, input);
 
@@ -111,12 +131,14 @@ impl<T: Brrrrrr> Simmulator<T> {
                 println!("Lap completed: {:.3} seconds", hit_time);
 
                 if hit_time < self.best_lap_time {
+                    self.best_lap_frames = self.lap_frames.clone();
                     self.best_lap_time = hit_time;
                     println!("New best!");
                     self.best_cp_time = self.cp_time.clone();
                     self.best_cp_speed = self.cp_speed.clone();
                 }
-
+                
+                self.lap_frames.clear();
                 self.time = 0.0;
             }
             
