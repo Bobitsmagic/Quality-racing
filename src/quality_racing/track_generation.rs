@@ -26,11 +26,24 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
     
         concave_hull::delete_close_points(&mut ch, 0.01);
     
-        let mut skeleton = Polygon::new(ch);
+        let s = std::fs::read_to_string("skeleton.txt").expect("Unable to read file");
+        let mut vertices = Vec::new();
+
+        for line in s.lines() {
+            let parts: Vec<&str> = line.split(',').collect();
+            if parts.len() == 2 {
+                if let (Ok(x), Ok(y)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
+                    vertices.push(Vector2::new(x, y));
+                }
+            }
+        }
+
+        let mut skeleton = Polygon::new(vertices);
     
         let center = skeleton.center_of_mass();
         let [min_d, max_d] = skeleton.bounding_box();
         
+        let diameter = Vector2::new(300.0, 150.0);
         let scale = diameter / (max_d - min_d);
         skeleton.transform(-center, scale);
 
@@ -38,7 +51,7 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
 
         
         if tack_length < 1000.0 {
-            continue; // Skip this iteration if the track is too short
+            // continue; // Skip this iteration if the track is too short
         }
         
         let mut track = RaceTrack::from_skeleton(skeleton, track_wdith);
@@ -50,7 +63,7 @@ pub fn generate_track(rng: &mut impl rand::RngCore, num_points: usize, diameter:
         
         if let Some((_, _, reduction)) = res {
             if reduction > max_cut {
-                continue; 
+                // continue; 
             }
         }
         

@@ -2,6 +2,7 @@ use std::ops::Index;
 
 use crate::{algebra::{algorithms, vector::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}, Vertex}};
 
+#[derive(Clone)]
 pub struct Polygon {
     pub vertices: Vec<Vector2>
 }

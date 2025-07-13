@@ -20,6 +20,7 @@ impl Default for WheelState {
 }
 
 pub struct G29Listener {
+    last_state: WheelState,
     g29: Option<G29>,
 }
 
@@ -37,27 +38,32 @@ impl G29Listener {
                 g29.set_auto_center_force(10, 10)
             }
 
-            return G29Listener { g29: Some(g29) }
+            return G29Listener { g29: Some(g29), last_state: WheelState::default() };
         });
 
         result.unwrap_or_else(|_| {
             // println!("Failed to connect to G29 wheel, using default listener");
-            G29Listener { g29: None}
+            G29Listener { g29: None, last_state: WheelState::default() }
         });
 
-        return G29Listener { g29: None};
+        return G29Listener { g29: None, last_state: WheelState::default() };
     }
 
     pub fn update(&mut self) -> Option<WheelState> {
         if let Some(g29) = &self.g29 {
-            Some(WheelState {
+            let next_state = WheelState {
                 throttle: transform_u8_to_f64(g29.throttle()),
                 brake: transform_u8_to_f64(g29.brake()),
                 steer: (g29.steering() as f64 / 255.0) * 2.0 - 1.0,
-            })
-        } else {
-            None
+            };
+
+            if next_state != self.last_state {
+                self.last_state = next_state.clone();
+                return Some(next_state);
+            }
         }
+
+        return None;
     }
 }
 
