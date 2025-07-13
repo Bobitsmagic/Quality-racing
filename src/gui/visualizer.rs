@@ -127,6 +127,7 @@ impl Visualizer {
             }
             else if let Some(_) = e.resize_args() {
                 self.renderer.on_resize(&self.window);
+                self.handle.render_state.lock().unwrap().on_resize(&self.window);
                 self.projection = get_projection(&self.window);
 
                 *self.handle.window_state.lock().unwrap() = WindowState {
@@ -217,7 +218,37 @@ impl Visualizer {
                     window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
                 }
 
+                for obj in rs.objects_3d.iter() {
+                    let mut data = obj.data.as_ref().unwrap().clone();
+                    
+                    if !obj.is_visible || obj.is_dead{
+                        continue;
+                    }
 
+                    if obj.draw_2d {
+                        data.u_model_view_proj = obj.model_matrix;
+                    }
+                    else {
+                        data.u_model_view_proj = model_view_projection(
+                            obj.model_matrix,
+                            view,
+                            self.projection
+                        );
+                    }
+
+                    data.u_model_view_proj = model_view_projection(
+                        obj.model_matrix,
+                        view,
+                        self.projection
+                    );
+                    
+                    let pl = match obj.primitive_type {
+                        Primitive::LineList => &self.line_pipeline,
+                        Primitive::TriangleList => &self.triangle_pipeline,
+                        _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
+                    };
+                    window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
+                }
             });
         }
         

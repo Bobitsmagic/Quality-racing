@@ -197,8 +197,12 @@ pub fn random_maps(vis_handle: VisHandle) {
     
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
     
-    let car_ptr = vis_handle.send_object(sim.car.render_3d(VIOLET));
-    let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
+    // let car_ptr = vis_handle.send_object(sim.car.render_3d(VIOLET));
+    // let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
+    
+    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(VIOLET));
+    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(WHITE));
+
     let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
 
     let mut map_id = 0;
@@ -255,11 +259,15 @@ pub fn random_maps(vis_handle: VisHandle) {
         control_state.clamp();
 
         sim.update(1.0 / 1000.0, &control_state);
+        
+        let mut render_state = vis_handle.render_state.lock().unwrap();
+        // let mut render_state = vis_handle.render_state.lock().unwrap();
 
-        car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
+        render_state.objects_3d[0].model_matrix = sim.car.get_model_matrix();
+        // car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
 
         if let Some(ghost) = sim.get_ghost_car() {
-            ghost_ptr.lock().unwrap().model_matrix = ghost.get_model_matrix();
+            render_state.objects_3d[1].model_matrix = ghost.get_model_matrix();
         }
 
         let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
@@ -273,7 +281,6 @@ pub fn random_maps(vis_handle: VisHandle) {
         minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
 
         //Lock render state for frame relevant updates
-        let mut render_state = vis_handle.render_state.lock().unwrap();
 
         render_state.render_3d = true;
         let look_at = sim.car.position + Vector2::from_angle(sim.car.roation) * 10.0;
