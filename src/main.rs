@@ -1,8 +1,8 @@
 
-use std::{collections::HashSet, sync::{Arc, Mutex}};
+use std::sync::{Arc, Mutex};
 
-use piston::{input, Button, Key, MouseButton};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, input_state::InputState, render_object::{Align, Object2D, Object3D, TextAlign}, render_state::RenderState, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, polygon::Polygon, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use piston::{Button, Key, MouseButton};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, render_object::{self, Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, polygon::Polygon, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -167,8 +167,6 @@ pub fn edit_track(vis_handle: VisHandle) {
 }
 
 pub fn random_maps(vis_handle: VisHandle) {
-
-
     let mut rng = ChaCha8Rng::seed_from_u64(2);
     
     fn gen_new_track(rng: &mut ChaCha8Rng, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
@@ -204,6 +202,9 @@ pub fn random_maps(vis_handle: VisHandle) {
     vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(WHITE));
 
     let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
+
+    // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
+    // vis_handle.send_object(racer);
 
     let mut map_id = 0;
 
@@ -274,19 +275,19 @@ pub fn random_maps(vis_handle: VisHandle) {
         // let (cx, cy) = (0.0, 0.0);
         minimap_car_obj.lock().unwrap().model_matrix = (
             Matrix4::pixel_to_screen_space(window_width, window_height) 
-            * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0) 
+            * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0) 
             * Matrix4::translation(cx, cy, 0.0)
         ).to_opengl_matrix();
 
-        minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
+        minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0)).to_opengl_matrix();
 
         //Lock render state for frame relevant updates
 
         render_state.render_3d = true;
-        let look_at = sim.car.position + Vector2::from_angle(sim.car.roation) * 10.0;
-        let pos = sim.car.position - Vector2::from_angle(sim.car.roation) * 2.5;
+        let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation) * 10.0;
+        let pos = sim.car.position - Vector2::from_angle(sim.car.rotation) * 2.5;
         
-        render_state.camera_pos = Vector3::new(-pos.x(), 1.0, pos.y());
+        render_state.camera_pos = Vector3::new(-pos.x(), 1.5, pos.y());
         
         render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());
         

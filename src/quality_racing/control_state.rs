@@ -1,3 +1,6 @@
+use rkyv::{Archive, Deserialize, Serialize};
+
+#[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct ControlState {
     pub gas: f64,
     pub brake: f64,

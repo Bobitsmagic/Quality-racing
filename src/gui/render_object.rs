@@ -1,8 +1,13 @@
 
+use core::f64;
+use std::fs::{self, File};
+use std::io::Read;
+
 use gfx::Primitive;
 use gfx_device_gl::Resources;
 use piston_window::PistonWindow;
 
+use crate::algebra::vector::Vector3;
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
 use crate::{algebra::vector::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
@@ -140,6 +145,105 @@ impl Object3D {
         ];
 
         Object3D::new(vertex_data, index_data, Primitive::TriangleList)
+    }
+
+    pub fn load_obj_file(path: &str) -> Object3D {
+        let mut vertices = Vec::new();
+        let mut pos = Vec::new();
+        let mut normals = Vec::new();
+        let mut indices = Vec::new();
+        
+        let min_z = f64::MAX;
+
+        let text: String = fs::read_to_string(path).unwrap();
+
+        let mut color = [0.2, 0.0, 0.7, 1.0];
+        
+        for line in text.lines() {
+            let split = line.split(" ").collect::<Vec<_>>();
+
+            if split.is_empty() {
+                continue;
+            }
+
+            match split[0] {
+                "usemtl" => {
+                    match split[1] {
+                        "Glass" => {
+                            color = [0.01, 0.01, 0.01, 0.0];
+                        }
+                        "Headlight" => {
+                            color = [0.7, 0.4, 0.1, 1.0];
+                        }
+                        "Material" => {
+                            color = [1.0, 0.1, 0.1, 1.0];
+                        }
+                        "Bumper" => {
+                            color = [0.1, 0.0, 0.3, 1.0];
+                        }
+                        "Mirror" => {
+                            color = [0.8, 0.8, 0.8, 1.0];
+                        }
+                        "Tire" => {
+                            color = [0.1, 0.1, 0.1, 1.0];
+                        }
+                        "Rim" => {
+                            color = [0.7, 0.7, 0.7, 1.0];
+                        }
+                        _ => {
+
+                        }
+                    }
+                }
+
+                "v" => {
+                    pos.push([
+                        split[1].parse::<f32>().unwrap(),
+                        split[2].parse::<f32>().unwrap(),
+                        split[3].parse::<f32>().unwrap()
+                    ]);
+                }
+
+                "vn" => {
+                    normals.push([
+                        split[1].parse::<f32>().unwrap(),
+                        split[2].parse::<f32>().unwrap(),
+                        split[3].parse::<f32>().unwrap()
+                    ]);
+                }
+                "f" => {
+                    // if color == [0.01, 0.01, 0.01, 0.0] {
+                    //     continue;
+                    // }
+
+                    let integer = split.iter().skip(1).map(|x| x.split("/").map(|s| s.parse::<u16>().unwrap() - 1).collect::<Vec<_>>()).collect::<Vec<_>>();
+                    
+                    let mut vs = integer.iter().map(|list| {
+                        let [x,y,z] = pos[list[0] as usize];
+
+                        let scale = 0.5;
+                        let p = [-x * scale, z * scale, (y + 1.0) * scale];
+
+                        Vertex::new_with_normal(p, color, normals[list[2] as usize])
+                    }).collect::<Vec<_>>();
+
+                    let start_index = vertices.len();
+
+                    for i in 2..vs.len() {
+                        indices.push(start_index as u16);
+                        indices.push((start_index + i) as u16);
+                        indices.push((start_index + i - 1) as u16);
+                    }
+
+                    vertices.append(&mut vs);
+                }
+                _ => {
+
+                }
+            }
+        }
+
+        Object3D::new(vertices, indices, Primitive::TriangleList)
     }
 
     pub fn gen_buffers(&mut self, window: &PistonWindow) {

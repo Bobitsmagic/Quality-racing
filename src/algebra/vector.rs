@@ -1,8 +1,10 @@
 use std::{fmt::Debug, usize};
 
+use rkyv::{Archive, Deserialize, Serialize};
+
 use crate::algebra::{constants, matrix::Matrix2};
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Archive, Deserialize, Serialize, PartialEq, Clone, Copy)]
 pub struct Vector<const N: usize> {
     pub data: [f64; N],
 }

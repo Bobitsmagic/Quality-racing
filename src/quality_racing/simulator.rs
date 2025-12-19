@@ -70,7 +70,7 @@ impl<T: Brrrrrr> Simmulator<T> {
 
         self.car = CarState {
             position: center,
-            roation: dir,
+            rotation: dir,
             ..Default::default()
         };
 

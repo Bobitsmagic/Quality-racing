@@ -1,0 +1,75 @@
+use std::{io::{self, Read, Write}, net::{SocketAddr, TcpStream, UdpSocket}, time::Duration};
+
+use super::packages::package::{self, Package, PackageType};
+
+pub const SERVER_PORT: u16 = 7214;
+pub const CLIENT_PORT_START: u16 = 7215;
+pub const SERVER_ADDR: &str = "puktuck.com";
+pub const ZERO_ADDR: &str = "0.0.0.0";
+
+pub const UDP_TIMEOUT: Duration = Duration::from_millis(1);
+pub const TCP_TIMEOUT: Duration = Duration::from_millis(1000);
+
+pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
+    let pt = package.make_package_type();
+    let data = pt.to_bytes();
+
+    stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
+}
+
+pub fn receive_package_tcp(stream: &mut TcpStream) -> io::Result<PackageType> {
+    let mut data = [0; package::MAX_PACKAGE_SIZE];
+
+    let res = stream.read(&mut data);
+
+    return match res {
+        Ok(size) => Ok(PackageType::from_bytes(&data[..size])),
+        Err(error) => Err(error),
+    }
+}
+
+pub fn collect_udp_packages(socket: &UdpSocket, max_duration: Duration) -> Vec<(PackageType, SocketAddr)> {
+    let mut packages = Vec::new();
+    
+    let start_time = std::time::Instant::now();
+    let mut data = [0; package::MAX_PACKAGE_SIZE];
+
+    while start_time.elapsed() < max_duration {
+        match socket.recv_from(&mut data) {
+            Ok((size, addr)) => {
+                let pt = PackageType::from_bytes(&data[..size]);
+                packages.push((pt, addr));
+            },
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::TimedOut && error.kind() != std::io::ErrorKind::WouldBlock {
+                    panic!("Failed to collect udp package: {:?}", error);
+                }
+            }
+        }
+    }
+
+    return packages;
+}
+
+pub fn send_package_udp_to(package: impl Package, socket: &UdpSocket, addr: SocketAddr) {
+    let pt = package.make_package_type();
+    let data = pt.to_bytes();
+
+    socket.send_to(&data, addr).expect(&format!("Failed to send package to {:?}", pt));
+}
+
+pub fn broad_cast_udp(package: impl Package, socket: &UdpSocket, addrs: &[SocketAddr]) {
+    let pt = package.make_package_type();
+    let data = pt.to_bytes();
+
+    for addr in addrs {
+        socket.send_to(&data, addr).expect(&format!("Failed to broadcast package to {:?}", addr));
+    }
+}
+
+pub fn send_package_udp(package: impl Package, socket: &UdpSocket) {
+    let pt = package.make_package_type();
+    let data = pt.to_bytes();
+
+    socket.send(&data).expect(&format!("Failed to send udp package {:?}", pt));
+}

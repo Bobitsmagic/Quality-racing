@@ -36,7 +36,7 @@ impl Brrrrrr for AxisTurning {
 
     fn update(&mut self, mut car: CarState, dt: f64, input: &ControlState) -> CarState {
         
-        let facing = Vector2::from_angle(car.roation);
+        let facing = Vector2::from_angle(car.rotation);
         
         let distance_traveled = self.speed * dt;
         self.speed += input.gas * car::ACCELERATION * dt;
@@ -73,11 +73,11 @@ impl Brrrrrr for AxisTurning {
         let new_t = t + offset;
 
 
-        let new_angle = car.roation + alpha;
+        let new_angle = car.rotation + alpha;
         let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH;
 
         car.position = new_center;
-        car.roation = new_angle;
+        car.rotation = new_angle;
 
         return car;
     }

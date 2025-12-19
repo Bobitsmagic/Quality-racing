@@ -15,9 +15,9 @@ impl  Brrrrrr for HansPhys {
 
     fn update(&mut self, mut car: CarState, dt: f64, input: &ControlState) -> CarState {
         
-        car.velocity = Vector2::from_angle(car.roation) * self.speed;
+        car.velocity = Vector2::from_angle(car.rotation) * self.speed;
         car.position = car.position + car.velocity * dt;
-        car.roation += input.steering * car::TURNING_RATE * dt;
+        car.rotation += input.steering * car::TURNING_RATE * dt;
 
         self.speed += input.gas * car::ACCELERATION * dt;
         self.speed -= input.brake * car::BRAKE_ACCELERATION * dt;

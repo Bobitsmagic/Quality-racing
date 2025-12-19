@@ -1,5 +1,6 @@
 use graphics::types::Color;
 use piston_window::color::WHITE;
+use rkyv::{Archive, Deserialize, Serialize};
 
 use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
@@ -13,11 +14,11 @@ pub const BRAKE_ACCELERATION: f64 = 20.0; // m/s^2
 pub const MAX_SPEED: f64 = 27.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
-#[derive(Clone)]
+#[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct CarState {
     pub position: Vector2,
     pub velocity: Vector2,
-    pub roation: f64,
+    pub rotation: f64,
     pub rotation_speed: f64,
 }
 
@@ -26,7 +27,7 @@ impl Default for CarState {
         CarState {
             position: Vector2::new(0.0, 0.0),
             velocity: Vector2::new(0.0, 0.0),
-            roation: 0.0,
+            rotation: 0.0,
             rotation_speed: 0.0,
         }
     }
@@ -85,7 +86,9 @@ impl CarState {
         // let v2 = Vector2::new(-HALF_LENGTH, 0.0);
         // Polygon::new(vec![v1, v2]).add_line_data(WHITE, &mut vertices, &mut indices);
 
-        return Object3D::new(vertices, indices, gfx::Primitive::LineList);
+        // return Object3D::new(vertices, indices, gfx::Primitive::LineList);
+
+        return Object3D::load_obj_file("src/assets/meshes/car.obj");
     }
 
     pub fn render_minimap_circle(&self) -> Object3D {
@@ -118,7 +121,7 @@ impl CarState {
     }
 
     pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
-        let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.roation));
+        let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.rotation));
 
         let trans = Matrix4::translation(
             -self.position.x() as f64,

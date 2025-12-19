@@ -1,13 +1,13 @@
-use std::{collections::HashSet, time::Instant};
-use camera_controllers::{CameraPerspective, FirstPerson};
+use std::time::Instant;
+use camera_controllers::CameraPerspective;
 use gfx::{state, PipelineState, Primitive};
 use graphics::color::gamma_srgb_to_linear;
-use piston::{Button, Event};
+use piston::Event;
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
 
-use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, g29_wheel::G29Listener, gamepad::GamepadListener, input_state::InputState, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
+use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, g29_wheel::G29Listener, gamepad::GamepadListener, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
 
-use super::{engine_handle::EngineHandle, render_state::RenderState};
+use super::engine_handle::EngineHandle;
 use super::pipe;
 
 pub struct Visualizer {
