@@ -147,7 +147,7 @@ impl Object3D {
         Object3D::new(vertex_data, index_data, Primitive::TriangleList)
     }
 
-    pub fn load_obj_file(path: &str) -> Object3D {
+    pub fn load_obj_file(path: &str, main_color: [f32; 4]) -> Object3D {
         let mut vertices = Vec::new();
         let mut pos = Vec::new();
         let mut normals = Vec::new();
@@ -157,7 +157,7 @@ impl Object3D {
 
         let text: String = fs::read_to_string(path).unwrap();
 
-        let mut color = [0.2, 0.0, 0.7, 1.0];
+        let mut color = main_color;
         
         for line in text.lines() {
             let split = line.split(" ").collect::<Vec<_>>();

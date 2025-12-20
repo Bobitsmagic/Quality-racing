@@ -88,7 +88,7 @@ impl CarState {
 
         // return Object3D::new(vertices, indices, gfx::Primitive::LineList);
 
-        return Object3D::load_obj_file("src/assets/meshes/car.obj");
+        return Object3D::load_obj_file("src/assets/meshes/car.obj", color);
     }
 
     pub fn render_minimap_circle(&self) -> Object3D {
