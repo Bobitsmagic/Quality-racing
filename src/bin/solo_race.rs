@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
 use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
-use rand::SeedableRng;
+use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 fn main() {
@@ -13,19 +13,19 @@ fn main() {
     
     //Start random move thread
     std::thread::spawn(move || {        
-        random_maps(vis_handle);   
+        play_maps(vis_handle);   
         // edit_track(vis_handle); 
     });
     
     visualizer.run();
 }
 
-pub fn random_maps(vis_handle: VisHandle) {
+pub fn play_maps(vis_handle: VisHandle) {
     let mut rng = ChaCha8Rng::seed_from_u64(2);
     
-    fn gen_new_track(rng: &mut ChaCha8Rng, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
-        -> (RaceTrack, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
-        let track = track_generation::generate_track(rng, 30, Vector2::new(200.0, 200.0), 8.0, 200.0);
+    fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
+        -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
+        
         let mut race_line_obj = track.render_lines_3d(false, true, false);
         let mut floor_obj = track.render_floor();
         let mut minimap_obj = track.render_lines_3d(false, true, true);
@@ -42,10 +42,11 @@ pub fn random_maps(vis_handle: VisHandle) {
         let floor_ptr = vis_handle.send_object(floor_obj);
         let minimap_ptr = vis_handle.send_object(minimap_obj);
 
-        return (track, race_line_ptr, floor_ptr, minimap_ptr);
+        return (race_line_ptr, floor_ptr, minimap_ptr);
     }
 
-    let (track, mut line_ptr, mut floor_ptr, mut minimap_ptr) = gen_new_track(&mut rng, &vis_handle, 1600.0, 1000.0);
+    let track = track_generation::load_track("tracks/kart_track.txt");
+    let (mut line_ptr, mut floor_ptr, mut minimap_ptr) = load_track(&track, &vis_handle, 1600.0, 1000.0);
     
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
     
@@ -60,8 +61,6 @@ pub fn random_maps(vis_handle: VisHandle) {
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);
 
-    let mut map_id = 0;
-
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -75,14 +74,14 @@ pub fn random_maps(vis_handle: VisHandle) {
                 }
 
                 WindowEvent::Press(Button::Keyboard(Key::Backspace)) => {
-                    map_id += 1;
-
                     line_ptr.lock().unwrap().delete();
                     floor_ptr.lock().unwrap().delete();
                     minimap_ptr.lock().unwrap().delete();
 
-                    let (new_track, new_line_ptr, new_floor_ptr, new_minimap_ptr) 
-                        = gen_new_track(&mut rng, &vis_handle, window_width, window_height);
+                    let new_track = track_generation::random_track(&mut rng);
+
+                    let (new_line_ptr, new_floor_ptr, new_minimap_ptr) 
+                        = load_track(&new_track, &vis_handle, window_width, window_height);
 
                     line_ptr = new_line_ptr;
                     floor_ptr = new_floor_ptr;
@@ -171,7 +170,7 @@ pub fn random_maps(vis_handle: VisHandle) {
         });
 
         render_state.objects_2d.push(Object2D::Text {
-            text: format!("Map number: {}", map_id),
+            text: format!("Map: {}", sim.track.name),
             pos: Vector2::new(window_width / 2.0 , window_height - 10.0),
             color: WHITE,
             font_size: 40,

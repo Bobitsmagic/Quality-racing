@@ -25,7 +25,7 @@ pub fn edit_track(vis_handle: VisHandle) {
     let window_height = 600.0;
 
     fn create_map(vis_handle: &VisHandle, skeleton: Polygon, window_width: f64, window_height: f64) -> [Arc<Mutex<Object3D>>; 2] {
-        let track = RaceTrack::from_skeleton(skeleton.clone(), 8.0);
+        let track = RaceTrack::from_skeleton(skeleton.clone(), 8.0, "skeleton".to_owned());
         let mut map_obj = track.render_lines_3d(false, true, true);
         map_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(0.0, 0.0, 0.0)).to_opengl_matrix();
         map_obj.draw_2d = true;
@@ -153,11 +153,11 @@ pub fn edit_track(vis_handle: VisHandle) {
                         s += &format!("{}, {}\n", v.x(), v.y());
                     }
 
-                    std::fs::write("skeleton.txt", s).expect("Unable to write file");
+                    std::fs::write("tracks/skeleton.txt", s).expect("Unable to write file");
                 }
 
                 WindowEvent::Press(Button::Keyboard(Key::L)) => {
-                    let s = std::fs::read_to_string("skeleton.txt").expect("Unable to read file");
+                    let s = std::fs::read_to_string("tracks/skeleton.txt").expect("Unable to read file");
                     let mut vertices = Vec::new();
 
                     for line in s.lines() {

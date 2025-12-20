@@ -1,6 +1,7 @@
 use crate::{algebra::{self, vector::{Vector2, Vector3}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
 pub struct RaceTrack {
+    pub name: String,
     pub outer_wall: Polygon,
     pub inner_wall: Polygon,
     pub racing_line: Polygon,
@@ -10,7 +11,7 @@ pub struct RaceTrack {
 }
 
 impl RaceTrack {
-    pub fn from_skeleton(mut skeleton: Polygon, track_width: f64) -> Self {
+    pub fn from_skeleton(mut skeleton: Polygon, track_width: f64, name: String) -> Self {
         if skeleton.is_clockwise() {
             skeleton.vertices.reverse();
         }
@@ -34,7 +35,7 @@ impl RaceTrack {
         return RaceTrack {
             inner_index_map: (0..inner_wall.len()).collect(),
             outer_index_map: (0..outer_wall.len()).collect(),
-
+            name,
             outer_wall,
             inner_wall,
             racing_line,
