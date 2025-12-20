@@ -5,6 +5,7 @@ use std::io::Read;
 
 use gfx::Primitive;
 use gfx_device_gl::Resources;
+use nalgebra_glm::length2;
 use piston_window::PistonWindow;
 
 use crate::algebra::vector::Vector3;
@@ -152,8 +153,6 @@ impl Object3D {
         let mut pos = Vec::new();
         let mut normals = Vec::new();
         let mut indices = Vec::new();
-        
-        let min_z = f64::MAX;
 
         let text: String = fs::read_to_string(path).unwrap();
 
@@ -242,6 +241,48 @@ impl Object3D {
                 }
             }
         }
+
+        let mut max_x = f32::MIN;
+        let mut min_x = f32::MAX;
+        let mut max_y = f32::MIN;
+        let mut min_y = f32::MAX;
+        let mut max_z = f32::MIN;
+        let mut min_z = f32::MAX;
+
+        for v in &vertices {
+            max_x = max_x.max(v.a_pos[0]);
+            min_x = min_x.min(v.a_pos[0]);
+
+            max_y = max_y.max(v.a_pos[1]);
+            min_y = min_y.min(v.a_pos[1]);
+
+            max_z = max_z.max(v.a_pos[2]);
+            min_z = min_z.min(v.a_pos[2]);
+        }
+
+        //Normalize to ground height
+        for i in 0..vertices.len() {
+            vertices[i].a_pos[2] -= min_z;
+        }
+
+        //Add shadows
+        indices.push((vertices.len() + 0) as u16);
+        indices.push((vertices.len() + 1) as u16);
+        indices.push((vertices.len() + 2) as u16);
+
+        indices.push((vertices.len() + 0) as u16);
+        indices.push((vertices.len() + 2) as u16);
+        indices.push((vertices.len() + 3) as u16);
+
+
+        let gray = [0.05, 0.05, 0.05, 1.0];
+        let x_scale = 0.88;
+        let y_scale = 0.65;
+        vertices.push(Vertex::new_with_normal([min_x* x_scale, min_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+        vertices.push(Vertex::new_with_normal([max_x* x_scale, min_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+        vertices.push(Vertex::new_with_normal([max_x* x_scale, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+        vertices.push(Vertex::new_with_normal([min_x* x_scale, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+
 
         Object3D::new(vertices, indices, Primitive::TriangleList)
     }
