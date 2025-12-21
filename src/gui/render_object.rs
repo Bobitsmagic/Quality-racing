@@ -10,6 +10,7 @@ use piston_window::PistonWindow;
 
 use crate::algebra::vector::Vector3;
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
+use crate::quality_racing::car;
 use crate::{algebra::vector::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
 use crate::gui::pipe;
@@ -57,7 +58,7 @@ pub struct Object3D {
     pub is_visible: bool,
     pub draw_2d: bool,
     pub vertex_data: Vec<Vertex>,
-    pub index_data: Vec<u16>,
+    pub index_data: Vec<u32>,
     pub primitive_type: gfx::Primitive,
     pub slice: Option<gfx::Slice<Resources>>,
     pub data: Option<pipe::Data<Resources>>,
@@ -65,7 +66,7 @@ pub struct Object3D {
 }
 
 impl Object3D {
-    pub fn new(vertex_data: Vec<Vertex>, index_data: Vec<u16>, primitive: Primitive) -> Self {
+    pub fn new(vertex_data: Vec<Vertex>, index_data: Vec<u32>, primitive: Primitive) -> Self {
         Object3D {
             vertex_data,
             index_data,
@@ -81,7 +82,7 @@ impl Object3D {
     }
 
     //Drawn directly in screenspace
-    pub fn new_2d(vertex_data: Vec<Vertex>, index_data: Vec<u16>, primitive: Primitive) -> Self {
+    pub fn new_2d(vertex_data: Vec<Vertex>, index_data: Vec<u32>, primitive: Primitive) -> Self {
         Object3D {
             vertex_data,
             index_data,
@@ -193,6 +194,9 @@ impl Object3D {
                         "Rim" => {
                             color = [0.7, 0.7, 0.7, 1.0];
                         }
+                        "Spoiler" => {
+                            color = [1.0, 1.0, 0.0, 1.0];
+                        }
                         _ => {
 
                         }
@@ -218,14 +222,29 @@ impl Object3D {
                     // if color == [0.01, 0.01, 0.01, 0.0] {
                     //     continue;
                     // }
-
-                    let integer = split.iter().skip(1).map(|x| x.split("/").map(|s| s.parse::<u16>().unwrap() - 1).collect::<Vec<_>>()).collect::<Vec<_>>();
+                    
+                    
+                    let integer = split.iter().skip(1).map(|x| x.split("/").map(|s| {
+                        if s.is_empty() {
+                            return u32::MAX;
+                        }
+                        s.parse::<u32>().unwrap() - 1 }
+                    ).collect::<Vec<_>>()).collect::<Vec<_>>();
                     
                     let mut vs = integer.iter().map(|list| {
                         let [x,y,z] = pos[list[0] as usize];
 
+                        //Low poly
                         let scale = 0.5;
-                        let p = [-x * scale, z * scale, (y + 1.0) * scale];
+                        let p = [-x * scale - 0.1, z * scale, (y + 1.0) * scale];
+
+                        //Civic
+                        // let scale = 50.0;
+                        // let p = [z * scale, x * scale - 0.1, (y + 1.0) * scale];
+
+                        //F1
+                        // let scale = 0.3;
+                        // let p = [y * scale, -x * scale - 0.1, -z * scale];
 
                         Vertex::new_with_normal(p, color, normals[list[2] as usize])
                     }).collect::<Vec<_>>();
@@ -233,9 +252,9 @@ impl Object3D {
                     let start_index = vertices.len();
 
                     for i in 2..vs.len() {
-                        indices.push(start_index as u16);
-                        indices.push((start_index + i) as u16);
-                        indices.push((start_index + i - 1) as u16);
+                        indices.push(start_index as u32);
+                        indices.push((start_index + i) as u32);
+                        indices.push((start_index + i - 1) as u32);
                     }
 
                     vertices.append(&mut vs);
@@ -270,23 +289,28 @@ impl Object3D {
         }
 
         //Add shadows
-        indices.push((vertices.len() + 0) as u16);
-        indices.push((vertices.len() + 1) as u16);
-        indices.push((vertices.len() + 2) as u16);
+        indices.push((vertices.len() + 0) as u32);
+        indices.push((vertices.len() + 1) as u32);
+        indices.push((vertices.len() + 2) as u32);
 
-        indices.push((vertices.len() + 0) as u16);
-        indices.push((vertices.len() + 2) as u16);
-        indices.push((vertices.len() + 3) as u16);
+        indices.push((vertices.len() + 0) as u32);
+        indices.push((vertices.len() + 2) as u32);
+        indices.push((vertices.len() + 3) as u32);
 
 
         let gray = [0.05, 0.05, 0.05, 1.0];
         let x_scale = 0.88;
         let y_scale = 0.65;
-        vertices.push(Vertex::new_with_normal([min_x* x_scale, min_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+        vertices.push(Vertex::new_with_normal([min_x* x_scale * 0.95, min_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
         vertices.push(Vertex::new_with_normal([max_x* x_scale, min_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
         vertices.push(Vertex::new_with_normal([max_x* x_scale, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
-        vertices.push(Vertex::new_with_normal([min_x* x_scale, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
-
+        vertices.push(Vertex::new_with_normal([min_x* x_scale * 0.95, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
+        
+        // let gray = [1.0, 0.0, 0.0, 1.0];
+        // vertices.push(Vertex::new_with_normal([car::HALF_LENGTH as f32, car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([-car::HALF_LENGTH as f32, car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([-car::HALF_LENGTH as f32, -car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([car::HALF_LENGTH as f32, -car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
 
         Object3D::new(vertices, indices, Primitive::TriangleList)
     }

@@ -4,8 +4,8 @@ use rkyv::{Archive, Deserialize, Serialize};
 
 use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
-pub const WIDTH: f64 = 1.0;
-pub const LENGTH: f64 = 2.0;
+pub const WIDTH: f64 = 0.8;
+pub const LENGTH: f64 = 1.4;
 pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
@@ -88,7 +88,8 @@ impl CarState {
 
         // return Object3D::new(vertices, indices, gfx::Primitive::LineList);
 
-        return Object3D::load_obj_file("src/assets/meshes/car.obj", color);
+        return Object3D::load_obj_file("src/assets/meshes/car_cool.obj", color);
+        // return Object3D::load_obj_file("src/assets/meshes/f1.obj", color);
     }
 
     pub fn render_minimap_circle(&self) -> Object3D {
@@ -109,8 +110,8 @@ impl CarState {
 
         for i in 0..n {
             indices.push(0);
-            indices.push(i as u16 + 1);
-            indices.push(((i + 1) % n) as u16 + 1);
+            indices.push(i as u32 + 1);
+            indices.push(((i + 1) % n) as u32 + 1);
         }
 
         let mut obj = Object3D::new(vertices, indices, gfx::Primitive::TriangleList);

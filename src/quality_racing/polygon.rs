@@ -252,10 +252,10 @@ impl Polygon {
         return enclosed_points;
     }
 
-    pub fn add_line_data(&self, color: RenderColor, vertex_data: &mut Vec<Vertex>, index_data: &mut Vec<u16>) {
+    pub fn add_line_data(&self, color: RenderColor, vertex_data: &mut Vec<Vertex>, index_data: &mut Vec<u32>) {
         for offset in 0..self.len() {
-            index_data.push((offset + vertex_data.len()) as u16);
-            index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u16);
+            index_data.push((offset + vertex_data.len()) as u32);
+            index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u32);
         }
         for &v in &self.vertices {
             vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, 0.0], color));
