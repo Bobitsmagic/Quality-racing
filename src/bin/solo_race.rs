@@ -182,10 +182,17 @@ pub fn play_maps(vis_handle: VisHandle) {
             text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
         });
 
+        let mut kmh = sim.last_speed_delta * 3.6;
+        if kmh.abs() < 0.5 {
+            kmh = 0.0;
+        };
+
         render_state.objects_2d.push(Object2D::Text {
-            text: format!("Delta: {:.0} km/h", sim.last_speed_delta * 3.6),
+            text: format!("Delta: {:.0} km/h", kmh),
             pos: Vector2::new(window_width - 10.0, 70.0),
-            color: if sim.last_speed_delta > 0.0 { GREEN } else { RED },
+            color: if kmh == 0.0 { WHITE } else { 
+                if kmh < 0.0 { RED } else { GREEN }
+             },
             font_size: 30,
             text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
         });
