@@ -20,24 +20,27 @@ pub enum PackageType {
 
 impl PackageType {
     pub fn from_bytes(data: &[u8]) -> Self {
-        if data[0] != NETWORKING_VERSION {
+        if *data.last().unwrap() != NETWORKING_VERSION {
             panic!("Invalid server version {} expected {}", data[0], NETWORKING_VERSION);
         }
         
-            // You can use the safe API for fast zero-copy deserialization
-        let archived = rkyv::access::<ArchivedPackageType, Error>(&data).unwrap();
+        // You can use the safe API for fast zero-copy deserialization
+        let archived = rkyv::access::<ArchivedPackageType, Error>(&data[..data.len() - 1]).unwrap();
 
         return deserialize::<PackageType, Error>(archived).unwrap();
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut data = Vec::new();
-
-        data.push(NETWORKING_VERSION);
-
+        
         data.extend_from_slice(&rkyv::to_bytes::<Error>(self).unwrap());
+        data.push(NETWORKING_VERSION);
 
         assert!(data.len() <= MAX_PACKAGE_SIZE);
         return data;
     }
 }
+
+//[50, 0, 0, 0, 0, 0, 0, 0, 0, 66, 111, 98, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+//[0, 0, 0, 0, 0, 0, 0, 0, 66, 111, 98, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

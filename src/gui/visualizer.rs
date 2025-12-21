@@ -91,16 +91,16 @@ impl Visualizer {
     pub fn run(&mut self) {
         use piston_window::*;
         let mut gamepad_listener = GamepadListener::new();
-        let mut wheel_listener = G29Listener::new();
+        // let mut wheel_listener = G29Listener::new();
 
         while let Some(e) = self.window.next() {
             if let Some(gs) = gamepad_listener.update() {
                 self.handle.input_state.lock().unwrap().gamepad = gs;
             }
 
-            if let Some(ws) = wheel_listener.update() {
-                self.handle.input_state.lock().unwrap().wheel = ws;
-            }
+            // if let Some(ws) = wheel_listener.update() {
+            //     self.handle.input_state.lock().unwrap().wheel = ws;
+            // }
 
             while let Some(rs) = self.handle.recive_object() {
                 self.renderer.add_object(rs);

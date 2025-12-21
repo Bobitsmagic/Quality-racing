@@ -14,6 +14,8 @@ pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
     let pt = package.make_package_type();
     let data = pt.to_bytes();
 
+    println!("Sending: {:?}", data);
+
     stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
 }
 
