@@ -1,5 +1,7 @@
 //https://math.stackexchange.com/questions/3055263/path-of-a-simple-turning-car
 
+use std::f64::consts::PI;
+
 use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
 
 pub struct AxisTurning {
@@ -7,19 +9,25 @@ pub struct AxisTurning {
     pub last_steering_angle: f64,
 }
 
+pub const BRAKE_ACCELERATION: f64 = 15.0; // m/s^2
+pub const MAX_SPEED: f64 = 30.0; // m/s
+pub const TURNING_RATE: f64 = 1.0; // radians per second
+
+pub fn acceleration(speed: f64) -> f64 {
+    // -0.01 * speed * speed + 0.1 * speed + 6.0
+    // -0.03 * speed * speed + 0.4 * speed + 4.0
+
+    -0.0116666666667 * speed * speed + 0.2166666666667 * speed + 4.0
+}
+
 fn steer_angle_from_speed(speed: f64) -> f64 {
-    let percent = speed / car::MAX_SPEED;
-
-    // let ratio = 1.0 - percent * 0.8; //Linear scaling from 1.0 to 0.2
-
-    let a = 5.0; //Minimum angle
-    let m = 0.10;
-    // let ratio = a / (percent + a); //1/x
-    let ratio = (1.0 - m) * (-a * percent).exp() + m;
-
-    // println!("Steer angle ratio: {}", ratio);
+    let angle = PI * (-speed * 0.4).exp() + 0.01;
     
-    return 40.0_f64.to_radians() * ratio;
+    let mut angle = 1.0 / (speed - 3.0);
+    if speed < 3.0 {
+        angle = 0.35;
+    }
+    return (angle).min(0.35);
 }
 
 const STEER_SPEED: f64 = 100.0_f64.to_radians(); //degree per second
@@ -39,10 +47,10 @@ impl Brrrrrr for AxisTurning {
         let facing = Vector2::from_angle(car.rotation);
         
         let distance_traveled = self.speed * dt;
-        self.speed += input.gas * car::ACCELERATION * dt;
-        self.speed -= input.brake * car::BRAKE_ACCELERATION * dt;
+        self.speed += input.gas * acceleration(self.speed) * dt;
+        self.speed -= input.brake * BRAKE_ACCELERATION * dt;
         
-        self.speed = self.speed.clamp(-car::MAX_SPEED * 0.1, car::MAX_SPEED);
+        self.speed = self.speed.clamp(-MAX_SPEED * 0.1, MAX_SPEED);
         
         car.velocity = facing * self.speed;
         let target_steering_angle = input.steering * steer_angle_from_speed(self.speed.abs());
@@ -71,7 +79,6 @@ impl Brrrrrr for AxisTurning {
 
         let t = car.position - facing * car::HALF_LENGTH;
         let new_t = t + offset;
-
 
         let new_angle = car.rotation + alpha;
         let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH;

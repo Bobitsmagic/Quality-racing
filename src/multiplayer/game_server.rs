@@ -10,14 +10,7 @@ use crate::multiplayer::networking::broad_cast_udp;
 use crate::multiplayer::packages::game_setting_package::GameSettingPackage;
 use crate::multiplayer::packages::package::PackageType;
 use crate::multiplayer::packages::server_handshake_package::ServerHandshakePackage;
-use crate::quality_racing::race_track::RaceTrack;
-use crate::quality_racing::track_generation;
-
-use std::sync::Arc;
-use std::sync::Mutex;
 use std::{net::{SocketAddr, TcpListener, TcpStream, UdpSocket}, time::Duration};
-use rand::SeedableRng;
-use rand_chacha::ChaCha8Rng;
 
 const PLAYER_COUNT: u32 = 2;
 
@@ -31,7 +24,7 @@ pub fn start_server() {
     let udp_socket = UdpSocket::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT)).expect("Failed to bind udp socket");
     udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
-    let mut tcp_listener = TcpListener::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT)).expect("Failed to bind tcp listener");
+    let tcp_listener = TcpListener::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT)).expect("Failed to bind tcp listener");
 
     let mut player_list = Vec::new();
 

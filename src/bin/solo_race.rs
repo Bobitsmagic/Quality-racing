@@ -56,7 +56,7 @@ pub fn play_maps(vis_handle: VisHandle) {
     vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(VIOLET));
     vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(WHITE));
 
-    let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
+    let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle(VIOLET));
 
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);

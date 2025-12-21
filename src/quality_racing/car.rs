@@ -9,11 +9,6 @@ pub const LENGTH: f64 = 1.4;
 pub const HALF_WIDTH: f64 = WIDTH / 2.0;
 pub const HALF_LENGTH: f64 = LENGTH / 2.0;
 
-pub const ACCELERATION: f64 = 5.0; // m/s^2
-pub const BRAKE_ACCELERATION: f64 = 20.0; // m/s^2
-pub const MAX_SPEED: f64 = 27.0; // m/s
-pub const TURNING_RATE: f64 = 1.0; // radians per second
-
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct CarState {
     pub position: Vector2,
