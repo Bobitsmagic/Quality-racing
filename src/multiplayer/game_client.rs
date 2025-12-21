@@ -125,7 +125,6 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     // let car_ptr = vis_handle.send_object(sim.car.render_3d(VIOLET));
     // let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
     
-
     let colors = [
         VIOLET,
         WHITE,
@@ -148,7 +147,10 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         udp_thread(new_socket, sender);
     });
 
-    let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle());
+    let mut minimap_cars = Vec::new();
+    for i in 0..player_names.len() {
+        minimap_cars.push(vis_handle.send_object(sim.car.render_minimap_circle(colors[i])));
+    }
 
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);
@@ -239,17 +241,21 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             render_state.objects_3d[i].model_matrix = player_states[i].get_model_matrix();
         }
         
-        if let Some(ghost) = sim.get_ghost_car() {
-            render_state.objects_3d[1].model_matrix = ghost.get_model_matrix();
-        }
-        
-        let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
         // let (cx, cy) = (0.0, 0.0);
-        minimap_car_obj.lock().unwrap().model_matrix = (
-            Matrix4::pixel_to_screen_space(window_width, window_height) 
-            * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0) 
-            * Matrix4::translation(cx, cy, 0.0)
-        ).to_opengl_matrix();
+        
+        for i in 0..player_names.len() {
+            
+            let (cx, cy) = if i == player_index { (sim.car.position.x(), sim.car.position.y()) } else {
+                (player_states[i].position.x(), player_states[i].position.y())
+            };
+
+
+            minimap_cars[i].lock().unwrap().model_matrix = (
+                Matrix4::pixel_to_screen_space(window_width, window_height) 
+                * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0) 
+                * Matrix4::translation(cx, cy, 0.0)
+            ).to_opengl_matrix();
+        }
 
         minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0)).to_opengl_matrix();
 

@@ -141,7 +141,7 @@ impl Visualizer {
     pub fn render_last_state(&mut self, event: Event) -> bool {
         use graphics::*;
         
-        let max_time = 1.0; //seconds
+        let max_time = 10.0; //seconds
         self.frame_count += 1;
 
         if self.last_time.elapsed().as_secs_f64() > max_time {

@@ -92,14 +92,11 @@ impl CarState {
         // return Object3D::load_obj_file("src/assets/meshes/f1.obj", color);
     }
 
-    pub fn render_minimap_circle(&self) -> Object3D {
+    pub fn render_minimap_circle(&self, color: Color) -> Object3D {
         let n = 10;
         let poly = Polygon::regular(n, 10.0, Vector2::new(0.0, 0.0));
 
-        
-
         let mut vertices = Vec::new();
-        let color = VIOLET;
         
         vertices.push(Vertex::new([0.0, 0.0, 0.0], color));
         for &v in poly.vertices.iter() {
