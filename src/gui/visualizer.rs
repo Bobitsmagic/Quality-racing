@@ -264,6 +264,9 @@ impl Visualizer {
                 }
                 
                 match object {
+                    Object2D::Polygon { pos, color } => {
+                        polygon(*color, pos.iter().map(|x| flip_y(*x, window_height).data).collect::<Vec<_>>().as_slice(), context.transform, graphics);
+                    }
                     Object2D::Circle { pos, radius, color } => {
                         let p = flip_y(*pos, window_height) - Vector2::new(*radius, *radius);
                         ellipse(*color, [p[0], p[1], radius * 2.0, radius * 2.0], context.transform, graphics);

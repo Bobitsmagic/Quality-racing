@@ -2,7 +2,7 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, input_display::input_display, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -95,7 +95,6 @@ pub fn play_maps(vis_handle: VisHandle) {
         }
 
         let input_state = vis_handle.input_state.lock().unwrap();
-        
 
         let mut control_state = ControlState {
             gas: if input_state.key_pressed(Key::W) { 1.0 } else { 0.0 },
@@ -115,10 +114,8 @@ pub fn play_maps(vis_handle: VisHandle) {
         sim.update(1.0 / 1000.0, &control_state);
         
         let mut render_state = vis_handle.render_state.lock().unwrap();
-        // let mut render_state = vis_handle.render_state.lock().unwrap();
 
         render_state.objects_3d[0].model_matrix = sim.car.get_model_matrix();
-        // car_ptr.lock().unwrap().model_matrix = sim.car.get_model_matrix();
 
         if let Some(ghost) = sim.get_ghost_car() {
             render_state.objects_3d[1].model_matrix = ghost.get_model_matrix();
@@ -192,6 +189,14 @@ pub fn play_maps(vis_handle: VisHandle) {
             font_size: 30,
             text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
         });
+
+        //Input state
+        let mut input_dis = input_display(
+            Vector2::new(100.0, 50.0),
+            50.0,
+            WHITE, VIOLET, control_state);
+
+        render_state.objects_2d.append(&mut input_dis);
 
         render_state.render_2d = true;           
 

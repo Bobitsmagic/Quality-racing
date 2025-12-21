@@ -37,6 +37,10 @@ pub enum Object2D {
         end: Vector2,
         color: RenderColor,
     },
+    Polygon {
+        pos: Vec<Vector2>,
+        color: RenderColor
+    },
     Text {
         pos: Vector2,
         text: String,
