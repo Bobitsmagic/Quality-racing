@@ -8,7 +8,7 @@ use rand_chacha::ChaCha8Rng;
 use core::panic;
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, receive_package_tcp, send_package_udp}, packages::{client_handshake_package::ClientHandshakePackage, input_package::PlayerPackage, package::PackageType}}, quality_racing::{car::CarState, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, receive_package_tcp, send_package_udp}, packages::{client_handshake_package::ClientHandshakePackage, input_package::PlayerPackage, package::PackageType}}, quality_racing::{car::CarState, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 
 pub fn play_game_client() {
@@ -153,6 +153,8 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);
 
+    const UPDATES_PER_SECOND: f64 = 100.0;
+    let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -193,7 +195,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             match package {
                 PackageType::Player(p) => {
                     if p.player_id as usize == player_index {
-                        println!("Ping: {}", p.time_stamp - sim.time)
+                        // println!("Ping: {}", p.time_stamp - sim.time)
                     }
                     else {
                         player_states[p.player_id as usize] = p.car_state;
@@ -224,7 +226,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         let package = PlayerPackage { player_input: control_state.clone(), car_state: sim.car.clone(), player_id: player_index as u8, time_stamp: sim.time };
         send_package_udp(package, &udp_socket);
         
-        sim.update(1.0 / 1000.0, &control_state);
+        sim.update(1.0 / UPDATES_PER_SECOND, &control_state);
         
         let mut render_state = vis_handle.render_state.lock().unwrap();
         
@@ -329,7 +331,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
         drop(render_state);
 
-        std::thread::sleep(std::time::Duration::from_millis(1)); // Simulate 60 FPS
+        frame_timer.wait();
     }
 }
 

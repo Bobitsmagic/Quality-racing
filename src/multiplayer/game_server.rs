@@ -19,7 +19,7 @@ use std::{net::{SocketAddr, TcpListener, TcpStream, UdpSocket}, time::Duration};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
-const PLAYER_COUNT: u32 = 3;
+const PLAYER_COUNT: u32 = 2;
 
 struct Player {
     tcp_stream: TcpStream,

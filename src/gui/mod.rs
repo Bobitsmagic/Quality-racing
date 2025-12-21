@@ -9,6 +9,7 @@ pub mod gamepad;
 pub mod input_state;
 pub mod g29_wheel;
 pub mod input_display;
+pub mod frame_timer;
 
 use gfx;
 

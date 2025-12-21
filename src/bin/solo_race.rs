@@ -2,7 +2,7 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, input_display::input_display, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -61,6 +61,8 @@ pub fn play_maps(vis_handle: VisHandle) {
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);
 
+    const UPDATES_PER_SECOND: f64 = 100.0;
+    let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -111,7 +113,7 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         control_state.clamp();
 
-        sim.update(1.0 / 1000.0, &control_state);
+        sim.update(1.0 / UPDATES_PER_SECOND, &control_state);
         
         let mut render_state = vis_handle.render_state.lock().unwrap();
 
@@ -209,6 +211,6 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         drop(render_state);
 
-        std::thread::sleep(std::time::Duration::from_millis(1)); // Simulate 60 FPS
+        frame_timer.wait();
     }
 }
