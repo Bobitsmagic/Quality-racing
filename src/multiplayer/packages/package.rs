@@ -1,6 +1,6 @@
 use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
 
-use crate::multiplayer::packages::{client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, input_package::InputPackage, server_handshake_package::ServerHandshakePackage};
+use crate::multiplayer::packages::{client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, input_package::PlayerPackage, server_handshake_package::ServerHandshakePackage};
 
 pub const MAX_PACKAGE_SIZE: usize = 512;
 pub const NETWORKING_VERSION: u8 = 50;
@@ -12,7 +12,7 @@ pub trait Package {
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub enum PackageType {
     ClientHandshake(ClientHandshakePackage),
-    Input(InputPackage),
+    Player(PlayerPackage),
     GameState(GameStatePackage),
     GameSetting(GameSettingPackage),
     ServerHandshake(ServerHandshakePackage)

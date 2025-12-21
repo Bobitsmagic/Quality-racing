@@ -14,3 +14,4 @@ Cargo.lock
 *.pdb
 src/assets/meshes/civic.obj
 src/assets/meshes/f1.obj
+solo_race.exe
