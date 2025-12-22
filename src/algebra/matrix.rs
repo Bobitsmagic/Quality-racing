@@ -12,6 +12,13 @@ impl<const HEIGHT: usize, const WIDTH: usize> Matrix<HEIGHT, WIDTH> {
     pub fn new(data: [Vector<WIDTH>; HEIGHT]) -> Self {
         Matrix { rows: data }
     }
+    pub fn from_slice(data: [[f64; WIDTH]; HEIGHT]) -> Self {
+        Matrix { rows: data.map(|x| Vector { data: x}) }
+    }
+
+    pub fn from_slice_f32(data: [[f32; WIDTH]; HEIGHT]) -> Self {
+        Matrix { rows: data.map(|x| Vector { data: x.map(|y| y as f64)}) }
+    }
 
     pub fn zero() -> Self {
         Matrix {
@@ -54,6 +61,12 @@ impl<const HEIGHT: usize, const WIDTH: usize> Matrix<HEIGHT, WIDTH> {
 
     pub fn to_opengl_matrix(&self) -> [[f32; HEIGHT]; WIDTH] {
         self.transpose().to_array_f32()
+    }
+
+    pub fn print(&self) {
+        for r in self.rows {
+            println!("{:?}", r)
+        }
     }
 }
 
@@ -216,7 +229,10 @@ impl Matrix4 {
 
     pub fn pixel_to_screen_space(width: f64, height: f64) -> Matrix4 {
         Matrix4::translation(-1.0, -1.0, 0.0) * Matrix4::scale_dims(2.0 / width, 2.0 / height, 1.0)
-        
+    }
+
+    pub fn screen_to_pixel_space(width: f64, height: f64) -> Matrix4 {
+        Matrix4::scale_dims( width / 2.0, height / 2.0, 1.0) * Matrix4::translation(1.0, 1.0, 0.0)
     }
 
     pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {

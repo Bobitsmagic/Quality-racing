@@ -130,6 +130,10 @@ impl Vector2 {
         }
     }
 
+    pub fn vector3(&self, z: f64) -> Vector3 {
+        return Vector3::new(self.x(), self.y(), z);
+    }
+
     pub fn angle(&self) -> f64 {
         self.data[1].atan2(self.data[0])
     }
@@ -200,6 +204,25 @@ impl Vector3 {
         let cross = self.cross(axis);
 
         return self * cos_angle + cross * sin_angle + axis * dot * (1.0 - cos_angle);
+    }
+}
+
+impl Vector4 {
+    pub fn new(x: f64, y: f64, z: f64, w: f64) -> Self {
+        Vector { data: [x, y, z, w] }
+    }
+
+    pub fn x(&self) -> f64 {
+        self.data[0]
+    }
+    pub fn y(&self) -> f64 {
+        self.data[1]
+    }
+    pub fn z(&self) -> f64 {
+        self.data[2]
+    }
+    pub fn w(&self) -> f64 {
+        self.data[3]
     }
 }
 

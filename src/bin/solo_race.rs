@@ -45,6 +45,8 @@ pub fn play_maps(vis_handle: VisHandle) {
         return (race_line_ptr, floor_ptr, minimap_ptr);
     }
 
+    
+
     let track = track_generation::load_track("tracks/kart_track.txt");
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) = load_track(&track, &vis_handle, 1600.0, 1000.0);
     
@@ -54,8 +56,9 @@ pub fn play_maps(vis_handle: VisHandle) {
     // let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
     
     vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(VIOLET));
-    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(WHITE));
-
+    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(VIOLET));
+    
+    vis_handle.render_state.lock().unwrap().objects_3d.push(Object3D::gen_cube());
     let minimap_car_obj = vis_handle.send_object(sim.car.render_minimap_circle(VIOLET));
 
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
@@ -123,6 +126,8 @@ pub fn play_maps(vis_handle: VisHandle) {
             render_state.objects_3d[1].model_matrix = ghost.get_model_matrix();
         }
 
+        
+
         let (cx, cy) = (sim.car.position.x(), sim.car.position.y());
         // let (cx, cy) = (0.0, 0.0);
         minimap_car_obj.lock().unwrap().model_matrix = (
@@ -182,6 +187,14 @@ pub fn play_maps(vis_handle: VisHandle) {
             color: WHITE,
             font_size: 30,
             text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
+        });
+
+        render_state.objects_2d.push(Object2D::Text3D {
+            text: format!("kek"),
+            pos: Vector3::new(0.0, 2.0, 0.0),
+            color: WHITE,
+            font_size: 30,
+            text_align: TextAlign { vertical: Align::Min, horizontal: Align::Min },
         });
 
         let mut kmh = sim.last_speed_delta * 3.6;

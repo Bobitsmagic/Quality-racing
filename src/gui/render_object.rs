@@ -48,6 +48,13 @@ pub enum Object2D {
         color: RenderColor,
         text_align: TextAlign,
         font_size: u32,
+    },
+    Text3D {
+        pos: Vector3,
+        text: String,
+        color: RenderColor,
+        text_align: TextAlign,
+        font_size: u32,
     }
 }
 

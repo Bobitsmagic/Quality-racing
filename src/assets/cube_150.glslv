@@ -10,5 +10,8 @@ void main() {
     v_color = a_color;
     v_normal = a_normal;
 
-    gl_Position = u_model_view_proj * a_pos;
+    
+    vec4 test = u_model_view_proj * a_pos;
+    // test.x = 0.5;
+    gl_Position = vec4(test.x, test.y, test.z, test.w);
 }

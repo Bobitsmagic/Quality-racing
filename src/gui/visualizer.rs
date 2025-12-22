@@ -1,11 +1,12 @@
 use std::time::Instant;
-use camera_controllers::CameraPerspective;
+use camera_controllers::{CameraPerspective, model_view_projection};
 use gfx::{state, PipelineState, Primitive};
 use graphics::color::gamma_srgb_to_linear;
 use piston::Event;
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
+use vecmath::Vector3;
 
-use crate::{algebra::vector::Vector2, gui::{colors::BACKGROUND, g29_wheel::G29Listener, gamepad::GamepadListener, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
+use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector4}}, gui::{colors::BACKGROUND, g29_wheel::G29Listener, gamepad::GamepadListener, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
 
 use super::engine_handle::EngineHandle;
 use super::pipe;
@@ -84,8 +85,8 @@ impl Visualizer {
             last_time: start_time,
             frame_count: 0,
             last_fps: 0.0,
-            renderer: Renderer3D::new()};
-
+            renderer: Renderer3D::new()
+        };
     }
 
     pub fn run(&mut self) {
@@ -156,34 +157,29 @@ impl Visualizer {
 
         let mut rs = self.handle.render_state.lock().unwrap();
 
+        let eye = rs.camera_pos;
+        let target = rs.camera_target;
+        let up = rs.camera_up;
+
+        let view_matrix = nalgebra_glm::look_at_rh(
+            &eye.to_naglebra_glm_vec3(),
+            &target.to_naglebra_glm_vec3(),
+            &up.to_naglebra_glm_vec3()
+        );
+
+        let mut view = [[0.0; 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                view[i][j] = view_matrix[(j, i)];
+            }
+        }
+
         if rs.render_3d {
             self.renderer.remove_dead_objects();
             rs.remove_dead_objects();
 
             self.renderer.init_objects(&self.window);
             rs.init_objects(&self.window);
-
-            use camera_controllers::{
-                model_view_projection
-            };
-
-
-            let eye = rs.camera_pos;
-            let target = rs.camera_target;
-            let up = rs.camera_up;
-
-            let view_matrix = nalgebra_glm::look_at_rh(
-                &eye.to_naglebra_glm_vec3(),
-                &target.to_naglebra_glm_vec3(),
-                &up.to_naglebra_glm_vec3()
-            );
-
-            let mut view = [[0.0; 4]; 4];
-            for i in 0..4 {
-                for j in 0..4 {
-                    view[i][j] = view_matrix[(j, i)];
-                }
-            }
 
             self.window.draw_3d(&event, |window| {
                 // let args = event.render_args().unwrap();
@@ -195,7 +191,7 @@ impl Visualizer {
                     let obj = obj_lock.lock().unwrap();
                     let mut data = obj.data.as_ref().unwrap().clone();
 
-                    if !obj.is_visible || obj.is_dead{
+                    if !obj.is_visible || obj.is_dead {
                         continue;
                     }
 
@@ -216,12 +212,14 @@ impl Visualizer {
                         _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
                     };
                     window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
+
+          
                 }
 
                 for obj in rs.objects_3d.iter() {
                     let mut data = obj.data.as_ref().unwrap().clone();
                     
-                    if !obj.is_visible || obj.is_dead{
+                    if !obj.is_visible || obj.is_dead {
                         continue;
                     }
 
@@ -247,13 +245,26 @@ impl Visualizer {
                         Primitive::TriangleList => &self.triangle_pipeline,
                         _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
                     };
-                    window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
+                    if obj.vertex_data.len() == 24 {
+                        
+                        // let v = Vector4::new(1.0, 1.0, 1.0, 1.0);
+                        // let transformed = v *  Matrix4::from_slice_f32(data.u_model_view_proj);
+
+                        // println!("{} {}", transformed.x() / transformed.w(), transformed.y() / transformed.w())
+                        
+                        // println!()
+                    }
+                    else {
+                        window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
+                    }
+
                 }
             });
         }
         
         let window_size = self.window.window.draw_size();
         let window_height = window_size.height as f64;
+        let window_width = window_size.width as f64;
         
         self.window.draw_2d(&event, |context, graphics, device| {
             // clear(BACKGROUND, graphics);
@@ -302,13 +313,55 @@ impl Visualizer {
                             graphics,
                         ).unwrap();
                     }
+                    Object2D::Text3D { pos, text, color, font_size, text_align } => {
+                        let kek = model_view_projection(
+                            vecmath::mat4_id(),
+                            view,
+                            self.projection
+                        );
+
+                        let hom = Vector4 { data: [pos.x(), pos.y(), pos.z(), 1.0]} *  Matrix4::from_slice_f32(kek);
+
+                        let tra = Vector2::new(hom.x() / hom.w(), hom.y() / hom.w());
+
+                        if tra.x() < -1.0 || tra.x() > 1.0 || tra.y() < -1.0 || tra.y() > 1.0 {
+                            continue;
+                        }
+
+                        let screen_coord = Vector2::new((tra.x() + 1.0 ) / 2.0 * window_width, (-tra.y() + 1.0) / 2.0 * window_height);
+
+                        let text_width = self.glyphs.width(*font_size, text).unwrap();
+                        
+                        let dx = match text_align.horizontal {
+                            Align::Min => 0.0,
+                            Align::Center => -text_width / 2.0,
+                            Align::Max => -text_width,
+                        };
+                        
+                        let dy = match text_align.vertical {
+                            Align::Min => 0.0,
+                            Align::Center => (*font_size as f64) / 2.0,
+                            Align::Max => *font_size as f64,
+                        };
+                        
+                        // let p = Vector2::new(transformed.x(), transformed.y()) + Vector2::new(dx, dy);
+                        let p = screen_coord + Vector2::new(dx, dy);
+                        
+                        text::Text::new_color(*color, *font_size)
+                        .draw(
+                            &text,
+                            &mut self.glyphs,
+                            &context.draw_state,
+                            context.transform.trans(p[0], p[1]),
+                            graphics,
+                        ).unwrap();
+                    }
                 }
             }
             
             self.glyphs.factory.encoder.flush(device);
         });
         
-
         drop(rs);
         // self.window.swap_buffers();
 

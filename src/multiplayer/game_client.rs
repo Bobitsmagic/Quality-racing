@@ -1,6 +1,7 @@
 
 use std::sync::{Arc, Mutex, mpsc::{Receiver, channel}};
 
+use graphics::color::BLUE;
 use piston::{Button, Key};
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -128,7 +129,8 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         VIOLET,
         WHITE,
         GREEN, 
-        RED, 
+        RED,
+        BLUE 
     ];
 
     for i in 0..player_names.len() {
@@ -258,11 +260,9 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         }
         
         for i in 0..player_names.len() {
-            
             let (cx, cy) = if i == player_index { (sim.car.position.x(), sim.car.position.y()) } else {
                 (player_states[i].position.x(), player_states[i].position.y())
             };
-
 
             minimap_cars[i].lock().unwrap().model_matrix = (
                 Matrix4::pixel_to_screen_space(window_width, window_height) 
@@ -333,6 +333,22 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             font_size: 30,
             text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
         });
+
+        for i in 0..player_names.len() {
+            let [x, y] = player_states[i].position.data;
+
+            if i != player_index {
+                println!("i: {i} {:.2} {:.2}", x, y);
+                
+                render_state.objects_2d.push(Object2D::Text3D { 
+                        text: player_names[i].clone(),
+                        pos: Vector3::new(-x, 2.0, y),
+                        color: WHITE,
+                        font_size: 20,
+                        text_align: TextAlign { vertical: Align::Center, horizontal: Align::Center },    
+                });
+            }
+        }
 
         let mut kmh = sim.last_speed_delta * 3.6;
         if kmh.abs() < 0.5 {
