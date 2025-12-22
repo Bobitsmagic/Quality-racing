@@ -7,9 +7,13 @@ use crate::multiplayer::networking::SERVER_PORT;
 use crate::multiplayer::networking::UDP_TIMEOUT;
 use crate::multiplayer::networking::ZERO_ADDR;
 use crate::multiplayer::networking::broad_cast_udp;
+use crate::multiplayer::networking::receive_package_tcp;
+use crate::multiplayer::networking::send_package_tcp;
+use crate::multiplayer::packages::best_lap_package::BestLapPackage;
 use crate::multiplayer::packages::game_setting_package::GameSettingPackage;
 use crate::multiplayer::packages::package::PackageType;
 use crate::multiplayer::packages::server_handshake_package::ServerHandshakePackage;
+use core::f64;
 use std::{net::{SocketAddr, TcpListener, TcpStream, UdpSocket}, time::Duration};
 
 const PLAYER_COUNT: u32 = 2;
@@ -87,9 +91,13 @@ pub fn start_server() {
     play_game(player_list, &udp_socket);
 }
 
-fn play_game(player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
+fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
     let player_udp_adresses = player_list.iter().map(|p| p.udp_adress).collect::<Vec<SocketAddr>>();
 
+
+    let mut best_lap_time = f64::MAX;
+    let mut best_lap_driver = 0;
+    let mut lap_is_dirty = false;
     loop {
         let packets = 
             networking::collect_udp_packages(server_udp_socket, Duration::from_millis(10));
@@ -102,5 +110,33 @@ fn play_game(player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
                 _ => (),
             }
         }
+
+        for p in player_list.iter_mut() {
+            p.tcp_stream.set_read_timeout(Some(Duration::from_millis(2))).unwrap();
+
+            if let Ok(package) = receive_package_tcp(&mut p.tcp_stream) {
+                match package {
+                    PackageType::BestLap(p) => {
+                        if p.time <= best_lap_time {
+                            best_lap_time = p.time;
+                            best_lap_driver = p.player_id;
+                            lap_is_dirty = true;
+                        }
+                    }
+                    _ => { }
+                }
+            }
+        }
+
+        if lap_is_dirty {
+            lap_is_dirty = false;
+            let package = BestLapPackage {player_id: best_lap_driver, time: best_lap_time };
+
+            for p in player_list.iter_mut() {
+                send_package_tcp(package.clone(), &mut p.tcp_stream);   
+            }
+        }
+
+        // println!("kek");
     }
 }

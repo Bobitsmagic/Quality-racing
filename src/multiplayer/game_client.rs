@@ -1,5 +1,5 @@
 
-use std::sync::{Arc, Mutex, mpsc::channel};
+use std::sync::{Arc, Mutex, mpsc::{Receiver, channel}};
 
 use piston::{Button, Key};
 use rand::{RngCore, SeedableRng};
@@ -8,7 +8,7 @@ use rand_chacha::ChaCha8Rng;
 use core::panic;
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, receive_package_tcp, send_package_udp}, packages::{client_handshake_package::ClientHandshakePackage, input_package::PlayerPackage, package::PackageType}}, quality_racing::{car::CarState, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car::CarState, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 
 pub fn play_game_client() {
@@ -53,7 +53,6 @@ fn play_client(mut player_name: String, window_handle: VisHandle) {
         PackageType::ServerHandshake(package) => package,
         _ => panic!("Invalid handshake")
     };
-
     
     let player_index = server_handshake.player_id as usize;
 
@@ -89,10 +88,10 @@ fn play_client(mut player_name: String, window_handle: VisHandle) {
 
     println!("The following players will race: {:?}", player_names);
 
-    play_maps(window_handle, player_names, player_index, udp_socket);           
+    play_maps(window_handle, player_names, player_index, udp_socket, tcp_stream);           
 }
 
-pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index: usize, udp_socket: UdpSocket) {
+pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index: usize, udp_socket: UdpSocket, mut tcp_stream: TcpStream) {
     let mut rng = ChaCha8Rng::seed_from_u64(2);
     
     fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
@@ -139,12 +138,17 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     let mut player_states = vec![CarState::default(); player_names.len()];
 
 
-    let (sender, reciever) = channel();
-
-    
+    let (udp_sender, udp_reciever) = channel();
+    let (tcp_sender_t, tcp_reciever) = channel();
+    let (tcp_sender, tcp_reciever_t) = channel();
+  
     let new_socket = udp_socket.try_clone().unwrap();
     thread::spawn(move || {
-        udp_thread(new_socket, sender);
+        udp_thread(new_socket, udp_sender);
+    });
+
+    thread::spawn(move || {
+        tcp_thread(tcp_stream, tcp_sender_t, tcp_reciever_t);
     });
 
     let mut minimap_cars = Vec::new();
@@ -157,6 +161,8 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
+    let mut best_server_time = f64::MAX;
+    let mut best_server_player = 255;
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -190,10 +196,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             }
         }
 
-        // let packets = 
-        //     networking::collect_udp_packages(&udp_socket, Duration::from_millis(1));
-
-        while let Ok(package) = reciever.try_recv() {
+        while let Ok(package) = udp_reciever.try_recv() {
             match package {
                 PackageType::Player(p) => {
                     if p.player_id as usize == player_index {
@@ -228,7 +231,20 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         let package = PlayerPackage { player_input: control_state.clone(), car_state: sim.car.clone(), player_id: player_index as u8, time_stamp: sim.time };
         send_package_udp(package, &udp_socket);
         
-        sim.update(1.0 / UPDATES_PER_SECOND, &control_state);
+        if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) && sim.best_lap_time < best_server_time {
+            tcp_sender.send(PackageType::BestLap(BestLapPackage{ player_id: player_index as u8, time: sim.best_lap_time })).unwrap();
+        }
+
+        if let Ok(package) = tcp_reciever.try_recv() {
+            match package {
+                PackageType::BestLap(p) => {
+                    best_server_time = p.time;
+                    best_server_player = p.player_id;
+                }
+
+                _ => {}
+            }
+        }
         
         let mut render_state = vis_handle.render_state.lock().unwrap();
         
@@ -240,8 +256,6 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             
             render_state.objects_3d[i].model_matrix = player_states[i].get_model_matrix();
         }
-        
-        // let (cx, cy) = (0.0, 0.0);
         
         for i in 0..player_names.len() {
             
@@ -271,7 +285,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         
         render_state.clear();
         render_state.objects_2d.push(Object2D::Text {
-            text: format!("Best: {:.3}", sim.best_lap_time),
+            text: format!("PB: {:.3}", sim.best_lap_time),
             pos: Vector2::new(10.0, window_height - 10.0),
             color: WHITE,
             font_size: 40,
@@ -293,6 +307,16 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             font_size: 40,
             text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
         });
+
+        if best_server_player != 255 {
+            render_state.objects_2d.push(Object2D::Text {
+                text: format!("Best: {:.3} by {}", best_server_time, player_names[best_server_player as usize]),
+                pos: Vector2::new(10.0, window_height - 190.0),
+                color: WHITE,
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
+            });
+        }
 
         render_state.objects_2d.push(Object2D::Text {
             text: format!("Map: {}", sim.track.name),
@@ -351,7 +375,8 @@ fn udp_thread(udp_socket: UdpSocket, sender: Sender<PackageType>) {
     }
 }
 
-fn tcp_thread(mut tcp_stream: TcpStream, sender: Sender<PackageType>) {
+fn tcp_thread(mut tcp_stream: TcpStream, sender: Sender<PackageType>, reciever: Receiver<PackageType>) {
+    tcp_stream.set_read_timeout(Some(Duration::from_millis(1000))).unwrap();
     loop {
         let res = receive_package_tcp(&mut tcp_stream);
         match res {
@@ -363,6 +388,10 @@ fn tcp_thread(mut tcp_stream: TcpStream, sender: Sender<PackageType>) {
                     panic!("Failed to receive tcp package: {:?}", error);
                 }
             }
+        }
+
+        while let Ok(kek) = reciever.try_recv() {
+            send_package_type_tcp(kek, &mut tcp_stream);
         }
     }
 }

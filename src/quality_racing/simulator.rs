@@ -84,7 +84,7 @@ impl<T: Brrrrrr> Simmulator<T> {
         self.set_car_to_cp(0);
     }
 
-    pub fn update(&mut self, dt: f64, input: &ControlState) {    
+    pub fn update(&mut self, dt: f64, input: &ControlState) -> bool {    
         self.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;
@@ -114,6 +114,9 @@ impl<T: Brrrrrr> Simmulator<T> {
         }
         
         let [n1, n2] = self.track.check_points[self.next_cp_index];
+
+        let mut new_best_time = false;
+
         if algebra::algorithms::line_line_intersection(pos, next_pos, n1, n2).is_some() {
             let (u, _) = algebra::algorithms::ray_intersection(pos, next_pos - pos, n1, n2 - n1).unwrap();
             
@@ -136,6 +139,8 @@ impl<T: Brrrrrr> Simmulator<T> {
                     println!("New best!");
                     self.best_cp_time = self.cp_time.clone();
                     self.best_cp_speed = self.cp_speed.clone();
+
+                    new_best_time = true;
                 }
                 
                 self.lap_frames.clear();
@@ -162,6 +167,8 @@ impl<T: Brrrrrr> Simmulator<T> {
         }
 
         self.time += dt;
+
+        return new_best_time;
     }
     
     pub fn render(&self) -> Vec<crate::gui::render_object::Object2D> {

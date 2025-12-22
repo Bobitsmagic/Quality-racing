@@ -19,6 +19,15 @@ pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
     stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
 }
 
+pub fn send_package_type_tcp(pt: PackageType, stream: &mut TcpStream) {
+    let data = pt.to_bytes();
+
+    println!("Sending: {:?}", data);
+
+    stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
+}
+
+
 pub fn receive_package_tcp(stream: &mut TcpStream) -> io::Result<PackageType> {
     let mut data = [0; package::MAX_PACKAGE_SIZE];
 

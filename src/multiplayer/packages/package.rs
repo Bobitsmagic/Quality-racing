@@ -1,6 +1,6 @@
 use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
 
-use crate::multiplayer::packages::{client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, input_package::PlayerPackage, server_handshake_package::ServerHandshakePackage};
+use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, server_handshake_package::ServerHandshakePackage};
 
 pub const MAX_PACKAGE_SIZE: usize = 512;
 pub const NETWORKING_VERSION: u8 = 50;
@@ -15,7 +15,8 @@ pub enum PackageType {
     Player(PlayerPackage),
     GameState(GameStatePackage),
     GameSetting(GameSettingPackage),
-    ServerHandshake(ServerHandshakePackage)
+    ServerHandshake(ServerHandshakePackage),
+    BestLap(BestLapPackage),
 }
 
 impl PackageType {
@@ -40,7 +41,3 @@ impl PackageType {
         return data;
     }
 }
-
-//[50, 0, 0, 0, 0, 0, 0, 0, 0, 66, 111, 98, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-//[0, 0, 0, 0, 0, 0, 0, 0, 66, 111, 98, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
