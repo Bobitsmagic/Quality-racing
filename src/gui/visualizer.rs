@@ -321,6 +321,10 @@ impl Visualizer {
                         );
 
                         let hom = Vector4 { data: [pos.x(), pos.y(), pos.z(), 1.0]} *  Matrix4::from_slice_f32(kek);
+                        
+                        if hom.w() < 0.0 {
+                            continue;
+                        }
 
                         let tra = Vector2::new(hom.x() / hom.w(), hom.y() / hom.w());
 

@@ -335,16 +335,22 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         });
 
         for i in 0..player_names.len() {
-            let [x, y] = player_states[i].position.data;
+            let distance = player_states[i].position.distance_to(&sim.car.position);
+            
+            const MAX_DISTANCE: f64 = 50.0;
 
-            if i != player_index {
-                println!("i: {i} {:.2} {:.2}", x, y);
+            if i != player_index && distance < MAX_DISTANCE {
+                let [x, y] = player_states[i].position.data;
+
+                let ratio = distance / MAX_DISTANCE;
+
+                let font_size = (10.0 * ratio + 30.0 * (1.0 - ratio)) as u32;
                 
                 render_state.objects_2d.push(Object2D::Text3D { 
                         text: player_names[i].clone(),
                         pos: Vector3::new(-x, 2.0, y),
                         color: WHITE,
-                        font_size: 20,
+                        font_size: font_size,
                         text_align: TextAlign { vertical: Align::Center, horizontal: Align::Center },    
                 });
             }
