@@ -1,5 +1,6 @@
 use std::{collections::HashSet, default};
-use crate::gui::{g29_wheel::WheelState, gamepad::GamepadState};
+
+use crate::gui::input::{g29_wheel::WheelState, gamepad::GamepadState};
 
 
 #[derive(Clone)]

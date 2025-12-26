@@ -38,7 +38,7 @@ impl RenderState {
         self.objects_2d.push(obj);
     }
 
-    pub fn clear(&mut self) {
+    pub fn clear_2d(&mut self) {
         self.objects_2d.clear();
     }
 

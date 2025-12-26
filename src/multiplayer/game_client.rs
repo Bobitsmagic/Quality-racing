@@ -9,7 +9,7 @@ use rand_chacha::ChaCha8Rng;
 use core::{panic, time};
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{game_server, networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car::{self, CarState}, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{game_server, networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car::{self, CarState}, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 
 pub fn play_game_client() {
@@ -230,13 +230,21 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
         control_state.clamp();
         
-        let package = PlayerPackage { player_input: control_state.clone(), car_state: sim.car.clone(), player_id: player_index as u8, time_stamp: start_time.elapsed().as_secs_f64(), phys_state: sim.physics.clone() };
-        send_package_udp(package, &udp_socket);
-
+        
         
         if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) && sim.best_lap_time < best_server_time {
             tcp_sender.send(PackageType::BestLap(BestLapPackage{ player_id: player_index as u8, time: sim.best_lap_time })).unwrap();
         }
+
+        let package = PlayerPackage { 
+            player_input: control_state.clone(), 
+            car_state: sim.car.clone(), 
+            player_id: player_index as u8, 
+            time_stamp: start_time.elapsed().as_secs_f64(), 
+            phys_state: sim.physics.clone() };
+
+        player_states[player_index] = package.clone();
+        send_package_udp(package, &udp_socket);
 
         for i in 0..player_names.len() {
             if i != player_index {
@@ -262,138 +270,22 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             }
         }
         
-        let mut render_state = vis_handle.render_state.lock().unwrap();
-        
-        render_state.objects_3d[player_index].model_matrix = sim.car.get_model_matrix();
-        for i in 0..player_names.len() {
-            if i == player_index {
-                continue;
-            }
-            
-            render_state.objects_3d[i].model_matrix = player_states[i].car_state.get_model_matrix();
-        }
-        
-        for i in 0..player_names.len() {
-            let [cx, cy] = if i == player_index { sim.car.position.data } else { player_states[i].car_state.position.data };
 
-            minimap_cars[i].lock().unwrap().model_matrix = (
-                Matrix4::pixel_to_screen_space(window_width, window_height) 
-                * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0) 
-                * Matrix4::translation(cx, cy, 0.0)
-            ).to_opengl_matrix();
-        }
-
-        minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0)).to_opengl_matrix();
-
-        //Lock render state for frame relevant updates
-
-        render_state.render_3d = true;
-        let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation) * 10.0;
-        let pos = sim.car.position - Vector2::from_angle(sim.car.rotation) * 2.5;
-        
-        render_state.camera_pos = Vector3::new(-pos.x(), 1.5, pos.y());
-        
-        render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());
-        
-        render_state.clear();
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("PB: {:.3}", sim.best_lap_time),
-            pos: Vector2::new(10.0, window_height - 10.0),
-            color: WHITE,
-            font_size: 40,
-            text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
-        });
-
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("Time: {:.3}", sim.time),
-            pos: Vector2::new(10.0, window_height - 70.0),
-            color: WHITE,
-            font_size: 40,
-            text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
-        });
-
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("Delta: {:.3}", sim.last_delta),
-            pos: Vector2::new(10.0, window_height - 130.0),
-            color: if sim.last_delta < 0.0 { GREEN } else { RED },
-            font_size: 40,
-            text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
-        });
+        let mut extra_info = vec![];
 
         if best_server_player != 255 {
-            render_state.objects_2d.push(Object2D::Text {
+            extra_info.push(Object2D::Text {
                 text: format!("Best: {:.3} by {}", best_server_time, player_names[best_server_player as usize]),
-                pos: Vector2::new(10.0, window_height - 190.0),
+                pos: Vector2::new(10.0, window_height - 270.0),
                 color: WHITE,
                 font_size: 40,
                 text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
             });
         }
 
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("Map: {}", sim.track.name),
-            pos: Vector2::new(window_width / 2.0 , window_height - 10.0),
-            color: WHITE,
-            font_size: 40,
-            text_align: TextAlign { vertical: Align::Max, horizontal: Align::Center },
-        });
+        hud::update_render_state(&player_states, &sim, &control_state, &minimap_cars, &vis_handle.render_state, &minimap_ptr, window_width, window_height, extra_info);
 
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("Speed: {:.0} km/h", sim.car.velocity.length() * 3.6),
-            pos: Vector2::new(window_width - 10.0, 10.0),
-            color: WHITE,
-            font_size: 30,
-            text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
-        });
 
-        for i in 0..player_names.len() {
-            let distance = player_states[i].car_state.position.distance_to(&sim.car.position);
-            
-            const MAX_DISTANCE: f64 = 50.0;
-
-            if i != player_index && distance < MAX_DISTANCE {
-                let [x, y] = player_states[i].car_state.position.data;
-
-                let ratio = distance / MAX_DISTANCE;
-
-                let font_size = (10.0 * ratio + 30.0 * (1.0 - ratio)) as u32;
-                
-                render_state.objects_2d.push(Object2D::Text3D { 
-                        text: player_names[i].clone(),
-                        pos: Vector3::new(-x, 2.0, y),
-                        color: WHITE,
-                        font_size: font_size,
-                        text_align: TextAlign { vertical: Align::Center, horizontal: Align::Center },    
-                });
-            }
-        }
-
-        let mut kmh = sim.last_speed_delta * 3.6;
-        if kmh.abs() < 0.5 {
-            kmh = 0.0;
-        };
-
-        render_state.objects_2d.push(Object2D::Text {
-            text: format!("Delta: {:.0} km/h", kmh),
-            pos: Vector2::new(window_width - 10.0, 70.0),
-            color: if kmh == 0.0 { WHITE } else { 
-                if kmh < 0.0 { RED } else { GREEN }
-             },
-            font_size: 30,
-            text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
-        });
-
-        //Input state
-        let mut input_dis = input_display(
-            Vector2::new(100.0, 50.0),
-            50.0,
-            WHITE, VIOLET, control_state);
-
-        render_state.objects_2d.append(&mut input_dis);
-
-        render_state.render_2d = true;           
-
-        drop(render_state);
 
         frame_timer.wait();
     }

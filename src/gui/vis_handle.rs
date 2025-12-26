@@ -1,6 +1,6 @@
 use std::sync::{mpsc::{channel, Receiver, Sender}, Arc, Mutex};
 
-use crate::gui::{input_state::InputState, render_object::Object3D};
+use crate::gui::{input::input_state::InputState, render_object::Object3D};
 
 use super::{engine_handle::EngineHandle, render_state::RenderState};
 

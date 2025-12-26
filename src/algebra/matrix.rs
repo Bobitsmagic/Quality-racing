@@ -1,5 +1,6 @@
 use crate::algebra::{constants::EPSILON, vector::Vector};
 
+#[derive(Clone)]
 pub struct Matrix<const HEIGHT: usize, const WIDTH: usize> {
     pub rows: [Vector<WIDTH>; HEIGHT],
 }

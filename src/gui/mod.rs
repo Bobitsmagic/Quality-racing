@@ -5,10 +5,8 @@ pub mod engine_handle;
 pub mod render_object;
 pub mod colors;
 pub mod renderer_3d;
-pub mod gamepad;
-pub mod input_state;
-pub mod g29_wheel;
-pub mod input_display;
+pub mod input;
+pub mod hud;
 pub mod frame_timer;
 
 use gfx;

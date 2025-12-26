@@ -158,7 +158,7 @@ fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
     }
 }
 
-pub const SYNC_WAIT_TIME: f64 = 5.0;
+
 fn sync_players(player_list: &mut Vec<Player>, server_udp_socket: &UdpSocket) {
     let start_time = Instant::now();
 
