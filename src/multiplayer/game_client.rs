@@ -1,15 +1,15 @@
 
-use std::sync::{Arc, Mutex, mpsc::{Receiver, channel}};
+use std::{sync::{Arc, Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
 use graphics::color::BLUE;
 use piston::{Button, Key};
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
-use core::panic;
+use core::{panic, time};
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car::CarState, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, input_display::input_display, pipe::new, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::{self, Visualizer}}, multiplayer::{game_server, networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car::{self, CarState}, car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 
 pub fn play_game_client() {
@@ -92,9 +92,9 @@ fn play_client(mut player_name: String, window_handle: VisHandle) {
     play_maps(window_handle, player_names, player_index, udp_socket, tcp_stream);           
 }
 
-pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index: usize, udp_socket: UdpSocket, mut tcp_stream: TcpStream) {
+pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index: usize, udp_socket: UdpSocket, tcp_stream: TcpStream) {
     let mut rng = ChaCha8Rng::seed_from_u64(2);
-    
+
     fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
         -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
         
@@ -122,9 +122,6 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
     
-    // let car_ptr = vis_handle.send_object(sim.car.render_3d(VIOLET));
-    // let ghost_ptr = vis_handle.send_object(sim.car.render_3d(WHITE));
-    
     let colors = [
         VIOLET,
         WHITE,
@@ -137,8 +134,12 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(colors[i]));
     }
 
-    let mut player_states = vec![CarState::default(); player_names.len()];
+    let mut player_states = vec![PlayerPackage::default(); player_names.len()];
 
+    sync_with_server(&udp_socket, player_index);
+
+    let start_time = Instant::now();
+    let mut package_time_stamp = vec![Instant::now(); player_names.len()];
 
     let (udp_sender, udp_reciever) = channel();
     let (tcp_sender_t, tcp_reciever) = channel();
@@ -161,7 +162,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
     // vis_handle.send_object(racer);
 
-    const UPDATES_PER_SECOND: f64 = 100.0;
+    const UPDATES_PER_SECOND: f64 = 1000.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
     let mut best_server_time = f64::MAX;
     let mut best_server_player = 255;
@@ -205,16 +206,21 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
                         // println!("Ping: {}", p.time_stamp - sim.time)
                     }
                     else {
-                        player_states[p.player_id as usize] = p.car_state;
+                        if package_time_stamp[p.player_id as usize].elapsed().as_secs_f64() > 0.0 {
+                            let id = p.player_id as usize;
+                            package_time_stamp[id] = Instant::now();
+                            player_states[id] = p;
+                        }
+                        else {
+                            // println!("Recieved package in wrong order")
+                        }
                     }
                 },
                 _ => (),
             }
         }
-
         
-        let input_state = vis_handle.input_state.lock().unwrap();
-        
+        let input_state = vis_handle.input_state.lock().unwrap(); 
         let mut control_state = ControlState {
             gas: if input_state.key_pressed(Key::W) { 1.0 } else { 0.0 },
             brake: if input_state.key_pressed(Key::S) || input_state.key_pressed(Key::Space) { 1.0 } else { 0.0 },
@@ -230,11 +236,25 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
         control_state.clamp();
         
-        let package = PlayerPackage { player_input: control_state.clone(), car_state: sim.car.clone(), player_id: player_index as u8, time_stamp: sim.time };
+        let package = PlayerPackage { player_input: control_state.clone(), car_state: sim.car.clone(), player_id: player_index as u8, time_stamp: start_time.elapsed().as_secs_f64(), phys_state: sim.physics.clone() };
         send_package_udp(package, &udp_socket);
+
         
         if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) && sim.best_lap_time < best_server_time {
             tcp_sender.send(PackageType::BestLap(BestLapPackage{ player_id: player_index as u8, time: sim.best_lap_time })).unwrap();
+        }
+
+        for i in 0..player_names.len() {
+            if i != player_index {
+                let PlayerPackage{ player_input: inp, car_state: mut cs, phys_state: mut phys, player_id: _, time_stamp: ts} = player_states[i].clone();
+                
+                let dt = sim.time - ts;
+                cs = sim.calculate_ahead(dt, &inp, cs.clone(), &mut phys);
+
+                player_states[i].car_state = cs;
+                player_states[i].time_stamp = sim.time;
+                
+            }
         }
 
         if let Ok(package) = tcp_reciever.try_recv() {
@@ -256,13 +276,11 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
                 continue;
             }
             
-            render_state.objects_3d[i].model_matrix = player_states[i].get_model_matrix();
+            render_state.objects_3d[i].model_matrix = player_states[i].car_state.get_model_matrix();
         }
         
         for i in 0..player_names.len() {
-            let (cx, cy) = if i == player_index { (sim.car.position.x(), sim.car.position.y()) } else {
-                (player_states[i].position.x(), player_states[i].position.y())
-            };
+            let [cx, cy] = if i == player_index { sim.car.position.data } else { player_states[i].car_state.position.data };
 
             minimap_cars[i].lock().unwrap().model_matrix = (
                 Matrix4::pixel_to_screen_space(window_width, window_height) 
@@ -335,12 +353,12 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         });
 
         for i in 0..player_names.len() {
-            let distance = player_states[i].position.distance_to(&sim.car.position);
+            let distance = player_states[i].car_state.position.distance_to(&sim.car.position);
             
             const MAX_DISTANCE: f64 = 50.0;
 
             if i != player_index && distance < MAX_DISTANCE {
-                let [x, y] = player_states[i].position.data;
+                let [x, y] = player_states[i].car_state.position.data;
 
                 let ratio = distance / MAX_DISTANCE;
 
@@ -416,4 +434,34 @@ fn tcp_thread(mut tcp_stream: TcpStream, sender: Sender<PackageType>, reciever: 
             send_package_type_tcp(kek, &mut tcp_stream);
         }
     }
+}
+
+pub fn sync_with_server(udp_socket: &UdpSocket, player_index: usize) {
+    // receive_package_tcp(tcp_stream).unwrap();
+
+    const SYNC_WAIT_TIME: f64 = 5.0;
+    // let mut server_time_left = SYNC_WAIT_TIME;
+
+    let mut estimated_start = Instant::now();
+
+    while estimated_start.elapsed().as_secs_f64() < SYNC_WAIT_TIME {
+        let op = find_udp_package(&udp_socket, Duration::from_millis(100));
+
+        if let Some(pt) = op {
+            match pt {
+                PackageType::Sync(p) => {
+                    if p.player_id == player_index as u8 {
+                        let send_time = p.send_time;
+                        send_package_udp(p, udp_socket);
+
+
+                        estimated_start = Instant::now() - Duration::from_secs_f64(send_time);
+                    }
+                }
+                _ => { }
+            }
+        }
+    }
+
+    spin_sleep::sleep_until(estimated_start + Duration::from_secs_f64(SYNC_WAIT_TIME));
 }

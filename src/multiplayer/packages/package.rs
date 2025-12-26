@@ -1,6 +1,6 @@
 use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
 
-use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, server_handshake_package::ServerHandshakePackage};
+use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage};
 
 pub const MAX_PACKAGE_SIZE: usize = 512;
 pub const NETWORKING_VERSION: u8 = 50;
@@ -17,6 +17,7 @@ pub enum PackageType {
     GameSetting(GameSettingPackage),
     ServerHandshake(ServerHandshakePackage),
     BestLap(BestLapPackage),
+    Sync(SyncPackage)
 }
 
 impl PackageType {

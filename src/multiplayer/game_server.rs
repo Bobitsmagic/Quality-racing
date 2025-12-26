@@ -7,16 +7,26 @@ use crate::multiplayer::networking::SERVER_PORT;
 use crate::multiplayer::networking::UDP_TIMEOUT;
 use crate::multiplayer::networking::ZERO_ADDR;
 use crate::multiplayer::networking::broad_cast_udp;
+use crate::multiplayer::networking::collect_udp_packages;
+use crate::multiplayer::networking::collect_udp_packages_timed;
+use crate::multiplayer::networking::find_udp_package;
 use crate::multiplayer::networking::receive_package_tcp;
 use crate::multiplayer::networking::send_package_tcp;
+use crate::multiplayer::networking::send_package_udp_to;
 use crate::multiplayer::packages::best_lap_package::BestLapPackage;
 use crate::multiplayer::packages::game_setting_package::GameSettingPackage;
 use crate::multiplayer::packages::package::PackageType;
 use crate::multiplayer::packages::server_handshake_package::ServerHandshakePackage;
+use crate::multiplayer::packages::sync_package::SyncPackage;
 use core::f64;
+use std::thread;
+use std::thread::Thread;
+use std::time::Instant;
 use std::{net::{SocketAddr, TcpListener, TcpStream, UdpSocket}, time::Duration};
 
 const PLAYER_COUNT: u32 = 2;
+
+pub const SYNC_PACKAGE_COUNT: i32 = 1000;
 
 struct Player {
     tcp_stream: TcpStream,
@@ -94,6 +104,9 @@ pub fn start_server() {
 fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
     let player_udp_adresses = player_list.iter().map(|p| p.udp_adress).collect::<Vec<SocketAddr>>();
 
+    sync_players(&mut player_list, server_udp_socket);
+
+    let mut package_time_stamps = vec![0.0; player_list.len()];
 
     let mut best_lap_time = f64::MAX;
     let mut best_lap_driver = 0;
@@ -105,7 +118,11 @@ fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
         for (package, _) in packets {
             match package {
                 PackageType::Player(input_package) => {
-                    broad_cast_udp(input_package, server_udp_socket, &player_udp_adresses);
+                    if input_package.time_stamp > package_time_stamps[input_package.player_id as usize] {
+                        package_time_stamps[input_package.player_id as usize] = input_package.time_stamp;
+
+                        broad_cast_udp(input_package, server_udp_socket, &player_udp_adresses);
+                    }
                 },
                 _ => (),
             }
@@ -139,4 +156,38 @@ fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
 
         // println!("kek");
     }
+}
+
+pub const SYNC_WAIT_TIME: f64 = 5.0;
+fn sync_players(player_list: &mut Vec<Player>, server_udp_socket: &UdpSocket) {
+    let start_time = Instant::now();
+
+    let mut estimated_pings = vec![0.0; player_list.len()];
+
+    for it in 0..10 {
+        for player_index in 0..player_list.len() { 
+            let package = SyncPackage {
+                send_time: start_time.elapsed().as_secs_f64(),
+                ping: estimated_pings[player_index],
+                player_id: player_index as u8,
+                iteration_id: it
+            };
+
+            send_package_udp_to(package, server_udp_socket, player_list[player_index].udp_adress);
+        }
+
+        for (pt, t) in collect_udp_packages_timed(server_udp_socket, Duration::from_millis(250), &start_time) {
+            match pt {
+                PackageType::Sync(p) => {
+                    if it == p.iteration_id {
+                        let ping = t - p.send_time;
+                        estimated_pings[p.player_id as usize] = ping;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    println!("Estimated ping: {:?}", estimated_pings);
 }

@@ -2,8 +2,11 @@
 
 use std::f64::consts::PI;
 
+use rkyv::{Archive, Deserialize, Serialize};
+
 use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
 
+#[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct AxisTurning {
     pub speed: f64,
     pub last_steering_angle: f64,

@@ -1,4 +1,4 @@
-use std::{io::{self, Read, Write}, net::{SocketAddr, TcpStream, UdpSocket}, time::Duration};
+use std::{io::{self, Read, Write}, net::{SocketAddr, TcpStream, UdpSocket}, time::{Duration, Instant}};
 
 use super::packages::package::{self, Package, PackageType};
 
@@ -14,7 +14,7 @@ pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
     let pt = package.make_package_type();
     let data = pt.to_bytes();
 
-    println!("Sending: {:?}", data);
+    // println!("Sending: {:?}", data);
 
     stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
 }
@@ -22,7 +22,7 @@ pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
 pub fn send_package_type_tcp(pt: PackageType, stream: &mut TcpStream) {
     let data = pt.to_bytes();
 
-    println!("Sending: {:?}", data);
+    // println!("Sending: {:?}", data);
 
     stream.write_all(&data).expect(&format!("Failed to send package {:?}", pt));
 }
@@ -60,6 +60,50 @@ pub fn collect_udp_packages(socket: &UdpSocket, max_duration: Duration) -> Vec<(
     }
 
     return packages;
+}
+
+pub fn collect_udp_packages_timed(socket: &UdpSocket, max_duration: Duration, time_stamp: &Instant) -> Vec<(PackageType, f64)> {
+    let mut packages = Vec::new();
+    
+    let start_time = std::time::Instant::now();
+    let mut data = [0; package::MAX_PACKAGE_SIZE];
+
+    while start_time.elapsed() < max_duration {
+        match socket.recv_from(&mut data) {
+            Ok((size, _)) => {
+                let pt = PackageType::from_bytes(&data[..size]);
+                packages.push((pt, time_stamp.elapsed().as_secs_f64()));
+            },
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::TimedOut && error.kind() != std::io::ErrorKind::WouldBlock {
+                    panic!("Failed to collect udp package: {:?}", error);
+                }
+            }
+        }
+    }
+
+    return packages;
+}
+
+pub fn find_udp_package(socket: &UdpSocket, max_duration: Duration) -> Option<PackageType> {
+    let start_time = std::time::Instant::now();
+    let mut data = [0; package::MAX_PACKAGE_SIZE];
+
+    while start_time.elapsed() < max_duration {
+        match socket.recv_from(&mut data) {
+            Ok((size, _)) => {
+                let pt = PackageType::from_bytes(&data[..size]);
+                return Some(pt);
+            },
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::TimedOut && error.kind() != std::io::ErrorKind::WouldBlock {
+                    panic!("Failed to collect udp package: {:?}", error);
+                }
+            }
+        }
+    }
+
+    return None;
 }
 
 pub fn send_package_udp_to(package: impl Package, socket: &UdpSocket, addr: SocketAddr) {

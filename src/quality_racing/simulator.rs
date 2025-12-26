@@ -19,7 +19,7 @@ pub struct Simmulator<T> {
     pub physics: T,
 }
 
-impl<T: Brrrrrr> Simmulator<T> {
+impl<T: Brrrrrr + Clone> Simmulator<T> {
     pub fn new(mut track: RaceTrack) -> Self {
         track.gen_index_maps();
 
@@ -82,6 +82,10 @@ impl<T: Brrrrrr> Simmulator<T> {
         self.next_cp_index = 1;
         self.cp_time.fill(0.0);
         self.set_car_to_cp(0);
+    }
+
+    pub fn calculate_ahead(&self, dt: f64, input: &ControlState, car_state: CarState, physics: &mut T) -> CarState {
+        return physics.update(car_state, dt, input)
     }
 
     pub fn update(&mut self, dt: f64, input: &ControlState) -> bool {    
