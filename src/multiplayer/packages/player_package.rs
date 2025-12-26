@@ -1,8 +1,7 @@
-use std::default;
 
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::quality_racing::{car::CarState, car_physics::{axis_turning::AxisTurning, brrrrrr::Brrrrrr}, control_state::{self, ControlState}};
+use crate::quality_racing::{car::CarState, car_physics::{axis_turning::AxisTurning, brrrrrr::Brrrrrr}, control_state::ControlState};
 
 use super::package::{Package, PackageType};
 

@@ -1,16 +1,13 @@
 
 use core::f64;
-use std::fs::{self, File};
-use std::io::Read;
+use std::fs::{self};
 
 use gfx::Primitive;
 use gfx_device_gl::Resources;
-use nalgebra_glm::length2;
 use piston_window::PistonWindow;
 
 use crate::algebra::vector::Vector3;
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
-use crate::quality_racing::car;
 use crate::{algebra::vector::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
 use crate::gui::pipe;

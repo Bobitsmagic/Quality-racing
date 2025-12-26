@@ -1,4 +1,3 @@
-use rand::Rng;
 
 use crate::{algebra::vector::Vector2, quality_racing::{concave_hull, point_generation, polygon::Polygon, race_track::RaceTrack}};
 
@@ -65,7 +64,7 @@ pub fn load_track(path: &str) -> RaceTrack {
 
     let name = path.split("/").last().unwrap().split(".").next().unwrap();
 
-    let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
+    let track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
 
     return track;
 }

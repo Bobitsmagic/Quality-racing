@@ -1,7 +1,5 @@
 //https://math.stackexchange.com/questions/3055263/path-of-a-simple-turning-car
 
-use std::f64::consts::PI;
-
 use rkyv::{Archive, Deserialize, Serialize};
 
 use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
@@ -24,7 +22,7 @@ pub fn acceleration(speed: f64) -> f64 {
 }
 
 fn steer_angle_from_speed(speed: f64) -> f64 {
-    let angle = PI * (-speed * 0.4).exp() + 0.01;
+    // let angle = PI * (-speed * 0.4).exp() + 0.01;
     
     let mut angle = 1.0 / (speed - 3.0);
     if speed < 3.0 {

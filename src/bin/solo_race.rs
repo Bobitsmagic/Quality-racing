@@ -2,9 +2,8 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::{Align, Object2D, Object3D, TextAlign}, render_state, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
-use rand::{RngCore, SeedableRng};
-use rand_chacha::ChaCha8Rng;
+use quality_framework::{algebra::matrix::Matrix4, gui::{colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use rand::SeedableRng;
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -21,7 +20,7 @@ fn main() {
 }
 
 pub fn play_maps(vis_handle: VisHandle) {
-    let mut rng = ChaCha8Rng::seed_from_u64(2);
+    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
     
     fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
         -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
@@ -35,7 +34,7 @@ pub fn play_maps(vis_handle: VisHandle) {
         race_line_obj.model_matrix = world_matrix.to_opengl_matrix();
         floor_obj.model_matrix = world_matrix.to_opengl_matrix(); 
 
-        minimap_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 130.0, 0.0)).to_opengl_matrix();
+        minimap_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 170.0, 0.0)).to_opengl_matrix();
         minimap_obj.draw_2d = true;
 
         let race_line_ptr = vis_handle.send_object(race_line_obj);

@@ -1,4 +1,4 @@
-use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
+use crate::{algebra::vector::Vector2, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
 
 pub const ACCELERATION: f64 = 5.0; // m/s^2
 pub const BRAKE_ACCELERATION: f64 = 20.0; // m/s^2

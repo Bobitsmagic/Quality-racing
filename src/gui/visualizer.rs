@@ -4,7 +4,6 @@ use gfx::{state, PipelineState, Primitive};
 use graphics::color::gamma_srgb_to_linear;
 use piston::Event;
 use piston_window::{graphics, Glyphs, PistonWindow, Window};
-use vecmath::Vector3;
 
 use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector4}}, gui::{colors::BACKGROUND, input::gamepad::GamepadListener, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
 
