@@ -206,14 +206,8 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
                         // println!("Ping: {}", p.time_stamp - sim.time)
                     }
                     else {
-                        if package_time_stamp[p.player_id as usize].elapsed().as_secs_f64() > 0.0 {
-                            let id = p.player_id as usize;
-                            package_time_stamp[id] = Instant::now();
-                            player_states[id] = p;
-                        }
-                        else {
-                            // println!("Recieved package in wrong order")
-                        }
+                        let id = p.player_id as usize;
+                        player_states[id] = p;
                     }
                 },
                 _ => (),
@@ -248,11 +242,11 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             if i != player_index {
                 let PlayerPackage{ player_input: inp, car_state: mut cs, phys_state: mut phys, player_id: _, time_stamp: ts} = player_states[i].clone();
                 
-                let dt = sim.time - ts;
+                let dt = start_time.elapsed().as_secs_f64() - ts;
                 cs = sim.calculate_ahead(dt, &inp, cs.clone(), &mut phys);
 
                 player_states[i].car_state = cs;
-                player_states[i].time_stamp = sim.time;
+                player_states[i].time_stamp = start_time.elapsed().as_secs_f64();
                 
             }
         }
