@@ -122,11 +122,17 @@ fn race_info(sim: &Simmulator<AxisTurning>, list: &mut Vec<Object2D>, window_wid
 pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<AxisTurning>, control_state: &ControlState, minimap_cars: &Vec<Arc<Mutex<Object3D>>>, render_ptr: &Arc<Mutex<RenderState>>, minimap_ptr: &Arc<Mutex<Object3D>>, window_width: f64, window_height: f64, mut extra_info: Vec<Object2D>) {
     let mut render_state = render_ptr.lock().unwrap();
 
-    let minimap_trans = Matrix4::translation(window_width - 170.0, window_height - 130.0, 0.0);
+    let bounding_box = sim.track.racing_line.bounding_box();
+
+    let side_lengths = bounding_box[1] - bounding_box[0];
+
+    let pixel_length = window_width * 0.3;
+    let scale = pixel_length / side_lengths.x().max(side_lengths.y());
+
+    let minimap_trans = Matrix4::pixel_to_screen_space(window_width, window_height) *  Matrix4::translation(window_width - pixel_length - 20.0, window_height - 20.0, 0.0) * Matrix4::scale_dims(scale, scale, 1.0) * Matrix4::translation(-bounding_box[0].x(), -bounding_box[1].y(),0.0);
 
     render_state.render_3d = true;
     render_state.render_2d = true;           
-
 
     //Set car model matrices
     //Set car minimap positions
@@ -138,15 +144,14 @@ pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<
             let [cx, cy] = player_states[i].car_state.position.data ;
             
             minimap_cars[i].lock().unwrap().model_matrix = (
-                Matrix4::pixel_to_screen_space(window_width, window_height) 
-                * minimap_trans.clone()
+                minimap_trans.clone()
                 * Matrix4::translation(cx, cy, 0.0)
             ).to_opengl_matrix();
         }
     }
 
     //Set minimap position
-    minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * minimap_trans).to_opengl_matrix();
+    minimap_ptr.lock().unwrap().model_matrix = (minimap_trans).to_opengl_matrix();
 
     //Set camera position
     let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation);
@@ -154,6 +159,7 @@ pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<
     render_state.camera_pos = Vector3::new(-pos.x(), 1.5, pos.y());
     render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());
 
+    
     render_state.clear_2d();
         
     race_hud(&sim, control_state, window_width, window_height, &mut render_state.objects_2d);

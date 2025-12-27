@@ -156,10 +156,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         minimap_cars.push(vis_handle.send_object(sim.car.render_minimap_circle(colors[i])));
     }
 
-    // let racer = Object3D::load_obj_file("src/assets/meshes/car.obj");
-    // vis_handle.send_object(racer);
-
-    const UPDATES_PER_SECOND: f64 = 1000.0;
+    const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
     let mut best_server_time = f64::MAX;
     let mut best_server_player = 255;

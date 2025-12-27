@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
 use quality_framework::{algebra::matrix::Matrix4, gui::{colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
-use rand::SeedableRng;
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
