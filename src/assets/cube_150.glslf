@@ -4,7 +4,7 @@ in vec4 v_normal;
 out vec4 o_Color;
 // uniform sampler2D t_color;
 
-const vec3 AMBIENT_DIRECTION = normalize(vec3(1.0, 2.0, 4.0));
+const vec3 AMBIENT_DIRECTION = normalize(vec3(1.0, 4.0, 2.0));
 void main() {
     // vec4 tex = texture(t_color, v_TexCoord);
     // float blend = dot(v_TexCoord-vec2(0.5,0.5), v_TexCoord-vec2(0.5,0.5));

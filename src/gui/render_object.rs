@@ -237,10 +237,12 @@ impl Object3D {
                     
                     let mut vs = integer.iter().map(|list| {
                         let [x,y,z] = pos[list[0] as usize];
+                        let [nx, ny, nz] = normals[list[2] as usize];
 
                         //Low poly
                         let scale = 0.5;
                         let p = [-x * scale - 0.1, z * scale, (y + 1.0) * scale];
+                        let n = [-nx, nz, ny];
 
                         //Civic
                         // let scale = 50.0;
@@ -250,7 +252,7 @@ impl Object3D {
                         // let scale = 0.3;
                         // let p = [y * scale, -x * scale - 0.1, -z * scale];
 
-                        Vertex::new_with_normal(p, color, normals[list[2] as usize])
+                        Vertex::new_with_normal(p, color, n)
                     }).collect::<Vec<_>>();
 
                     let start_index = vertices.len();
@@ -348,6 +350,7 @@ impl Object3D {
         let data = pipe::Data {
             vbuf,
             u_model_view_proj: [[0.0; 4]; 4],
+            u_model: [[0.0; 4]; 4],
             t_color: (texture_view, factory.create_sampler(sinfo)),
             out_color: window.output_color.clone(),
             out_depth: window.output_stencil.clone(),

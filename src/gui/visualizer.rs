@@ -218,6 +218,8 @@ impl Visualizer {
                         );
                     }
 
+                    data.u_model = obj.model_matrix;
+
                     let pl = match obj.primitive_type {
                         Primitive::LineList => &self.line_pipeline,
                         Primitive::TriangleList => &self.triangle_pipeline,
@@ -225,8 +227,6 @@ impl Visualizer {
                         _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
                     };
                     window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
-
-          
                 }
 
                 for obj in rs.objects_3d.iter() {
@@ -246,6 +246,8 @@ impl Visualizer {
                             self.projection
                         );
                     }
+
+                    data.u_model = obj.model_matrix;
 
                     data.u_model_view_proj = model_view_projection(
                         obj.model_matrix,
