@@ -149,7 +149,7 @@ pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<
     minimap_ptr.lock().unwrap().model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * minimap_trans).to_opengl_matrix();
 
     //Set camera position
-    let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation) * 10.0;
+    let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation);
     let pos = sim.car.position - Vector2::from_angle(sim.car.rotation) * 2.5;
     render_state.camera_pos = Vector3::new(-pos.x(), 1.5, pos.y());
     render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());

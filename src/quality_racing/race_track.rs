@@ -18,7 +18,7 @@ impl RaceTrack {
 
         let bezier_rs = crate::quality_racing::polygon_bezier::polygon_to_quadratic_bezier(&skeleton.vertices);
 
-        let racing_line = crate::quality_racing::polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 8);
+        let racing_line = crate::quality_racing::polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 20);
 
         let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line, track_width);
 

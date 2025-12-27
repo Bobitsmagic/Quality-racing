@@ -310,11 +310,14 @@ impl Object3D {
         vertices.push(Vertex::new_with_normal([max_x* x_scale, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
         vertices.push(Vertex::new_with_normal([min_x* x_scale * 0.95, max_y * y_scale, 0.0], gray, [0.0, 0.0, 1.0]));
         
+        // use crate::quality_racing::car;
+        // let length = car::HB_LENGTH / 2.0;
+        // let width = car::HB_WIDTH / 2.0;
         // let gray = [1.0, 0.0, 0.0, 1.0];
-        // vertices.push(Vertex::new_with_normal([car::HALF_LENGTH as f32, car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([-car::HALF_LENGTH as f32, car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([-car::HALF_LENGTH as f32, -car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([car::HALF_LENGTH as f32, -car::HALF_WIDTH as f32, 0.0], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([length as f32, width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([-length as f32, width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([-length as f32, -width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
+        // vertices.push(Vertex::new_with_normal([length as f32, -width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
 
         Object3D::new(vertices, indices, Primitive::TriangleList)
     }

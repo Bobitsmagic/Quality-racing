@@ -4,10 +4,13 @@ use rkyv::{Archive, Deserialize, Serialize};
 
 use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{colors::{RED, VIOLET}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
-pub const WIDTH: f64 = 0.8;
-pub const LENGTH: f64 = 1.4;
-pub const HALF_WIDTH: f64 = WIDTH / 2.0;
-pub const HALF_LENGTH: f64 = LENGTH / 2.0;
+pub const WIDTH_WHEEL: f64 = 0.8;
+pub const LENGTH_WHEEL: f64 = 1.4;
+pub const HALF_WIDTH_WHEEL: f64 = WIDTH_WHEEL / 2.0;
+pub const HALF_LENGTH_WHEEL: f64 = LENGTH_WHEEL / 2.0;
+
+pub const HB_WIDTH: f64 = 0.9;
+pub const HB_LENGTH: f64 = 2.25;
 
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct CarState {
@@ -29,18 +32,31 @@ impl Default for CarState {
 }
 
 impl CarState {
-    pub fn get_corners(&self) -> [Vector2; 4] {
+    pub fn get_wheel_positions(&self) -> [Vector2; 4] {
         let rot = 0.0;
-        let front_left = self.position + Vector2::new(HALF_LENGTH, HALF_WIDTH).rotated(rot);
-        let front_right = self.position + Vector2::new(HALF_LENGTH, -HALF_WIDTH).rotated(rot);
-        let back_left = self.position + Vector2::new(-HALF_LENGTH, HALF_WIDTH).rotated(rot);
-        let back_right = self.position + Vector2::new(-HALF_LENGTH, -HALF_WIDTH).rotated(rot);
+        let front_left = self.position + Vector2::new(HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
+        let front_right = self.position + Vector2::new(HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
+        let back_left = self.position + Vector2::new(-HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
+        let back_right = self.position + Vector2::new(-HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
+
+        [front_left, front_right, back_left, back_right]
+    }
+
+    pub fn get_hitbox(&self) -> [Vector2; 4] {
+        let length = HB_LENGTH / 2.0;
+        let width = HB_WIDTH / 2.0;
+        
+        let rot = self.rotation;
+        let front_left = self.position + Vector2::new( length, width).rotated(rot);
+        let front_right = self.position + Vector2::new(length, -width).rotated(rot);
+        let back_left = self.position + Vector2::new(- length, width).rotated(rot);
+        let back_right = self.position + Vector2::new(-length, -width).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
     }
 
     pub fn render_2d(&self) -> Vec<Object2D> {
-        let [front_left, front_right, back_left, back_right] = self.get_corners();
+        let [front_left, front_right, back_left, back_right] = self.get_wheel_positions();
         let mut objects = Vec::new();
 
         let poly = Polygon::new(vec![front_left, front_right, back_right, back_left]);
@@ -61,7 +77,7 @@ impl CarState {
     }
 
     pub fn render_3d(&self, color: Color) -> Object3D {
-        let [front_left, front_right, back_left, back_right] = self.get_corners();
+        let [front_left, front_right, back_left, back_right] = self.get_wheel_positions();
         
         let mut vertices = Vec::new();
         let mut indices = Vec::new();

@@ -69,20 +69,20 @@ impl Brrrrrr for AxisTurning {
             return car;
         }
 
-        let alpha = steer_angle.tan() * distance_traveled / car::LENGTH;
+        let alpha = steer_angle.tan() * distance_traveled / car::LENGTH_WHEEL;
         let orth = if steer_angle > 0.0 {
             facing.perp_right()
         } else {
             facing.perp_left()
         };
-        let turn_radius = car::LENGTH / steer_angle.tan();
+        let turn_radius = car::LENGTH_WHEEL / steer_angle.tan();
         let offset = turn_radius * ((1.0 - alpha.cos()) * orth + alpha.sin() * facing);
 
-        let t = car.position - facing * car::HALF_LENGTH;
+        let t = car.position - facing * car::HALF_LENGTH_WHEEL;
         let new_t = t + offset;
 
         let new_angle = car.rotation + alpha;
-        let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH;
+        let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH_WHEEL;
 
         car.position = new_center;
         car.rotation = new_angle;

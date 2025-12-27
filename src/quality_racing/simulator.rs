@@ -92,11 +92,12 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
         self.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;
-
+        let hitbox = self.car.get_hitbox();
 
         self.car = self.physics.update(self.car.clone(), dt, input);
 
         let next_pos = self.car.position;
+        let next_hitbox = self.car.get_hitbox();
         
         //Check if next chekpoint is crossed
         let prev_index = (self.next_cp_index + self.track.check_points.len() - 1) % self.track.check_points.len();
@@ -109,11 +110,39 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
                 //Reset to last checkpoint
                 self.set_car_to_cp(prev_index);
             }
+
+            for j in 0..4 {
+                if algebra::algorithms::line_line_intersection(hitbox[j], next_hitbox[j], inner_wall[i - 1], inner_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }   
+            }
+
+            for j in 1..4 {
+                if algebra::algorithms::line_line_intersection(next_hitbox[j], next_hitbox[j - 1], inner_wall[i - 1], inner_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }
+            }
         }
         for i in 1..outer_wall.len() {
             if algebra::algorithms::line_line_intersection(pos, next_pos, outer_wall[i - 1], outer_wall[i]).is_some() {
                 //Reset to last checkpoint
                 self.set_car_to_cp(prev_index);
+            }
+
+            for j in 0..4 {
+                if algebra::algorithms::line_line_intersection(hitbox[j], next_hitbox[j], outer_wall[i - 1], outer_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }   
+            }
+
+            for j in 1..4 {
+                if algebra::algorithms::line_line_intersection(next_hitbox[j], next_hitbox[j - 1], outer_wall[i - 1], outer_wall[i]).is_some() {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                }
             }
         }
         
@@ -161,13 +190,41 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
                     //Reset to last checkpoint
                     self.set_car_to_cp(prev_index);
                 }
+
+                for j in 0..4 {
+                    if algebra::algorithms::line_line_intersection(hitbox[j], next_hitbox[j], inner_wall[i - 1], inner_wall[i]).is_some() {
+                        //Reset to last checkpoint
+                        self.set_car_to_cp(prev_index);
+                    }   
+                }
+
+                for j in 1..4 {
+                    if algebra::algorithms::line_line_intersection(next_hitbox[j], next_hitbox[j - 1], inner_wall[i - 1], inner_wall[i]).is_some() {
+                        //Reset to last checkpoint
+                        self.set_car_to_cp(prev_index);
+                    }
+                }
             }
             for i in 1..outer_wall.len() {
                 if algebra::algorithms::line_line_intersection(pos, next_pos, outer_wall[i - 1], outer_wall[i]).is_some() {
                     //Reset to last checkpoint
                     self.set_car_to_cp(prev_index);
                 }
-            }
+
+                for j in 0..4 {
+                    if algebra::algorithms::line_line_intersection(hitbox[j], next_hitbox[j], outer_wall[i - 1], outer_wall[i]).is_some() {
+                        //Reset to last checkpoint
+                        self.set_car_to_cp(prev_index);
+                    }   
+                }
+
+                for j in 1..4 {
+                    if algebra::algorithms::line_line_intersection(next_hitbox[j], next_hitbox[j - 1], outer_wall[i - 1], outer_wall[i]).is_some() {
+                        //Reset to last checkpoint
+                        self.set_car_to_cp(prev_index);
+                    }
+                }
+            }   
         }
 
         self.time += dt;
