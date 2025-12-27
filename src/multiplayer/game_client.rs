@@ -3,12 +3,11 @@ use std::{sync::{Arc, Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
 use graphics::color::BLUE;
 use piston::{Button, Key};
-use rand::SeedableRng;
 
 use core::panic;
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::Vector2}, gui::{colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::Vector2}, gui::{camera_settings, colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 
 pub fn play_game_client() {
@@ -160,6 +159,9 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
     let mut best_server_time = f64::MAX;
     let mut best_server_player = 255;
+
+    let mut cam_index = 0;
+
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -188,6 +190,10 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
                     sim = simulator::Simmulator::new(new_track);
                 }
+                
+                WindowEvent::Press(Button::Keyboard(Key::C)) => {
+                    cam_index = (cam_index + 1) % camera_settings::ALL_CAMS.len();
+                }
 
                 _ => {}
             }
@@ -208,6 +214,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             }
         }
         
+
         let input_state = vis_handle.input_state.lock().unwrap(); 
         let mut control_state = ControlState {
             gas: if input_state.key_pressed(Key::W) { 1.0 } else { 0.0 },
@@ -216,10 +223,13 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             + if input_state.key_pressed(Key::A) { 1.0 } else { 0.0 },
         };
         
-        control_state.gas += input_state.gamepad.right_stick;
+        control_state.gas += input_state.gamepad.right_trigger;
         control_state.brake += input_state.gamepad.left_trigger;
         control_state.steering -= input_state.gamepad.left_stick[0];
-        
+
+        let right_joy_stick = input_state.gamepad.right_stick;
+        let invert_cam_button = input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
+
         drop(input_state);
 
         control_state.clamp();
@@ -277,9 +287,10 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
             });
         }
 
-        hud::update_render_state(&player_states, &sim, &control_state, &minimap_cars, &vis_handle.render_state, &minimap_ptr, window_width, window_height, extra_info);
 
+        let camera_settings = camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
 
+        hud::update_render_state(player_index, &player_states, &sim, &control_state, camera_settings, &minimap_cars, &vis_handle.render_state, &minimap_ptr, window_width, window_height, extra_info);
 
         frame_timer.wait();
     }

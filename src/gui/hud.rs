@@ -119,7 +119,7 @@ fn race_info(sim: &Simmulator<AxisTurning>, list: &mut Vec<Object2D>, window_wid
     });
 }
 
-pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<AxisTurning>, control_state: &ControlState, minimap_cars: &Vec<Arc<Mutex<Object3D>>>, render_ptr: &Arc<Mutex<RenderState>>, minimap_ptr: &Arc<Mutex<Object3D>>, window_width: f64, window_height: f64, mut extra_info: Vec<Object2D>) {
+pub fn update_render_state(player_index: usize, player_states: &Vec<PlayerPackage>, sim: &Simmulator<AxisTurning>, control_state: &ControlState, [cam_pos, look_at, cam_up]: [Vector3; 3], minimap_cars: &Vec<Arc<Mutex<Object3D>>>, render_ptr: &Arc<Mutex<RenderState>>, minimap_ptr: &Arc<Mutex<Object3D>>, window_width: f64, window_height: f64, mut extra_info: Vec<Object2D>) {
     let mut render_state = render_ptr.lock().unwrap();
 
     let bounding_box = sim.track.racing_line.bounding_box();
@@ -137,6 +137,12 @@ pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<
     //Set car model matrices
     //Set car minimap positions
     for i in 0..player_states.len() {
+        if cam_up.y() == 0.99 && i == player_index {
+            render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleStrip;    
+        }
+        else {
+            render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleList;    
+        }
         
         render_state.objects_3d[i].model_matrix = player_states[i].car_state.get_model_matrix();
         
@@ -154,10 +160,9 @@ pub fn update_render_state(player_states: &Vec<PlayerPackage>, sim: &Simmulator<
     minimap_ptr.lock().unwrap().model_matrix = (minimap_trans).to_opengl_matrix();
 
     //Set camera position
-    let look_at = sim.car.position + Vector2::from_angle(sim.car.rotation);
-    let pos = sim.car.position - Vector2::from_angle(sim.car.rotation) * 2.5;
-    render_state.camera_pos = Vector3::new(-pos.x(), 1.5, pos.y());
-    render_state.camera_target = Vector3::new(-look_at.x(), 0.1, look_at.y());
+    render_state.camera_pos = cam_pos;
+    render_state.camera_target = look_at;
+    render_state.camera_up = cam_up;
 
     
     render_state.clear_2d();

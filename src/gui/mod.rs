@@ -8,6 +8,7 @@ pub mod renderer_3d;
 pub mod input;
 pub mod hud;
 pub mod frame_timer;
+pub mod camera_settings;
 
 use gfx;
 

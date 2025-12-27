@@ -17,6 +17,9 @@ pub struct Visualizer {
 
     triangle_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
     line_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
+    trans_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
+
+
     renderer: Renderer3D,
     projection: vecmath::Matrix4<f32>,
 
@@ -69,16 +72,26 @@ impl Visualizer {
                 .set(GLSL::V1_50, include_str!("../assets/cube_150.glslf"))
                 .get(glsl).unwrap().as_bytes()).unwrap();
 
+        let trans_set = factory.create_shader_set(Shaders::new()
+                .set(GLSL::V1_50, include_str!("../assets/cube_150.glslv"))
+                .get(glsl).unwrap().as_bytes(),
+            Shaders::new()
+                .set(GLSL::V1_50, include_str!("../assets/cube_150_trans.glslf"))
+                .get(glsl).unwrap().as_bytes()).unwrap();
+
         
         let line_list = factory.create_pipeline_state(&set, Primitive::LineList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
 
         let triangle_list = factory.create_pipeline_state(&set, Primitive::TriangleList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
+
+        let trans_triangle_list = factory.create_pipeline_state(&trans_set, Primitive::TriangleList, state::Rasterizer::new_fill(),pipe::new()).unwrap();
         
         return Visualizer { 
             glyphs,
             handle: engine_handle, 
             triangle_pipeline: triangle_list,
             line_pipeline: line_list,
+            trans_pipeline: trans_triangle_list,
             projection: get_projection(&window),
             window,
             last_time: start_time,
@@ -208,6 +221,7 @@ impl Visualizer {
                     let pl = match obj.primitive_type {
                         Primitive::LineList => &self.line_pipeline,
                         Primitive::TriangleList => &self.triangle_pipeline,
+                        Primitive::TriangleStrip => &self.trans_pipeline,
                         _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
                     };
                     window.encoder.draw(&obj.slice.as_ref().unwrap(), pl, &data);
@@ -242,6 +256,7 @@ impl Visualizer {
                     let pl = match obj.primitive_type {
                         Primitive::LineList => &self.line_pipeline,
                         Primitive::TriangleList => &self.triangle_pipeline,
+                        Primitive::TriangleStrip => &self.trans_pipeline,
                         _ => panic!("Unsupported primitive type for rendering: {:?}", obj.primitive_type),
                     };
                     if obj.vertex_data.len() == 24 {

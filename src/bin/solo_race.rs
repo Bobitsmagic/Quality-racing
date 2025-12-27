@@ -2,7 +2,7 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::matrix::Matrix4, gui::{colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::matrix::Matrix4, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -56,7 +56,7 @@ pub fn play_maps(vis_handle: VisHandle) {
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
-
+    let mut cam_index = 0;
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -85,7 +85,9 @@ pub fn play_maps(vis_handle: VisHandle) {
 
                     sim = simulator::Simmulator::new(new_track);
                 }
-
+                WindowEvent::Press(Button::Keyboard(Key::C)) => {
+                    cam_index = (cam_index + 1) % camera_settings::ALL_CAMS.len();
+                }
                 _ => {}
             }
         }
@@ -99,10 +101,12 @@ pub fn play_maps(vis_handle: VisHandle) {
                 + if input_state.key_pressed(Key::A) { 1.0 } else { 0.0 },
         };
 
-        control_state.gas += input_state.gamepad.right_stick;
+        control_state.gas += input_state.gamepad.right_trigger;
         control_state.brake += input_state.gamepad.left_trigger;
         control_state.steering -= input_state.gamepad.left_stick[0];
-        
+        let right_joy_stick = input_state.gamepad.right_stick;
+        let invert_cam_button = input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
+
         drop(input_state);
 
         control_state.clamp();
@@ -123,7 +127,9 @@ pub fn play_maps(vis_handle: VisHandle) {
             player_states.push(PlayerPackage {player_input: control_state.clone(), phys_state: sim.physics.clone(), car_state: gc, player_id: 0, time_stamp: 0.0 });
         }
 
-        hud::update_render_state(&player_states, &sim, &control_state, &minimap_car_objs, &vis_handle.render_state, &minimap_ptr, window_width, window_height, vec![]);  
+        let camera_settings = camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
+        
+        hud::update_render_state(0, &player_states, &sim, &control_state, camera_settings, &minimap_car_objs, &vis_handle.render_state, &minimap_ptr, window_width, window_height, vec![]);  
 
         frame_timer.wait();
     }
