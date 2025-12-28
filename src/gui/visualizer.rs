@@ -3,7 +3,7 @@ use camera_controllers::{CameraPerspective, model_view_projection};
 use gfx::{state, PipelineState, Primitive};
 use graphics::color::gamma_srgb_to_linear;
 use piston::Event;
-use piston_window::{graphics, Glyphs, PistonWindow, Window};
+use piston_window::{G2dTexture, Glyphs, PistonWindow, Texture, Window, graphics};
 
 use crate::{algebra::{matrix::Matrix4, vector::{Vector2, Vector4}}, gui::{colors::BACKGROUND, input::gamepad::GamepadListener, render_object::{Align, Object2D}, renderer_3d::Renderer3D, vis_handle::{WindowEvent, WindowState}}};
 
@@ -15,10 +15,11 @@ pub struct Visualizer {
     handle: EngineHandle,
     window: PistonWindow,
 
+    textures: Vec<G2dTexture>,
+
     triangle_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
     line_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
     trans_pipeline: PipelineState<gfx_device_gl::Resources, pipe::Meta>,
-
 
     renderer: Renderer3D,
     projection: vecmath::Matrix4<f32>,
@@ -52,6 +53,13 @@ impl Visualizer {
             width: window.window.draw_size().width,
             height: window.window.draw_size().height,
         };
+
+        let texture: G2dTexture = Texture::from_path(
+            &mut window.create_texture_context(),
+            &"textures/barc.png",
+            Flip::None,
+            &TextureSettings::new()
+        ).unwrap();
 
         // window.set_bench_mode(true);
         window.set_lazy(false);
@@ -93,6 +101,7 @@ impl Visualizer {
             line_pipeline: line_list,
             trans_pipeline: trans_triangle_list,
             projection: get_projection(&window),
+            textures: vec![texture],
             window,
             last_time: start_time,
             frame_count: 0,
@@ -284,13 +293,16 @@ impl Visualizer {
         
         self.window.draw_2d(&event, |context, graphics, device| {
             // clear(BACKGROUND, graphics);
-            
+
             for object in &rs.objects_2d {
                 fn flip_y(pos: Vector2, window_height: f64) -> Vector2 {
                     pos * Vector2::new(1.0, -1.0) + Vector2::new(0.0, window_height)
                 }
                 
                 match object {
+                    Object2D::Texture{ index, pos, scale} => {
+                        image(&self.textures[*index], context.transform.trans(pos.x(), pos.y()).scale(scale.x(), scale.y()), graphics)
+                    }
                     Object2D::Polygon { pos, color } => {
                         polygon(*color, pos.iter().map(|x| flip_y(*x, window_height).data).collect::<Vec<_>>().as_slice(), context.transform, graphics);
                     }

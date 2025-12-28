@@ -52,6 +52,11 @@ pub enum Object2D {
         color: RenderColor,
         text_align: TextAlign,
         font_size: u32,
+    },
+    Texture {
+        index: usize,
+        pos: Vector2,
+        scale: Vector2,
     }
 }
 

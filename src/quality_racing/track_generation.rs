@@ -15,8 +15,6 @@ pub fn random_track(rng: &mut impl rand::RngCore) -> RaceTrack {
 
 pub fn random_track_from_seed(seed: u64) -> RaceTrack {
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(seed);
-
-
     assert!(seed % 100 == SETTING_VERSION, "Old seeds cannot be used anymore");
     
     loop {
@@ -55,16 +53,15 @@ pub fn random_track_from_seed(seed: u64) -> RaceTrack {
 }
 
 pub fn load_track(path: &str) -> RaceTrack {
-    let mut skeleton = load_skeleton(path);
-    let center = skeleton.center_of_mass();
-    let [min_d, max_d] = skeleton.bounding_box();
-    
-    let scale = DIAMETER / (max_d - min_d);
-    skeleton.transform(-center, scale);
-
+    let skeleton = load_skeleton(path);
     let name = path.split("/").last().unwrap().split(".").next().unwrap();
+    
+    let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
+    
+    track.remove_intersecting_walls();
+    track.remove_not_connected_checkpoints();
+    track.remove_intersecting_checkpoints();
 
-    let track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
 
     return track;
 }
@@ -73,16 +70,41 @@ fn load_skeleton(path: &str) -> Polygon {
     let s = std::fs::read_to_string(path).expect("Unable to read file");
     let mut vertices = Vec::new();
 
+    let mut scale = Vector2::new(1.0, 1.0);
+
     for line in s.lines() {
-        let parts: Vec<&str> = line.split(',').collect();
-        if parts.len() == 2 {
-            if let (Ok(x), Ok(y)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
-                vertices.push(Vector2::new(x, y));
+        let parts: Vec<&str> = line.split(' ').collect();
+        match parts.len() {
+            3 => {
+                if parts[0] != "scale" {
+                    panic!("Invalid line: {}", line)
+                }
+
+                if let (Ok(x), Ok(y)) = (parts[1].trim().parse::<f64>(), parts[2].trim().parse::<f64>()) {
+                    scale = Vector2::new(x, y);
+                }
+
+                println!("New scale: {:?}", scale);
             }
+            2 => {
+                if let (Ok(x), Ok(y)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
+                    vertices.push(Vector2::new(x, y));
+                }
+            }
+
+            _ => {} 
         }
     }
 
-    return Polygon::new(vertices);
+    let mut poly = Polygon::new(vertices);
+
+    let center = poly.center_of_mass();
+
+    poly.transform(-center, scale);
+
+    println!("Hash: {:x?}", poly.get_hash());
+
+    return poly;
 }
 
 fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) -> Polygon {  

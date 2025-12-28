@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key, MouseButton};
-use quality_framework::{algebra::{algorithms, matrix::Matrix4, vector::Vector2}, gui::{colors::VIOLET, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{polygon::Polygon, race_track::RaceTrack}};
+use quality_framework::{algebra::{algorithms, matrix::Matrix4, vector::Vector2}, gui::{colors::{RED, VIOLET, WHITE}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{polygon::Polygon, race_track::RaceTrack}};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -24,7 +24,7 @@ pub fn edit_track(vis_handle: VisHandle) {
     let window_width = 800.0;
     let window_height = 600.0;
 
-    fn create_map(vis_handle: &VisHandle, skeleton: Polygon, window_width: f64, window_height: f64) -> [Arc<Mutex<Object3D>>; 2] {
+    fn create_map(vis_handle: &VisHandle, skeleton: Polygon, window_width: f64, window_height: f64) -> (Arc<Mutex<Object3D>>,Arc<Mutex<Object3D>>, RaceTrack) {
         let track = RaceTrack::from_skeleton(skeleton.clone(), 8.0, "skeleton".to_owned());
         let mut map_obj = track.render_lines_3d(false, true, true);
         map_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(0.0, 0.0, 0.0)).to_opengl_matrix();
@@ -51,16 +51,17 @@ pub fn edit_track(vis_handle: VisHandle) {
 
         let sk_ptr = vis_handle.send_object(sk_obj);
 
-        return [map_ptr, sk_ptr];
+        return (map_ptr, sk_ptr, track);
     }
 
-    let [mut map_ptr, mut sk_ptr] = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
+    let (mut map_ptr, mut sk_ptr, mut track) = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
 
     vis_handle.render_state.lock().unwrap().render_3d = true;
 
     let mut selected_index = usize::MAX;
 
     loop {  
+        let mut is_dirty = false;
         if let Some(e) = vis_handle.recive_window_event() {
             match e {
                 WindowEvent::Press(Button::Keyboard(Key::Escape)) => {
@@ -68,9 +69,10 @@ pub fn edit_track(vis_handle: VisHandle) {
                 }
 
                 WindowEvent::Press(Button::Mouse(MouseButton::Left)) => {
+                    
                     let mp = vis_handle.input_state.lock().unwrap().mouse_position;
                     let mv = Vector2::new(mp[0], 600.0 - mp[1]);
-
+                    
                     selected_index = usize::MAX;
                     for (i, &v) in skeleton.vertices.iter().enumerate() {
                         if (v - mv).length() < 5.0 {
@@ -78,27 +80,34 @@ pub fn edit_track(vis_handle: VisHandle) {
                         }
                     }
                 }
-
+                
                 WindowEvent::Press(Button::Keyboard(Key::D))=> {
                     let mp = vis_handle.input_state.lock().unwrap().mouse_position;
                     let mv = Vector2::new(mp[0], 600.0 - mp[1]);
-
+                    
                     selected_index = usize::MAX;
                     for (i, &v) in skeleton.vertices.iter().enumerate() {
                         if (v - mv).length() < 5.0 {
                             selected_index = i;
                         }
                     }
-
+                    
                     if selected_index != usize::MAX {
-
                         skeleton.vertices.remove(selected_index);
-                        map_ptr.lock().unwrap().delete();
-                        sk_ptr.lock().unwrap().delete();
-    
-                        [map_ptr, sk_ptr] = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
                         selected_index = usize::MAX;
+
+                        is_dirty = true;
                     }
+                }
+
+                WindowEvent::Press(Button::Keyboard(Key::R))=> {
+                    skeleton.vertices.reverse();
+                    is_dirty = true;
+                }
+
+                WindowEvent::Press(Button::Keyboard(Key::F))=> {
+                    skeleton.vertices.rotate_left(1);
+                    is_dirty = true;
                 }
 
                 WindowEvent::Release(Button::Mouse(MouseButton::Left)) => {
@@ -110,11 +119,7 @@ pub fn edit_track(vis_handle: VisHandle) {
 
                     if selected_index != usize::MAX {
                         skeleton.vertices[selected_index] = mv;        
-
-                        map_ptr.lock().unwrap().delete();
-                        sk_ptr.lock().unwrap().delete();
-
-                        [map_ptr, sk_ptr] = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
+                        is_dirty = true;
                     }
                 }
 
@@ -140,18 +145,16 @@ pub fn edit_track(vis_handle: VisHandle) {
 
                     if best_index != usize::MAX {
                         skeleton.vertices.insert(best_index + 1, mv);
-                        map_ptr.lock().unwrap().delete();
-                        sk_ptr.lock().unwrap().delete();
+                        is_dirty = true;
 
-                        [map_ptr, sk_ptr] = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
                     }
                 }
 
                 WindowEvent::Press(Button::Keyboard(Key::S)) => {
-                    let mut s = "".to_string();
-
+                    let mut s = "scale 1.0 1.0\n".to_string();
+                    
                     for v in skeleton.vertices.iter() {
-                        s += &format!("{}, {}\n", v.x(), v.y());
+                        s += &format!("{} {}\n", v.x(), v.y());
                     }
 
                     std::fs::write("tracks/skeleton.txt", s).expect("Unable to write file");
@@ -172,15 +175,60 @@ pub fn edit_track(vis_handle: VisHandle) {
 
                     if !vertices.is_empty() {
                         skeleton.vertices = vertices;
-                        map_ptr.lock().unwrap().delete();
-                        sk_ptr.lock().unwrap().delete();
 
-                        [map_ptr, sk_ptr] = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
+                        is_dirty = true;
                     }
                 }                
 
                 _ => {}
             }
+        }
+
+        if is_dirty {
+            map_ptr.lock().unwrap().delete();
+            sk_ptr.lock().unwrap().delete();
+
+            (map_ptr, sk_ptr, track) = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
+
+            let mut render_state = vis_handle.render_state.lock().unwrap();
+
+            render_state.objects_2d.clear();
+            render_state.objects_2d.push(Object2D::Text {
+                    text: format!("Tracklength: {:.3}", track.racing_line.path_length()),
+                    pos: Vector2::new(10.0, window_height - 10.0),
+                    color: WHITE,
+                    font_size: 40,
+                    text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
+            });
+            render_state.objects_2d.push(Object2D::Texture { 
+                index: 0,
+                pos: Vector2::new(0.0, 200.0),
+                scale: Vector2::new(2.0, 2.0)
+             });
+
+            render_state.objects_2d.push(Object2D::Text {
+                text: (if track.skeleton.is_clockwise() { "clockwise" } else { "counter clockwise" }).to_owned(),
+                pos: Vector2::new(10.0, window_height - 70.0),
+                color: WHITE,
+                font_size: 40,
+                text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
+            }); 
+
+            if !track.is_valid() {
+               render_state.objects_2d.push(Object2D::Text {
+                    text: format!("Self intersection"),
+                    pos: Vector2::new(10.0, window_height - 130.0),
+                    color: RED,
+                    font_size: 40,
+                    text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
+                }); 
+            }
+
+              
+            
+
+            render_state.render_2d = true;
+
         }
     }
 }

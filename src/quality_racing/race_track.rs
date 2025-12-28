@@ -28,11 +28,7 @@ impl RaceTrack {
         self.skeleton.get_hash()
     }
 
-    pub fn from_skeleton(mut skeleton: Polygon, track_width: f64, name: String) -> Self {
-        if skeleton.is_clockwise() {
-            skeleton.vertices.reverse();
-        }
-
+    pub fn from_skeleton(skeleton: Polygon, track_width: f64, name: String) -> Self {
         let bezier_rs = crate::quality_racing::polygon_bezier::polygon_to_quadratic_bezier(&skeleton.vertices);
 
         let racing_line = crate::quality_racing::polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 20);
@@ -48,6 +44,8 @@ impl RaceTrack {
 
             cps.push([p1, p2]);
         }
+
+        println!("Created race track with length: {}", racing_line.path_length());
 
         return RaceTrack {
             inner_index_map: (0..inner_wall.len()).collect(),

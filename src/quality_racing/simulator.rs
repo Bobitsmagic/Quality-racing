@@ -35,32 +35,30 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
         res.set_car_to_cp(0);
         res.next_cp_index = 1;
 
-            
-        let path = format!("records/{:x?}.record", res.current_lap.track_hash);
+        let path = format!("records/{}.record", res.track.name);
         
         if fs::exists(&path).unwrap() {
             let old_best = Record::from_file(&path);
 
-            res.best_lap = old_best;    
+            if old_best.track_hash != res.current_lap.track_hash {
+
+                println!("{:x?}\n{:x?}", old_best.track_hash, res.current_lap.track_hash);
+                panic!("A map with the name {} already exists but has a different hash", path)
+            }
+            else{
+                res.best_lap = old_best;    
+            }
+        }
+        else {
+            println!("Could not find file")
         }
         
         return res;
     }
 
     pub fn save_pb(&self) {
-        let new_best = self.best_lap.clone();
-            
-        let path = format!("records/{:x?}.record", new_best.track_hash);
-        
-        if fs::exists(&path).unwrap() {
-            let old_best = Record::from_file(&path);
-            if new_best.time <= old_best.time {
-                new_best.save_to_file(&path);
-            }
-        }
-        else {
-            new_best.save_to_file(&path);
-        }
+        let path = format!("records/{}.record", self.track.name);
+        self.best_lap.save_to_file(&path);
     }   
     
 

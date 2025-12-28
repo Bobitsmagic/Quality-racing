@@ -42,7 +42,7 @@ impl Record {
     }
 
     pub fn save_to_file(&self, path: &str) {
-        fs::write(path, self.to_bytes());
+        fs::write(path, self.to_bytes()).unwrap();
     }
 
     pub fn from_file(path: &str) -> Self {
