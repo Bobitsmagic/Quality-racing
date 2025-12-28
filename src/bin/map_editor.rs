@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key, MouseButton};
-use quality_framework::{algebra::{matrix::Matrix4, vector::Vector2}, gui::{colors::VIOLET, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{polygon::Polygon, race_track::RaceTrack}};
+use quality_framework::{algebra::{algorithms, matrix::Matrix4, vector::Vector2}, gui::{colors::VIOLET, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::{polygon::Polygon, race_track::RaceTrack}};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -129,7 +129,8 @@ pub fn edit_track(vis_handle: VisHandle) {
                         let v1 = skeleton[i];
                         let v2 = skeleton[i + 1];
 
-                        let dist = (mv - v1).length() + (mv - v2).length();
+                        // let dist = (mv - v1).length() + (mv - v2).length();
+                        let dist = algorithms::line_dot_distance(v1, v2, mv);
 
                         if dist < best_distance {
                             best_index = i;

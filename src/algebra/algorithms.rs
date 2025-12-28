@@ -35,3 +35,15 @@ pub fn ray_intersection(p1: Vector2, d1: Vector2, p2: Vector2, d2: Vector2) -> O
 
     return Some((t, u));
 }
+
+//https://en.wikipedia.org/wiki/Distance_from_a_point_to_a_line
+pub fn line_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
+    let dif = l2 - l1;
+
+    let nomi = Matrix2::new([p, dif]).determinant() +
+    Matrix2::new([l2, l1]).determinant();
+
+    let deno = dif.length();
+
+    return nomi.abs() / deno;
+}   
