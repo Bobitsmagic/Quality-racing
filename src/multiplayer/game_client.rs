@@ -236,8 +236,8 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
         
         
         
-        if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) && sim.best_lap_time < best_server_time {
-            tcp_sender.send(PackageType::BestLap(BestLapPackage{ player_id: player_index as u8, time: sim.best_lap_time })).unwrap();
+        if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) && sim.best_lap.time < best_server_time {
+            tcp_sender.send(PackageType::BestLap(BestLapPackage{ player_id: player_index as u8, time: sim.best_lap.time })).unwrap();
         }
 
         let package = PlayerPackage { 

@@ -6,3 +6,4 @@ pub mod game_state_package;
 pub mod game_setting_package;
 pub mod best_lap_package;
 pub mod sync_package;
+pub mod record;

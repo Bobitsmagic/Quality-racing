@@ -69,9 +69,9 @@ fn race_info(sim: &Simmulator<AxisTurning>, list: &mut Vec<Object2D>, window_wid
         text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
     });
     
-    if !sim.best_lap_frames.is_empty() {
+    if !sim.best_lap.lap_frames.is_empty() {
         list.push(Object2D::Text {
-            text: format!("Best: {:.3}", sim.best_lap_time),
+            text: format!("Best: {:.3}", sim.best_lap.time),
             pos: Vector2::new(10.0, window_height - 70.0),
             color: WHITE,
             font_size: 40,

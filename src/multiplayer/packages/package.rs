@@ -1,6 +1,8 @@
+use std::fs;
+
 use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
 
-use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage};
+use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, record::Record, server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage};
 
 pub const MAX_PACKAGE_SIZE: usize = 512;
 pub const NETWORKING_VERSION: u8 = 50;
@@ -9,7 +11,7 @@ pub trait Package {
     fn make_package_type(self) -> PackageType;
 }
 
-#[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
+#[derive(Archive, Deserialize, Serialize, Debug, Clone)]
 pub enum PackageType {
     ClientHandshake(ClientHandshakePackage),
     Player(PlayerPackage),
@@ -17,7 +19,8 @@ pub enum PackageType {
     GameSetting(GameSettingPackage),
     ServerHandshake(ServerHandshakePackage),
     BestLap(BestLapPackage),
-    Sync(SyncPackage)
+    Sync(SyncPackage),
+    Record(Record),
 }
 
 impl PackageType {
@@ -40,5 +43,15 @@ impl PackageType {
 
         assert!(data.len() <= MAX_PACKAGE_SIZE);
         return data;
+    }
+
+    pub fn save_to_file(&self, path: &str) {
+        fs::write(path, self.to_bytes());
+    }
+
+    pub fn from_file(path: &str) -> Self {
+        let bytes = fs::read(path).unwrap();
+
+        return PackageType::from_bytes(&bytes);
     }
 }

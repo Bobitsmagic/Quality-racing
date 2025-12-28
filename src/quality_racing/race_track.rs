@@ -1,7 +1,12 @@
+use std::fmt;
+
+use rkyv::{Archive, Deserialize, Serialize};
+
 use crate::{algebra::{self, vector::{Vector2, Vector3}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
 
 pub struct RaceTrack {
     pub name: String,
+    pub skeleton: Polygon,
     pub outer_wall: Polygon,
     pub inner_wall: Polygon,
     pub racing_line: Polygon,
@@ -10,7 +15,19 @@ pub struct RaceTrack {
     pub outer_index_map: Vec<usize>,
 }
 
+impl fmt::Debug for RaceTrack {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RaceTrack")
+         .field("name", &self.name)
+         .finish()
+    }
+}
+
 impl RaceTrack {
+    pub fn get_hash(&self) -> u64 {
+        self.skeleton.get_hash()
+    }
+
     pub fn from_skeleton(mut skeleton: Polygon, track_width: f64, name: String) -> Self {
         if skeleton.is_clockwise() {
             skeleton.vertices.reverse();
@@ -37,6 +54,7 @@ impl RaceTrack {
             outer_index_map: (0..outer_wall.len()).collect(),
             name,
             outer_wall,
+            skeleton,
             inner_wall,
             racing_line,
             check_points: cps,

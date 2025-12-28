@@ -1,8 +1,8 @@
 
-use std::sync::{Arc, Mutex};
+use std::{fs, sync::{Arc, Mutex}};
 
 use piston::{Button, Key};
-use quality_framework::{algebra::matrix::Matrix4, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::player_package::PlayerPackage, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::matrix::Matrix4, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -111,7 +111,9 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         control_state.clamp();
 
-        sim.update(1.0 / UPDATES_PER_SECOND, &control_state);
+        if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
+            sim.save_pb();   
+        }
         
         let mut player_states = vec![
             PlayerPackage {player_input: control_state.clone(), phys_state: sim.physics.clone(), car_state: sim.car.clone(), player_id: 0, time_stamp: 0.0 }, 

@@ -1,13 +1,25 @@
-use std::ops::Index;
+use std::{hash::{DefaultHasher, Hash, Hasher}, ops::Index};
 
 use crate::{algebra::{algorithms, vector::Vector2}, gui::{colors::RenderColor, render_object::{Align, Object2D, TextAlign}, Vertex}};
 
-#[derive(Clone)]
+use rkyv::{Archive, Deserialize, Serialize};
+
+#[derive(Archive, Deserialize, Serialize, Clone, Debug)]
 pub struct Polygon {
     pub vertices: Vec<Vector2>
 }
 
 impl Polygon {
+    pub fn get_hash(&self) -> u64 {
+        let mut s = DefaultHasher::new();
+
+        for v in &self.vertices {
+            v.get_hash().hash(&mut s);
+        }
+
+        return s.finish();
+    }
+
     pub fn new(points: Vec<Vector2>) -> Self {
         Polygon { vertices: points }
     }

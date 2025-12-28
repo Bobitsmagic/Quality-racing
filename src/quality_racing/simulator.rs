@@ -1,4 +1,6 @@
-use crate::{algebra::{self}, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, control_state::ControlState, race_track::RaceTrack}};
+use std::{fs, thread::current};
+
+use crate::{algebra::{self}, multiplayer::packages::{package::{Package, PackageType}, record::Record}, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, control_state::ControlState, race_track::RaceTrack}};
 
 pub struct Simmulator<T> {
     pub time: f64,
@@ -6,16 +8,11 @@ pub struct Simmulator<T> {
     pub track: RaceTrack,
     pub next_cp_index: usize,
 
-    pub cp_time: Vec<f64>,
-    pub cp_speed: Vec<f64>,
-    pub best_cp_time: Vec<f64>,
-    pub best_cp_speed: Vec<f64>,
-    pub lap_frames: Vec<CarState>,
-    pub best_lap_frames: Vec<CarState>,
+    pub current_lap: Record,
+    pub best_lap: Record,
 
     pub last_delta: f64,
     pub last_speed_delta: f64,
-    pub best_lap_time: f64,
     pub physics: T,
 }
 
@@ -25,38 +22,59 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
 
         let mut res = Simmulator {
             time: 0.0,
-            cp_time: vec![0.0; track.check_points.len()],
-            cp_speed: vec![0.0; track.check_points.len()],
-            best_cp_time: vec![0.0; track.check_points.len()],
-            best_cp_speed: vec![0.0; track.check_points.len()],
-            best_lap_time: f64::INFINITY,
+            current_lap: Record::new(track.get_hash(), track.check_points.len()),
+            best_lap: Record::new(track.get_hash(), track.check_points.len()),
             track,
             next_cp_index: 1,
             car: CarState::default(),
             last_delta: 0.0,
             last_speed_delta: 0.0,
             physics: T::new(),
-            lap_frames: Vec::new(),
-            best_lap_frames: Vec::new(),
         };
 
         res.set_car_to_cp(0);
         res.next_cp_index = 1;
 
+            
+        let path = format!("records/{:x?}.record", res.current_lap.track_hash);
+        
+        if fs::exists(&path).unwrap() {
+            let old_best = Record::from_file(&path);
+
+            res.best_lap = old_best;    
+        }
+        
         return res;
     }
 
+    pub fn save_pb(&self) {
+        let new_best = self.best_lap.clone();
+            
+        let path = format!("records/{:x?}.record", new_best.track_hash);
+        
+        if fs::exists(&path).unwrap() {
+            let old_best = Record::from_file(&path);
+            if new_best.time <= old_best.time {
+                new_best.save_to_file(&path);
+            }
+        }
+        else {
+            new_best.save_to_file(&path);
+        }
+    }   
+    
+
     pub fn get_ghost_car(&self) -> Option<CarState> {
-        if self.best_lap_frames.is_empty() {
+        if self.best_lap.lap_frames.is_empty() {
             return None;
         }
         
-        let index = self.lap_frames.len();
+        let index = self.current_lap.lap_frames.len();
 
-        if index >= self.best_lap_frames.len() {
+        if index >= self.best_lap.lap_frames.len() {
             return None;
         }
-        Some(self.best_lap_frames[index].clone())
+        Some(self.best_lap.lap_frames[index].clone())
     }
 
     pub fn set_car_to_cp(&mut self, cp_index: usize) {
@@ -80,7 +98,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
     pub fn restart_lap(&mut self) {
         self.time = 0.0;
         self.next_cp_index = 1;
-        self.cp_time.fill(0.0);
+        self.current_lap.cp_time.fill(0.0);
         self.set_car_to_cp(0);
     }
 
@@ -89,7 +107,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
     }
 
     pub fn update(&mut self, dt: f64, input: &ControlState) -> bool {    
-        self.lap_frames.push(self.car.clone());
+        self.current_lap.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;
         let hitbox = self.car.get_hitbox();
@@ -156,27 +174,24 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             let hit_time = self.time + u * dt;
             let speed = self.car.velocity.length();
             
-            self.last_delta = hit_time - self.best_cp_time[self.next_cp_index];
-            self.last_speed_delta = speed - self.best_cp_speed[self.next_cp_index];
-            self.cp_time[self.next_cp_index] = hit_time;
-            self.cp_speed[self.next_cp_index] = speed;
+            self.last_delta = hit_time - self.best_lap.cp_time[self.next_cp_index];
+            self.last_speed_delta = speed - self.best_lap.cp_speed[self.next_cp_index];
+            self.current_lap.cp_time[self.next_cp_index] = hit_time;
+            self.current_lap.cp_speed[self.next_cp_index] = speed;
             
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
             
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
 
-                if hit_time < self.best_lap_time {
-                    self.best_lap_frames = self.lap_frames.clone();
-                    self.best_lap_time = hit_time;
-                    println!("New best!");
-                    self.best_cp_time = self.cp_time.clone();
-                    self.best_cp_speed = self.cp_speed.clone();
-
+                if hit_time < self.best_lap.time {
+                    self.best_lap = self.current_lap.clone();
+                    self.best_lap.time = hit_time;
+                    
                     new_best_time = true;
                 }
                 
-                self.lap_frames.clear();
+                self.current_lap.lap_frames.clear();
                 self.time = 0.0;
             }
             

@@ -62,7 +62,7 @@ impl GamepadListener {
         for (_, gamepad) in self.event_loop.gamepads() {
             let mut gs = GamepadState::default();
             
-            const GAMEPAD_DEADZONE: f32 = 0.01;
+            const GAMEPAD_DEADZONE: f32 = 0.001;
 
             //Left stick
             if let Some(angle) = gamepad.axis_data(gilrs::Axis::LeftStickX) {

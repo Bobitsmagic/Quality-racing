@@ -18,6 +18,16 @@ impl<const N: usize> Vector<N> {
         Vector { data }
     }
 
+    pub fn get_hash(&self) -> u64 {
+        let mut hash = 0;
+
+        for v in self.data {
+            hash ^= v.to_bits();
+        }
+
+        return hash;
+    }
+
     pub fn into<const M: usize>(self) -> Vector<M> {
         // debug_assert!(N <= M, "Cannot cast vector of larger dimension to smaller dimension");
         let mut data = [0.0; M];
