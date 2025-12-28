@@ -21,35 +21,38 @@ pub fn edit_track(vis_handle: VisHandle) {
 
     skeleton.transform(Vector2::new(200.0, 200.0), Vector2::new(1.0, 1.0));
 
-    let window_width = 800.0;
-    let window_height = 600.0;
+    let ws = vis_handle.get_window_state();
+    let mut window_width = ws.width as f64;
+    let mut window_height = ws.height as f64;
 
-    fn create_map(vis_handle: &VisHandle, skeleton: Polygon, window_width: f64, window_height: f64) -> (Arc<Mutex<Object3D>>,Arc<Mutex<Object3D>>, RaceTrack) {
+    fn create_map(vis_handle: &VisHandle, skeleton: Polygon, window_width: f64, window_height: f64) -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, RaceTrack) {
         let track = RaceTrack::from_skeleton(skeleton.clone(), 8.0, "skeleton".to_owned());
-        let mut map_obj = track.render_lines_3d(false, true, true);
-        map_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(0.0, 0.0, 0.0)).to_opengl_matrix();
+
+        let mut map_obj = track.render_lines_3d(false, false, true);
+        map_obj.model_matrix = Matrix4::pixel_to_screen_space(window_width, window_height).to_opengl_matrix(); 
         map_obj.draw_2d = true;
 
         let map_ptr = vis_handle.send_object(map_obj);
-        
+
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
 
         skeleton.add_line_data(VIOLET, &mut vertex_data, &mut index_data);
 
         for v in skeleton.vertices.iter() {
-            let circle_poly = Polygon::regular(20, 5.0, *v);
-
+            let circle_poly = Polygon::regular(20, 5.0, *v);            
             circle_poly.add_line_data(VIOLET, &mut vertex_data, &mut index_data);
+            let circle_poly = Polygon::regular(20, 4.0, *v);
+            circle_poly.add_line_data(VIOLET, &mut vertex_data, &mut index_data);
+
         }
 
-
         let mut sk_obj = Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
-        sk_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(0.0, 0.0, 0.0)).to_opengl_matrix();
+        sk_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height)).to_opengl_matrix();
         sk_obj.draw_2d = true;
 
-
         let sk_ptr = vis_handle.send_object(sk_obj);
+
 
         return (map_ptr, sk_ptr, track);
     }
@@ -61,9 +64,19 @@ pub fn edit_track(vis_handle: VisHandle) {
     let mut selected_index = usize::MAX;
 
     loop {  
+        let ws = vis_handle.get_window_state();
+        window_width = ws.width as f64;
+        window_height = ws.height as f64;
+        
         let mut is_dirty = false;
         if let Some(e) = vis_handle.recive_window_event() {
             match e {
+                WindowEvent::Resize(nw, nh) => {
+                    is_dirty = true;
+                    window_width = nw;
+                    window_height = nh;
+                }
+
                 WindowEvent::Press(Button::Keyboard(Key::Escape)) => {
                     break;
                 }
@@ -71,7 +84,7 @@ pub fn edit_track(vis_handle: VisHandle) {
                 WindowEvent::Press(Button::Mouse(MouseButton::Left)) => {
                     
                     let mp = vis_handle.input_state.lock().unwrap().mouse_position;
-                    let mv = Vector2::new(mp[0], 600.0 - mp[1]);
+                    let mv = Vector2::new(mp[0], window_height - mp[1]);
                     
                     selected_index = usize::MAX;
                     for (i, &v) in skeleton.vertices.iter().enumerate() {
@@ -83,7 +96,7 @@ pub fn edit_track(vis_handle: VisHandle) {
                 
                 WindowEvent::Press(Button::Keyboard(Key::D))=> {
                     let mp = vis_handle.input_state.lock().unwrap().mouse_position;
-                    let mv = Vector2::new(mp[0], 600.0 - mp[1]);
+                    let mv = Vector2::new(mp[0], window_height - mp[1]);
                     
                     selected_index = usize::MAX;
                     for (i, &v) in skeleton.vertices.iter().enumerate() {
@@ -115,7 +128,7 @@ pub fn edit_track(vis_handle: VisHandle) {
                 }
 
                 WindowEvent::MouseMove(x, y) => {
-                    let mv = Vector2::new(x, 600.0 - y);
+                    let mv = Vector2::new(x, window_height - y);
 
                     if selected_index != usize::MAX {
                         skeleton.vertices[selected_index] = mv;        
@@ -125,7 +138,7 @@ pub fn edit_track(vis_handle: VisHandle) {
 
                 WindowEvent::Press(Button::Keyboard(Key::N)) => {
                     let mp = vis_handle.input_state.lock().unwrap().mouse_position;
-                    let mv = Vector2::new(mp[0], 600.0 - mp[1]);
+                    let mv = Vector2::new(mp[0], window_height - mp[1]);
 
                     let mut best_index = usize::MAX;
                     let mut best_distance = f64::MAX;
@@ -146,7 +159,6 @@ pub fn edit_track(vis_handle: VisHandle) {
                     if best_index != usize::MAX {
                         skeleton.vertices.insert(best_index + 1, mv);
                         is_dirty = true;
-
                     }
                 }
 
@@ -185,9 +197,9 @@ pub fn edit_track(vis_handle: VisHandle) {
         }
 
         if is_dirty {
-            map_ptr.lock().unwrap().delete();
             sk_ptr.lock().unwrap().delete();
-
+            map_ptr.lock().unwrap().delete();
+            
             (map_ptr, sk_ptr, track) = create_map(&vis_handle, skeleton.clone(), window_width, window_height);
 
             let mut render_state = vis_handle.render_state.lock().unwrap();
@@ -200,11 +212,11 @@ pub fn edit_track(vis_handle: VisHandle) {
                     font_size: 40,
                     text_align: TextAlign { vertical: Align::Max, horizontal: Align::Min },
             });
-            render_state.objects_2d.push(Object2D::Texture { 
-                index: 0,
-                pos: Vector2::new(0.0, 200.0),
-                scale: Vector2::new(2.0, 2.0)
-             });
+            // render_state.objects_2d.push(Object2D::Texture { 
+            //     index: 0,
+            //     pos: Vector2::new(0.0, 200.0),
+            //     scale: Vector2::new(2.0, 2.0)
+            //  });
 
             render_state.objects_2d.push(Object2D::Text {
                 text: (if track.skeleton.is_clockwise() { "clockwise" } else { "counter clockwise" }).to_owned(),

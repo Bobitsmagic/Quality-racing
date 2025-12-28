@@ -53,7 +53,7 @@ pub fn line_segment_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
 
     let orth = dif.perp_left();
 
-    let (t, u) = ray_intersection(l1, dif, p, orth).unwrap();
+    let (t, _) = ray_intersection(l1, dif, p, orth).unwrap();
 
     if t >= 0.0 && t <= 1.0 {
         return (l1 + t * dif - p).length()

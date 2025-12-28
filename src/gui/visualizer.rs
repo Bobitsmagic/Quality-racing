@@ -147,7 +147,7 @@ impl Visualizer {
             else if let Some(_) = e.idle_args() {
                 // Idle event, can be used for background processing
             }
-            else if let Some(_) = e.resize_args() {
+            else if let Some(ra) = e.resize_args() {
                 self.renderer.on_resize(&self.window);
                 self.handle.render_state.lock().unwrap().on_resize(&self.window);
                 self.projection = get_projection(&self.window);
@@ -156,6 +156,8 @@ impl Visualizer {
                     width: self.window.window.draw_size().width,
                     height: self.window.window.draw_size().height,
                 };
+
+                self.handle.send_event(WindowEvent::Resize(ra.window_size[0], ra.window_size[1]));
             }
         }
     }

@@ -2,7 +2,7 @@ use std::fmt;
 
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::{algebra::{self, vector::{Vector2, Vector3}}, gui::{colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}, Vertex}, quality_racing::polygon::Polygon};
+use crate::{algebra::{self, vector::{Vector2, Vector3}}, gui::{Vertex, colors::{BLUE, GREEN, RED, ROAD_COLOR, VIOLET, WHITE, YELLOW}, render_object::{Object2D, Object3D}}, quality_racing::polygon::Polygon};
 
 pub struct RaceTrack {
     pub name: String,
@@ -233,34 +233,21 @@ impl RaceTrack {
         return best_pair;
     }
 
-    pub fn render_2d(&self, min: Vector2, max: Vector2) -> Vec<Object2D> {
+    pub fn render_2d(&self) -> Vec<Object2D> {
         let mut list = Vec::new();
 
-        let [min_track, max_track] = self.racing_line.bounding_box();
-        
+
         for &[p1, p2] in self.check_points.iter().skip(1) {
             list.push(Object2D::Line { start: p1, end: p2, color: BLUE });
         }
         list.push(Object2D::Line { start: self.check_points[0][0], end: self.check_points[0][1], color: YELLOW });
-        
+
+        let sk_color = [0.9, 0.0, 1.0, 1.0];
+        list.append(&mut self.skeleton.render(5.0, sk_color, sk_color));        
         list.append(&mut self.outer_wall.render(0.0, WHITE, GREEN));
         list.append(&mut self.inner_wall.render(0.0, WHITE, RED));
         list.append(&mut self.racing_line.render(0.0, WHITE, WHITE));
         
-        for obj in &mut list {
-            if let Object2D::Line { start, end, .. } = obj {
-                *start = Vector2::new(
-                    (start.x() - min_track.x()) / (max_track.x() - min_track.x()) * (max.x() - min.x()) + min.x(),
-                    (start.y() - min_track.y()) / (max_track.y() - min_track.y()) * (max.y() - min.y()) + min.y(),
-                );
-                *end = Vector2::new(
-                    (end.x() - min_track.x()) / (max_track.x() - min_track.x()) * (max.x() - min.x()) + min.x(),
-                    (end.y() - min_track.y()) / (max_track.y() - min_track.y()) * (max.y() - min.y()) + min.y(),
-                );
-            }
-        }
-
-
         return list;
     }
 
