@@ -111,6 +111,13 @@ fn race_info(sim: &Simmulator<AxisTurning>, list: &mut Vec<Object2D>, window_wid
     });
 
     list.push(Object2D::Text {
+        text: format!("Laps: {}", sim.lap_counter),
+        pos: Vector2::new(window_width - 10.0, 50.0),
+        color: WHITE,
+        font_size: 30,
+        text_align: TextAlign { vertical: Align::Min, horizontal: Align::Max },
+    });
+    list.push(Object2D::Text {
         text: format!("Speed: {:.0} km/h", sim.car.velocity.length() * 3.6),
         pos: Vector2::new(window_width - 10.0, 10.0),
         color: WHITE,

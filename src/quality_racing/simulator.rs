@@ -10,6 +10,7 @@ pub struct Simmulator<T> {
 
     pub current_lap: Record,
     pub best_lap: Record,
+    pub lap_counter: u32,
 
     pub last_delta: f64,
     pub last_speed_delta: f64,
@@ -30,6 +31,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             last_delta: 0.0,
             last_speed_delta: 0.0,
             physics: T::new(),
+            lap_counter: 0,
         };
 
         res.set_car_to_cp(0);
@@ -50,7 +52,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             }
         }
         else {
-            println!("Could not find file")
+            println!("Could not find ghost to this track")
         }
         
         return res;
@@ -181,6 +183,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
+                self.lap_counter += 1;
 
                 if hit_time < self.best_lap.time {
                     self.best_lap = self.current_lap.clone();

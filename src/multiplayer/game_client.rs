@@ -1,5 +1,5 @@
 
-use std::{sync::{Arc, Mutex, mpsc::{Receiver, channel}}, time::Instant};
+use std::{fs, sync::{Arc, Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
 use graphics::color::BLUE;
 use piston::{Button, Key};
@@ -113,8 +113,15 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
         return (race_line_ptr, floor_ptr, minimap_ptr);
     }
-
-    let track = track_generation::load_track("tracks/kart_track.txt");
+    
+    let paths = fs::read_dir("tracks/").unwrap();
+    let mut all_tracks = Vec::new();
+    for path in paths {
+        let p = path.unwrap().path();
+        all_tracks.push(p.to_str().unwrap().to_owned());
+    }
+    let mut track_index = 0_usize;
+    let track = track_generation::load_track(&all_tracks[track_index]);
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) = load_track(&track, &vis_handle, 1600.0, 1000.0);
     
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
@@ -179,7 +186,14 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
                     floor_ptr.lock().unwrap().delete();
                     minimap_ptr.lock().unwrap().delete();
 
-                    let new_track = track_generation::random_track(&mut rng);
+                    track_index += 1;
+                    println!("Track index: {track_index}");
+                    let new_track = if track_index < all_tracks.len() {
+                        track_generation::load_track(&all_tracks[track_index])
+                    }
+                    else {
+                        track_generation::random_track(&mut rng)
+                    };
 
                     let (new_line_ptr, new_floor_ptr, new_minimap_ptr) 
                         = load_track(&new_track, &vis_handle, window_width, window_height);

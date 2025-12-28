@@ -8,14 +8,14 @@ const TRACK_WDITH: f64 = 8.0;
 const MAX_CUT: f64 = 200.0;
 
 pub fn random_track(rng: &mut impl rand::RngCore) -> RaceTrack {
-    let seed = rng.next_u64() / 100 * 100 + SETTING_VERSION;
+    let seed = rng.next_u64() & (!255) + SETTING_VERSION;
 
     return random_track_from_seed(seed);
 }
 
 pub fn random_track_from_seed(seed: u64) -> RaceTrack {
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(seed);
-    assert!(seed % 100 == SETTING_VERSION, "Old seeds cannot be used anymore");
+    assert!(seed & 255 == SETTING_VERSION, "Old seeds cannot be used anymore");
     
     loop {
         let mut skeleton = generate_skeleton_conc_hull(&mut rng, NUM_POINTS); 
@@ -33,7 +33,7 @@ pub fn random_track_from_seed(seed: u64) -> RaceTrack {
             continue; // Skip this iteration if the track is too short
         }
         
-        let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, format!("Random map: {seed}"));
+        let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, format!("random_{:x?}", seed));
         track.remove_intersecting_walls();
         track.remove_not_connected_checkpoints();
         track.remove_intersecting_checkpoints();
