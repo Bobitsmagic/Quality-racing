@@ -45,8 +45,6 @@ impl RaceTrack {
             cps.push([p1, p2]);
         }
 
-        println!("Created race track with length: {}", racing_line.path_length());
-
         return RaceTrack {
             inner_index_map: (0..inner_wall.len()).collect(),
             outer_index_map: (0..outer_wall.len()).collect(),

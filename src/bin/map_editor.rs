@@ -135,7 +135,7 @@ pub fn edit_track(vis_handle: VisHandle) {
                         let v2 = skeleton[i + 1];
 
                         // let dist = (mv - v1).length() + (mv - v2).length();
-                        let dist = algorithms::line_dot_distance(v1, v2, mv);
+                        let dist = algorithms::line_segment_dot_distance(v1, v2, mv);
 
                         if dist < best_distance {
                             best_index = i;
