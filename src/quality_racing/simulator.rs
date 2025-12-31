@@ -15,6 +15,8 @@ pub struct Simmulator<T> {
     pub last_delta: f64,
     pub last_speed_delta: f64,
     pub physics: T,
+
+    pub bonk: bool
 }
 
 impl<T: Brrrrrr + Clone> Simmulator<T> {
@@ -32,6 +34,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             last_speed_delta: 0.0,
             physics: T::new(),
             lap_counter: 0,
+            bonk: false
         };
 
         res.set_car_to_cp(0);
@@ -92,6 +95,8 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
             ..Default::default()
         };
 
+        self.bonk = true;
+
         self.physics.reset(&self.car);
     }
 
@@ -107,6 +112,7 @@ impl<T: Brrrrrr + Clone> Simmulator<T> {
     }
 
     pub fn update(&mut self, dt: f64, input: &ControlState) -> bool {    
+        self.bonk = false;
         self.current_lap.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;

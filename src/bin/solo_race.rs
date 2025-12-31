@@ -3,7 +3,7 @@ use std::{fs, sync::{Arc, Mutex}};
 
 use nalgebra_glm::all;
 use piston::{Button, Key};
-use quality_framework::{algebra::matrix::Matrix4, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::matrix::Matrix4, audio::soundboard::Soundboard, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -20,6 +20,8 @@ fn main() {
 }
 
 pub fn play_maps(vis_handle: VisHandle) {
+    let sound_board = Soundboard::new();
+
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
     
     fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
@@ -130,6 +132,10 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
             sim.save_pb();   
+        }
+
+        if sim.bonk {
+            sound_board.play_sound(0, 1.0);
         }
         
         let mut player_states = vec![

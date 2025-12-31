@@ -177,14 +177,14 @@ pub fn edit_track(vis_handle: VisHandle) {
                     let mut vertices = Vec::new();
 
                     for line in s.lines() {
-                        let parts: Vec<&str> = line.split(',').collect();
+                        let parts: Vec<&str> = line.split(' ').collect();
                         if parts.len() == 2 {
                             if let (Ok(x), Ok(y)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
                                 vertices.push(Vector2::new(x, y));
                             }
                         }
                     }
-
+                    
                     if !vertices.is_empty() {
                         skeleton.vertices = vertices;
 
