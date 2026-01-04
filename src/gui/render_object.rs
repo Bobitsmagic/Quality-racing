@@ -8,6 +8,7 @@ use piston_window::PistonWindow;
 
 use crate::algebra::vector::Vector3;
 use crate::gui::colors::{BLUE, GREEN, RED, VIOLET, WHITE, YELLOW};
+use crate::quality_racing::user_settings::{self, ColorSettings};
 use crate::{algebra::vector::Vector2, gui::colors::RenderColor};
 use crate::gui::Vertex;
 use crate::gui::pipe;
@@ -162,7 +163,7 @@ impl Object3D {
         Object3D::new(vertex_data, index_data, Primitive::TriangleList)
     }
 
-    pub fn load_obj_file(path: &str, main_color: [f32; 4]) -> Object3D {
+    pub fn load_obj_file(path: &str, color_settings: &ColorSettings) -> Object3D {
         let mut vertices = Vec::new();
         let mut pos = Vec::new();
         let mut normals = Vec::new();
@@ -170,7 +171,8 @@ impl Object3D {
 
         let text: String = fs::read_to_string(path).unwrap();
 
-        let mut color = main_color;
+        
+        let mut color = color_settings.main_color.clone();
         
         for line in text.lines() {
             let split = line.split(" ").collect::<Vec<_>>();
@@ -192,7 +194,7 @@ impl Object3D {
                             color = [1.0, 0.1, 0.1, 1.0];
                         }
                         "Bumper" => {
-                            color = [0.1, 0.0, 0.3, 1.0];
+                            color = color_settings.bumper_color.clone();
                         }
                         "Mirror" => {
                             color = [0.8, 0.8, 0.8, 1.0];
@@ -201,10 +203,10 @@ impl Object3D {
                             color = [0.1, 0.1, 0.1, 1.0];
                         }
                         "Rim" => {
-                            color = [0.7, 0.7, 0.7, 1.0];
+                            color = color_settings.rim_color.clone();
                         }
                         "Spoiler" => {
-                            color = [1.0, 0.2, 0.5, 1.0];
+                            color = color_settings.spoiler_color.clone();
                         }
                         _ => {
 

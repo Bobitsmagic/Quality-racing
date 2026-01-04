@@ -7,7 +7,7 @@ use piston::{Button, Key};
 use core::panic;
 use std::{net::{SocketAddr, TcpStream, UdpSocket}, str::FromStr, sync::mpsc::Sender, thread, time::Duration};
 
-use crate::{algebra::{matrix::Matrix4, vector::Vector2}, audio::soundboard::Soundboard, gui::{camera_settings, colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use crate::{algebra::{matrix::Matrix4, vector::Vector2}, audio::soundboard::Soundboard, gui::{camera_settings, colors::{GREEN, RED, VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::{Align, Object2D, Object3D, TextAlign}, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::{networking::{self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp}, packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, package::PackageType, player_package::PlayerPackage}}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation, user_settings::{self, ColorSettings, UserSettings}}};
 
 
 pub fn play_game_client() {
@@ -92,6 +92,7 @@ fn play_client(mut player_name: String, window_handle: VisHandle) {
 pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index: usize, udp_socket: UdpSocket, tcp_stream: TcpStream) {
     let sound_board = Soundboard::new();
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
+    let user_settings = UserSettings::load("settings.txt");
 
     fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
         -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
@@ -128,15 +129,14 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
     
     let colors = [
-        VIOLET,
-        WHITE,
-        GREEN, 
-        RED,
-        BLUE 
+        ColorSettings::from_color(VIOLET),
+        ColorSettings::from_color(GREEN), 
+        ColorSettings::from_color(RED),
+        ColorSettings::from_color(BLUE) 
     ];
 
     for i in 0..player_names.len() {
-        vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(colors[i]));
+        vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(&colors[i]));
     }
 
     let mut player_states = vec![PlayerPackage::default(); player_names.len()];
@@ -160,7 +160,7 @@ pub fn play_maps(vis_handle: VisHandle, player_names: Vec<String>, player_index:
 
     let mut minimap_cars = Vec::new();
     for i in 0..player_names.len() {
-        minimap_cars.push(vis_handle.send_object(sim.car.render_minimap_circle(colors[i])));
+        minimap_cars.push(vis_handle.send_object(sim.car.render_minimap_circle(colors[i].main_color)));
     }
 
     const UPDATES_PER_SECOND: f64 = 100.0;

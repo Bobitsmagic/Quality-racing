@@ -3,7 +3,8 @@ use std::{fs, sync::{Arc, Mutex}};
 
 use nalgebra_glm::all;
 use piston::{Button, Key};
-use quality_framework::{algebra::matrix::Matrix4, audio::soundboard::Soundboard, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation}};
+use quality_framework::{algebra::matrix::Matrix4, audio::soundboard::Soundboard, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation, user_settings::{GHOST_COLOR, UserSettings}, web_api}};
+use rodio::decoder::Settings;
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -21,6 +22,9 @@ fn main() {
 
 pub fn play_maps(vis_handle: VisHandle) {
     let sound_board = Soundboard::new();
+    let user_settings = UserSettings::load("settings.txt");
+
+    web_api::send_user(user_settings.username.clone(), user_settings.password.clone());
 
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
     
@@ -43,6 +47,8 @@ pub fn play_maps(vis_handle: VisHandle) {
         let floor_ptr = vis_handle.send_object(floor_obj);
         let minimap_ptr = vis_handle.send_object(minimap_obj);
 
+        web_api::send_track(track.name.clone(), track.get_hash());
+
         return (race_line_ptr, floor_ptr, minimap_ptr);
     }    
 
@@ -59,11 +65,15 @@ pub fn play_maps(vis_handle: VisHandle) {
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) = load_track(&track, &vis_handle, 1600.0, 1000.0);
     
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
+    if sim.best_lap.time != f64::MAX {
+        println!("Found pb ghost, sending it to server...");
+        web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
+    }
     
-    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(VIOLET));
+    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(&user_settings.car_color));
     
     let mut minimap_car_objs = vec![
-        vis_handle.send_object(sim.car.render_minimap_circle(VIOLET)),
+        vis_handle.send_object(sim.car.render_minimap_circle(user_settings.car_color.main_color.clone())),
     ];
 
     const UPDATES_PER_SECOND: f64 = 100.0;
@@ -103,6 +113,11 @@ pub fn play_maps(vis_handle: VisHandle) {
                     minimap_ptr = new_minimap_ptr;
 
                     sim = simulator::Simmulator::new(new_track);
+
+                    if sim.best_lap.time != f64::MAX {
+                        println!("Found pb ghost, sending it to server...");
+                        web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
+                    }
                 }
                 WindowEvent::Press(Button::Keyboard(Key::C)) => {
                     cam_index = (cam_index + 1) % camera_settings::ALL_CAMS.len();
@@ -131,7 +146,9 @@ pub fn play_maps(vis_handle: VisHandle) {
         control_state.clamp();
 
         if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
-            sim.save_pb();   
+            sim.save_pb();
+
+            web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
         }
 
         if sim.bonk {
@@ -146,7 +163,7 @@ pub fn play_maps(vis_handle: VisHandle) {
             if minimap_car_objs.len() == 1 {
                 minimap_car_objs.push(vis_handle.send_object(sim.car.render_minimap_circle(WHITE)));
                 
-                vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(WHITE));
+                vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(&GHOST_COLOR));
             }
 
             player_states.push(PlayerPackage {player_input: control_state.clone(), phys_state: sim.physics.clone(), car_state: gc, player_id: 0, time_stamp: 0.0 });

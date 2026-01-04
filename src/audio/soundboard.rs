@@ -28,6 +28,8 @@ impl Soundboard {
     pub fn play_sound(&self, sound_index: usize, volume: f32) {
         // Load a sound from a file, using a path relative to Cargo.toml
         let file = BufReader::new(File::open(&format!("audios/{}", SOUND_FILES[sound_index])).unwrap());
+
+        
         // Note that the playback stops when the sink is dropped
         let sink = rodio::play(&self.stream.mixer(), file).unwrap();
         sink.detach();

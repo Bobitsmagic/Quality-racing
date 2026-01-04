@@ -8,3 +8,5 @@ pub mod car;
 pub mod control_state;
 pub mod track_generation;
 pub mod car_physics;
+pub mod web_api;
+pub mod user_settings;
