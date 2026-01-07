@@ -10,13 +10,10 @@ fn hash_password(password: &str) -> u64 {
 
 fn send_async(link: String) {
     thread::spawn(move || {
-        let body = ureq::get(link)
-            .header("Example-Header", "header value")
-            .call().unwrap()
-            .body_mut()
-            .read_to_string().unwrap();
+        let res = reqwest::blocking::get(link).expect("Error during request");
 
-        println!("Web_api: {}", body)
+        println!("Response: {:?} {}", res.version(), res.status());
+        println!("Headers: {:#?}\n", res.headers());   
     });
 }
 
