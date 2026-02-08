@@ -1,12 +1,8 @@
-pub mod point_generation;
-pub mod concave_hull;
-pub mod polygon_bezier;
-pub mod polygon;
-pub mod race_track;
-pub mod simulator;
 pub mod car;
-pub mod control_state;
-pub mod track_generation;
 pub mod car_physics;
-pub mod web_api;
+pub mod control_state;
+pub mod game_state;
+pub mod simulator;
+pub mod track;
 pub mod user_settings;
+pub mod web_api;

@@ -1,16 +1,20 @@
 use std::f64::consts::PI;
 
-use crate::{algebra::vector::{Vector2, Vector3}, gui::input::input_state::InputState, quality_racing::car::CarState};
+use crate::{
+    algebra::vector::{Vector2, Vector3},
+    quality_racing::car::CarState,
+};
 
 pub type CameraFunction = fn(&CarState, Vector2, bool) -> [Vector3; 3];
 
-pub const ALL_CAMS: [CameraFunction; 2] = [
-    standard_cam,
-    interior_cam,
-];
+pub const ALL_CAMS: [CameraFunction; 2] = [standard_cam, interior_cam];
 
 pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vector3; 3] {
-    let rot = if backwards { car.rotation + PI } else { car.rotation} + joystick.x();
+    let rot = if backwards {
+        car.rotation + PI
+    } else {
+        car.rotation
+    } + joystick.x();
     let look_at = car.position + Vector2::from_angle(rot);
     let pos = car.position - Vector2::from_angle(rot) * 2.5;
 
@@ -22,7 +26,11 @@ pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vect
 }
 
 pub fn interior_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vector3; 3] {
-    let rot = if backwards { car.rotation + PI } else { car.rotation};
+    let rot = if backwards {
+        car.rotation + PI
+    } else {
+        car.rotation
+    };
     let side_offset = Vector2::from_angle(rot + 0.5 * PI) * 0.2;
     let look_at = car.position + Vector2::from_angle(rot - joystick.x()) * 4.0 + side_offset;
     let pos = car.position + Vector2::from_angle(rot) * 0.1 + side_offset;

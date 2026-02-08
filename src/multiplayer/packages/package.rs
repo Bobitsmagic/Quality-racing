@@ -1,8 +1,13 @@
 use std::fs;
 
-use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
+use rkyv::{deserialize, rancor::Error, Archive, Deserialize, Serialize};
 
-use crate::multiplayer::packages::{best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage, game_setting_package::GameSettingPackage, game_state_package::GameStatePackage, player_package::PlayerPackage, record::Record, server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage};
+use crate::multiplayer::packages::{
+    best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage,
+    game_setting_package::GameSettingPackage, game_state_package::GameStatePackage,
+    player_package::PlayerPackage, record::Record,
+    server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage,
+};
 
 pub const MAX_PACKAGE_SIZE: usize = 512;
 pub const NETWORKING_VERSION: u8 = 50;
@@ -26,9 +31,12 @@ pub enum PackageType {
 impl PackageType {
     pub fn from_bytes(data: &[u8]) -> Self {
         if *data.last().unwrap() != NETWORKING_VERSION {
-            panic!("Invalid server version {} expected {}", data[0], NETWORKING_VERSION);
+            panic!(
+                "Invalid server version {} expected {}",
+                data[0], NETWORKING_VERSION
+            );
         }
-        
+
         // You can use the safe API for fast zero-copy deserialization
         let archived = rkyv::access::<ArchivedPackageType, Error>(&data[..data.len() - 1]).unwrap();
 
@@ -37,7 +45,7 @@ impl PackageType {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut data = Vec::new();
-        
+
         data.extend_from_slice(&rkyv::to_bytes::<Error>(self).unwrap());
         data.push(NETWORKING_VERSION);
 
@@ -46,7 +54,7 @@ impl PackageType {
     }
 
     pub fn save_to_file(&self, path: &str) {
-        fs::write(path, self.to_bytes());
+        fs::write(path, self.to_bytes()).expect("Could not write package to file");
     }
 
     pub fn from_file(path: &str) -> Self {

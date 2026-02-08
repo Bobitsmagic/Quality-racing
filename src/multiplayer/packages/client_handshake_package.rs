@@ -9,7 +9,7 @@ pub struct ClientHandshakePackage {
     pub player_name: String,
 }
 
-impl Package for ClientHandshakePackage {   
+impl Package for ClientHandshakePackage {
     fn make_package_type(self) -> super::package::PackageType {
         PackageType::ClientHandshake(self)
     }

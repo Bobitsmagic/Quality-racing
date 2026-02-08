@@ -1,36 +1,73 @@
+use std::{
+    fs,
+    sync::{Arc, Mutex},
+};
 
-use std::{fs, sync::{Arc, Mutex}};
-
-use nalgebra_glm::all;
 use piston::{Button, Key};
-use quality_framework::{algebra::matrix::Matrix4, audio::soundboard::Soundboard, gui::{camera_settings, colors::{VIOLET, WHITE}, frame_timer::FrameTimer, hud::{self}, render_object::Object3D, vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, multiplayer::packages::{package::{Package, PackageType}, player_package::PlayerPackage, record::Record}, quality_racing::{car_physics::axis_turning::AxisTurning, control_state::ControlState, race_track::RaceTrack, simulator::{self, Simmulator}, track_generation, user_settings::{GHOST_COLOR, UserSettings}, web_api}};
-use rodio::decoder::Settings;
+use quality_framework::{
+    algebra::matrix::Matrix4,
+    audio::{
+        audio_player::AudioPlayer,
+        song::Song,
+    },
+    gui::{
+        camera_settings,
+        colors::WHITE,
+        frame_timer::FrameTimer,
+        hud::{self},
+        render_object::Object3D,
+        vis_handle::{VisHandle, WindowEvent},
+        visualizer::Visualizer,
+    },
+    multiplayer::packages::
+        player_package::PlayerPackage
+    ,
+    quality_racing::{
+        car_physics::axis_turning::AxisTurning,
+        control_state::ControlState,
+        simulator::{self, Simmulator},
+        track::{race_track::RaceTrack, track_generation},
+        user_settings::{UserSettings, GHOST_COLOR},
+        web_api,
+    },
+};
 
 fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
-    
+
     let mut visualizer = Visualizer::new(engine_handle);
-    
+
     //Start random move thread
-    std::thread::spawn(move || {        
-        play_maps(vis_handle);   
-        // edit_track(vis_handle); 
+    std::thread::spawn(move || {
+        play_maps(vis_handle);
+        // edit_track(vis_handle);
     });
-    
+
     visualizer.run();
 }
 
 pub fn play_maps(vis_handle: VisHandle) {
-    let sound_board = Soundboard::new();
+    let mut audio_player = AudioPlayer::new();
+    let bonk_song = Song::load("assets/audios/bonk_hans.mp3");
     let user_settings = UserSettings::load("settings.txt");
 
-    web_api::send_user(user_settings.username.clone(), user_settings.password.clone());
+    web_api::send_user(
+        user_settings.username.clone(),
+        user_settings.password.clone(),
+    );
 
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
-    
-    fn load_track(track: &RaceTrack, vis_handle: &VisHandle, window_width: f64, window_height: f64) 
-        -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>) {
-        
+
+    fn load_track(
+        track: &RaceTrack,
+        vis_handle: &VisHandle,
+        window_width: f64,
+        window_height: f64,
+    ) -> (
+        Arc<Mutex<Object3D>>,
+        Arc<Mutex<Object3D>>,
+        Arc<Mutex<Object3D>>,
+    ) {
         let mut race_line_obj = track.render_lines_3d(false, true, false);
         let mut floor_obj = track.render_floor();
         let mut minimap_obj = track.render_lines_3d(false, true, true);
@@ -38,9 +75,11 @@ pub fn play_maps(vis_handle: VisHandle) {
         let world_matrix = Matrix4::plane_to_world();
 
         race_line_obj.model_matrix = world_matrix.to_opengl_matrix();
-        floor_obj.model_matrix = world_matrix.to_opengl_matrix(); 
+        floor_obj.model_matrix = world_matrix.to_opengl_matrix();
 
-        minimap_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height) * Matrix4::translation(window_width - 130.0, window_height - 170.0, 0.0)).to_opengl_matrix();
+        minimap_obj.model_matrix = (Matrix4::pixel_to_screen_space(window_width, window_height)
+            * Matrix4::translation(window_width - 130.0, window_height - 170.0, 0.0))
+        .to_opengl_matrix();
         minimap_obj.draw_2d = true;
 
         let race_line_ptr = vis_handle.send_object(race_line_obj);
@@ -50,8 +89,7 @@ pub fn play_maps(vis_handle: VisHandle) {
         web_api::send_track(track.name.clone(), track.get_hash());
 
         return (race_line_ptr, floor_ptr, minimap_ptr);
-    }    
-
+    }
 
     let paths = fs::read_dir("tracks/").unwrap();
     let mut all_tracks = Vec::new();
@@ -62,19 +100,33 @@ pub fn play_maps(vis_handle: VisHandle) {
     let mut track_index = 0_usize;
     let track = track_generation::load_track(&all_tracks[track_index]);
 
-    let (mut line_ptr, mut floor_ptr, mut minimap_ptr) = load_track(&track, &vis_handle, 1600.0, 1000.0);
-    
+    let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
+        load_track(&track, &vis_handle, 1600.0, 1000.0);
+
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
     if sim.best_lap.time != f64::MAX {
         println!("Found pb ghost, sending it to server...");
-        web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
+        web_api::send_record(
+            user_settings.username.clone(),
+            user_settings.password.clone(),
+            sim.track.name.clone(),
+            sim.best_lap.time,
+        );
     }
-    
-    vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(&user_settings.car_color));
-    
-    let mut minimap_car_objs = vec![
-        vis_handle.send_object(sim.car.render_minimap_circle(user_settings.car_color.main_color.clone())),
-    ];
+
+    vis_handle
+        .render_state
+        .lock()
+        .unwrap()
+        .objects_3d
+        .push(sim.car.render_3d(&user_settings.car_color));
+
+    let mut minimap_car_objs = vec![vis_handle.send_object(
+        sim.car
+            .render_minimap_circle(user_settings.car_color.main_color.clone()),
+    )];
+
+    audio_player.start_stop();
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
@@ -86,6 +138,10 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         while let Some(e) = vis_handle.recive_window_event() {
             match e {
+                WindowEvent::Press(Button::Keyboard(Key::D1)) => {
+                    audio_player.start_stop();
+                }
+
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
                     println!("Lap restarted");
@@ -100,13 +156,12 @@ pub fn play_maps(vis_handle: VisHandle) {
                     println!("Track index: {track_index}");
                     let new_track = if track_index < all_tracks.len() {
                         track_generation::load_track(&all_tracks[track_index])
-                    }
-                    else {
+                    } else {
                         track_generation::random_track(&mut rng)
                     };
 
-                    let (new_line_ptr, new_floor_ptr, new_minimap_ptr) 
-                        = load_track(&new_track, &vis_handle, window_width, window_height);
+                    let (new_line_ptr, new_floor_ptr, new_minimap_ptr) =
+                        load_track(&new_track, &vis_handle, window_width, window_height);
 
                     line_ptr = new_line_ptr;
                     floor_ptr = new_floor_ptr;
@@ -116,7 +171,12 @@ pub fn play_maps(vis_handle: VisHandle) {
 
                     if sim.best_lap.time != f64::MAX {
                         println!("Found pb ghost, sending it to server...");
-                        web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
+                        web_api::send_record(
+                            user_settings.username.clone(),
+                            user_settings.password.clone(),
+                            sim.track.name.clone(),
+                            sim.best_lap.time,
+                        );
                     }
                 }
                 WindowEvent::Press(Button::Keyboard(Key::C)) => {
@@ -129,17 +189,33 @@ pub fn play_maps(vis_handle: VisHandle) {
         let input_state = vis_handle.input_state.lock().unwrap();
 
         let mut control_state = ControlState {
-            gas: if input_state.key_pressed(Key::W) { 1.0 } else { 0.0 },
-            brake: if input_state.key_pressed(Key::S) || input_state.key_pressed(Key::Space) { 1.0 } else { 0.0 },
-            steering: if input_state.key_pressed(Key::D) { -1.0 } else { 0.0 } 
-                + if input_state.key_pressed(Key::A) { 1.0 } else { 0.0 },
+            gas: if input_state.key_pressed(Key::W) {
+                1.0
+            } else {
+                0.0
+            },
+            brake: if input_state.key_pressed(Key::S) || input_state.key_pressed(Key::Space) {
+                1.0
+            } else {
+                0.0
+            },
+            steering: if input_state.key_pressed(Key::D) {
+                -1.0
+            } else {
+                0.0
+            } + if input_state.key_pressed(Key::A) {
+                1.0
+            } else {
+                0.0
+            },
         };
 
         control_state.gas += input_state.gamepad.right_trigger;
         control_state.brake += input_state.gamepad.left_trigger;
         control_state.steering -= input_state.gamepad.left_stick[0];
         let right_joy_stick = input_state.gamepad.right_stick;
-        let invert_cam_button = input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
+        let invert_cam_button =
+            input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
 
         drop(input_state);
 
@@ -148,30 +224,63 @@ pub fn play_maps(vis_handle: VisHandle) {
         if sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
             sim.save_pb();
 
-            web_api::send_record(user_settings.username.clone(), user_settings.password.clone(), sim.track.name.clone(), sim.best_lap.time);
+            web_api::send_record(
+                user_settings.username.clone(),
+                user_settings.password.clone(),
+                sim.track.name.clone(),
+                sim.best_lap.time,
+            );
         }
 
         if sim.bonk {
-            sound_board.play_sound(0, 1.0);
+            audio_player.sound_board.play_sound(&bonk_song, 1.0);
         }
-        
-        let mut player_states = vec![
-            PlayerPackage {player_input: control_state.clone(), phys_state: sim.physics.clone(), car_state: sim.car.clone(), player_id: 0, time_stamp: 0.0 }, 
-        ];
 
-        if let Some(gc) =  sim.get_ghost_car() {
+        let mut player_states = vec![PlayerPackage {
+            player_input: control_state.clone(),
+            phys_state: sim.physics.clone(),
+            car_state: sim.car.clone(),
+            player_id: 0,
+            time_stamp: 0.0,
+        }];
+
+        if let Some(gc) = sim.get_ghost_car() {
             if minimap_car_objs.len() == 1 {
                 minimap_car_objs.push(vis_handle.send_object(sim.car.render_minimap_circle(WHITE)));
-                
-                vis_handle.render_state.lock().unwrap().objects_3d.push(sim.car.render_3d(&GHOST_COLOR));
+
+                vis_handle
+                    .render_state
+                    .lock()
+                    .unwrap()
+                    .objects_3d
+                    .push(sim.car.render_3d(&GHOST_COLOR));
             }
 
-            player_states.push(PlayerPackage {player_input: control_state.clone(), phys_state: sim.physics.clone(), car_state: gc, player_id: 0, time_stamp: 0.0 });
+            player_states.push(PlayerPackage {
+                player_input: control_state.clone(),
+                phys_state: sim.physics.clone(),
+                car_state: gc,
+                player_id: 0,
+                time_stamp: 0.0,
+            });
         }
 
-        let camera_settings = camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
-        
-        hud::update_render_state(0, &player_states, &sim, &control_state, camera_settings, &minimap_car_objs, &vis_handle.render_state, &minimap_ptr, window_width, window_height, vec![]);  
+        let camera_settings =
+            camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
+
+        hud::update_render_state(
+            0,
+            &player_states,
+            &sim,
+            &control_state,
+            camera_settings,
+            &minimap_car_objs,
+            &vis_handle.render_state,
+            &minimap_ptr,
+            window_width,
+            window_height,
+            vec![],
+        );
 
         frame_timer.wait();
     }

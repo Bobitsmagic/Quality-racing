@@ -2,7 +2,6 @@ use std::{collections::HashSet, default};
 
 use crate::gui::input::{g29_wheel::WheelState, gamepad::GamepadState};
 
-
 #[derive(Clone)]
 pub struct InputState {
     pub keys: HashSet<piston::Button>,
@@ -21,7 +20,7 @@ impl default::Default for InputState {
             gamepad: GamepadState::default(),
             wheel: WheelState::default(),
         }
-    }   
+    }
 }
 
 impl InputState {
@@ -40,5 +39,4 @@ impl InputState {
     pub fn key_pressed(&self, key: piston::Key) -> bool {
         self.keys.contains(&piston::Button::Keyboard(key))
     }
-
 }

@@ -2,12 +2,15 @@ use std::default;
 
 use piston_window::PistonWindow;
 
-use crate::{algebra::vector::Vector3, gui::render_object::{Object2D, Object3D}};
+use crate::{
+    algebra::vector::Vector3,
+    gui::render_object::{Object2D, Object3D},
+};
 
 #[derive(Clone)]
 pub struct RenderState {
     pub objects_2d: Vec<Object2D>,
-    pub objects_3d: Vec<Object3D>, //Dynamically drawn 
+    pub objects_3d: Vec<Object3D>, //Dynamically drawn
     pub render_2d: bool,
     pub render_3d: bool,
     pub camera_pos: Vector3,
@@ -57,8 +60,6 @@ impl RenderState {
     }
 
     pub fn remove_dead_objects(&mut self) {
-        self.objects_3d.retain(|obj| {
-            !obj.is_dead
-        });
+        self.objects_3d.retain(|obj| !obj.is_dead);
     }
 }

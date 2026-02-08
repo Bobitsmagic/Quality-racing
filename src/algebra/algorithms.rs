@@ -2,7 +2,12 @@ use crate::algebra::matrix::Matrix2;
 
 use super::vector::Vector2;
 
-pub fn line_line_intersection(p1: Vector2, p2: Vector2, p3: Vector2, p4: Vector2) -> Option<Vector2> {
+pub fn line_line_intersection(
+    p1: Vector2,
+    p2: Vector2,
+    p3: Vector2,
+    p4: Vector2,
+) -> Option<Vector2> {
     let d1 = p2 - p1;
     let d2 = p4 - p3;
 
@@ -27,7 +32,7 @@ pub fn ray_intersection(p1: Vector2, d1: Vector2, p2: Vector2, d2: Vector2) -> O
     }
 
     let dif = p1 - p2;
-    
+
     // let t = -(x_dif * d2.y - y_dif * d2.x) / det;
     let t = Matrix2::new([d2, dif]).determinant() / det;
     // let u = (y_dif * d1.x - x_dif * d1.y) / det;
@@ -40,8 +45,7 @@ pub fn ray_intersection(p1: Vector2, d1: Vector2, p2: Vector2, d2: Vector2) -> O
 pub fn extended_line_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
     let dif = l2 - l1;
 
-    let nomi = Matrix2::new([p, dif]).determinant() +
-    Matrix2::new([l2, l1]).determinant();
+    let nomi = Matrix2::new([p, dif]).determinant() + Matrix2::new([l2, l1]).determinant();
 
     let deno = dif.length();
 
@@ -56,9 +60,8 @@ pub fn line_segment_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
     let (t, _) = ray_intersection(l1, dif, p, orth).unwrap();
 
     if t >= 0.0 && t <= 1.0 {
-        return (l1 + t * dif - p).length()
-    }
-    else {
-        return l1.distance_to(&p).min(l2.distance_to(&p))
+        return (l1 + t * dif - p).length();
+    } else {
+        return l1.distance_to(&p).min(l2.distance_to(&p));
     }
 }

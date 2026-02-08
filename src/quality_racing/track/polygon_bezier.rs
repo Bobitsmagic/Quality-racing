@@ -1,4 +1,4 @@
-use crate::{algebra::vector::Vector2, quality_racing::polygon::Polygon};
+use crate::{algebra::vector::Vector2, quality_racing::track::polygon::Polygon};
 use bezier_rs::Bezier;
 
 pub fn polygon_to_quadratic_bezier(polygon: &[Vector2]) -> Vec<Bezier> {
@@ -12,16 +12,19 @@ pub fn polygon_to_quadratic_bezier(polygon: &[Vector2]) -> Vec<Bezier> {
     for i in (0..n).step_by(1) {
         let p0 = polygon[i];
         let p1 = polygon[(i + 1) % n];
-        let p2 = polygon[(i + 2) % n]; 
+        let p2 = polygon[(i + 2) % n];
 
         let start = (p0 + p1) * 0.5;
         let end = (p1 + p2) * 0.5;
 
         // Create a quadratic Bezier curve from p0, p1, and p2
         let bezier = Bezier::from_quadratic_coordinates(
-            start.x(), start.y(),
-            p1.x(), p1.y(),
-            end.x(), end.y(),
+            start.x(),
+            start.y(),
+            p1.x(),
+            p1.y(),
+            end.x(),
+            end.y(),
         );
         bezier_curves.push(bezier);
     }
@@ -49,13 +52,11 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Poly
     for bezier in bezier_curves {
         let p1 = bezier.start();
         let p2 = bezier.end();
-        
+
         let hand = bezier.handles.clone();
 
         let pc = match hand {
-            bezier_rs::BezierHandles::Quadratic { handle } => {
-                handle
-            },
+            bezier_rs::BezierHandles::Quadratic { handle } => handle,
             _ => {
                 panic!();
             }
@@ -73,7 +74,6 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Poly
 
         let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
 
-        
         for i in 0..dstep as usize {
             let t = i as f64 / dstep as f64;
             let point = bezier.evaluate(bezier_rs::TValue::Parametric(t));
@@ -91,7 +91,7 @@ pub fn polygon_to_walls(polygon: &[Vector2], radius: f64) -> [Polygon; 2] {
     for i in 0..n {
         let p0 = polygon[i];
         let p1 = polygon[(i + 1) % n];
-        let p2 = polygon[(i + 2) % n]; 
+        let p2 = polygon[(i + 2) % n];
 
         let angle1 = (p0 - p1).angle();
         let angle2 = (p2 - p1).angle();

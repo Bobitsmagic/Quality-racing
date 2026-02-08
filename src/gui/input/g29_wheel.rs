@@ -30,7 +30,6 @@ fn transform_u8_to_f64(value: u8) -> f64 {
 
 impl G29Listener {
     pub fn new() -> Self {
-        
         let result = panic::catch_unwind(|| {
             let mut g29 = G29::connect(Options::default());
             if g29.connected() {
@@ -38,15 +37,24 @@ impl G29Listener {
                 g29.set_auto_center_force(10, 10)
             }
 
-            return G29Listener { g29: Some(g29), last_state: WheelState::default() };
+            return G29Listener {
+                g29: Some(g29),
+                last_state: WheelState::default(),
+            };
         });
 
         result.unwrap_or_else(|_| {
             // println!("Failed to connect to G29 wheel, using default listener");
-            G29Listener { g29: None, last_state: WheelState::default() }
+            G29Listener {
+                g29: None,
+                last_state: WheelState::default(),
+            }
         });
 
-        return G29Listener { g29: None, last_state: WheelState::default() };
+        return G29Listener {
+            g29: None,
+            last_state: WheelState::default(),
+        };
     }
 
     pub fn update(&mut self) -> Option<WheelState> {
@@ -66,4 +74,3 @@ impl G29Listener {
         return None;
     }
 }
-

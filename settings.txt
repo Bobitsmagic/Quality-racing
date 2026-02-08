@@ -1,5 +1,5 @@
 username: Bobitsmagic
-password: your_cool_password
+password: my_secret_password
 main_color: [50 0 200]
 bumper_color: [20 0 100]
 spoiler_color: [250 50 50]

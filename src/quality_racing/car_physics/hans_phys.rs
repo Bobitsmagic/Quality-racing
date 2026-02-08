@@ -1,4 +1,9 @@
-use crate::{algebra::vector::Vector2, quality_racing::{car::CarState, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
+use crate::{
+    algebra::vector::Vector2,
+    quality_racing::{
+        car::CarState, car_physics::physic_variation::PhysicVariation, control_state::ControlState,
+    },
+};
 
 pub const ACCELERATION: f64 = 5.0; // m/s^2
 pub const BRAKE_ACCELERATION: f64 = 20.0; // m/s^2
@@ -9,7 +14,7 @@ pub struct HansPhys {
     pub speed: f64,
 }
 
-impl  Brrrrrr for HansPhys {
+impl PhysicVariation for HansPhys {
     fn new() -> Self {
         HansPhys { speed: 0.0 }
     }
@@ -19,14 +24,13 @@ impl  Brrrrrr for HansPhys {
     }
 
     fn update(&mut self, mut car: CarState, dt: f64, input: &ControlState) -> CarState {
-        
         car.velocity = Vector2::from_angle(car.rotation) * self.speed;
         car.position = car.position + car.velocity * dt;
         car.rotation += input.steering * TURNING_RATE * dt;
 
         self.speed += input.gas * ACCELERATION * dt;
         self.speed -= input.brake * BRAKE_ACCELERATION * dt;
-        
+
         if self.speed < 0.0 {
             self.speed = 0.0;
         }

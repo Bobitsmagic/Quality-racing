@@ -1,6 +1,5 @@
 use std::time::{Duration, Instant};
 
-
 pub struct FrameTimer {
     start_time: Instant,
     it_counter: u64,

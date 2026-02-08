@@ -14,11 +14,17 @@ impl<const HEIGHT: usize, const WIDTH: usize> Matrix<HEIGHT, WIDTH> {
         Matrix { rows: data }
     }
     pub fn from_slice(data: [[f64; WIDTH]; HEIGHT]) -> Self {
-        Matrix { rows: data.map(|x| Vector { data: x}) }
+        Matrix {
+            rows: data.map(|x| Vector { data: x }),
+        }
     }
 
     pub fn from_slice_f32(data: [[f32; WIDTH]; HEIGHT]) -> Self {
-        Matrix { rows: data.map(|x| Vector { data: x.map(|y| y as f64)}) }
+        Matrix {
+            rows: data.map(|x| Vector {
+                data: x.map(|y| y as f64),
+            }),
+        }
     }
 
     pub fn zero() -> Self {
@@ -106,10 +112,7 @@ impl Matrix2 {
     pub fn rotation(angle: f64) -> Matrix<2, 2> {
         let (s, c) = angle.sin_cos();
         Matrix {
-            rows: [
-                Vector::from_array([c, -s]),
-                Vector::from_array([s, c]),
-            ],
+            rows: [Vector::from_array([c, -s]), Vector::from_array([s, c])],
         }
     }
 
@@ -136,9 +139,15 @@ impl Matrix2 {
 
 impl Matrix3 {
     pub fn determinant(&self) -> f64 {
-        self.rows[0].data[0] * (self.rows[1].data[1] * self.rows[2].data[2] - self.rows[1].data[2] * self.rows[2].data[1])
-        - self.rows[0].data[1] * (self.rows[1].data[0] * self.rows[2].data[2] - self.rows[1].data[2] * self.rows[2].data[0])
-        + self.rows[0].data[2] * (self.rows[1].data[0] * self.rows[2].data[1] - self.rows[1].data[1] * self.rows[2].data[0])
+        self.rows[0].data[0]
+            * (self.rows[1].data[1] * self.rows[2].data[2]
+                - self.rows[1].data[2] * self.rows[2].data[1])
+            - self.rows[0].data[1]
+                * (self.rows[1].data[0] * self.rows[2].data[2]
+                    - self.rows[1].data[2] * self.rows[2].data[0])
+            + self.rows[0].data[2]
+                * (self.rows[1].data[0] * self.rows[2].data[1]
+                    - self.rows[1].data[1] * self.rows[2].data[0])
     }
 
     pub fn yaw_pitch_roll(yaw: f64, pitch: f64, roll: f64) -> Matrix3 {
@@ -182,19 +191,37 @@ impl Matrix3 {
         Some(Matrix {
             rows: [
                 Vector::from_array([
-                    (self.rows[1].data[1] * self.rows[2].data[2] - self.rows[1].data[2] * self.rows[2].data[1]) * inv_det,
-                    (self.rows[0].data[2] * self.rows[2].data[1] - self.rows[0].data[1] * self.rows[2].data[2]) * inv_det,
-                    (self.rows[0].data[1] * self.rows[1].data[2] - self.rows[0].data[2] * self.rows[1].data[1]) * inv_det,
+                    (self.rows[1].data[1] * self.rows[2].data[2]
+                        - self.rows[1].data[2] * self.rows[2].data[1])
+                        * inv_det,
+                    (self.rows[0].data[2] * self.rows[2].data[1]
+                        - self.rows[0].data[1] * self.rows[2].data[2])
+                        * inv_det,
+                    (self.rows[0].data[1] * self.rows[1].data[2]
+                        - self.rows[0].data[2] * self.rows[1].data[1])
+                        * inv_det,
                 ]),
                 Vector::from_array([
-                    (self.rows[1].data[2] * self.rows[2].data[0] - self.rows[1].data[0] * self.rows[2].data[2]) * inv_det,
-                    (self.rows[0].data[0] * self.rows[2].data[2] - self.rows[0].data[2] * self.rows[2].data[0]) * inv_det,
-                    (self.rows[0].data[2] * self.rows[1].data[0] - self.rows[0].data[0] * self.rows[1].data[2]) * inv_det,
+                    (self.rows[1].data[2] * self.rows[2].data[0]
+                        - self.rows[1].data[0] * self.rows[2].data[2])
+                        * inv_det,
+                    (self.rows[0].data[0] * self.rows[2].data[2]
+                        - self.rows[0].data[2] * self.rows[2].data[0])
+                        * inv_det,
+                    (self.rows[0].data[2] * self.rows[1].data[0]
+                        - self.rows[0].data[0] * self.rows[1].data[2])
+                        * inv_det,
                 ]),
                 Vector::from_array([
-                    (self.rows[1].data[0] * self.rows[2].data[1] - self.rows[1].data[1] * self.rows[2].data[0]) * inv_det,
-                    (self.rows[0].data[1] * self.rows[2].data[0] - self.rows[0].data[0] * self.rows[2].data[1]) * inv_det,
-                    (self.rows[0].data[0] * self.rows[1].data[1] - self.rows[0].data[1] * self.rows[1].data [0]) * inv_det,
+                    (self.rows[1].data[0] * self.rows[2].data[1]
+                        - self.rows[1].data[1] * self.rows[2].data[0])
+                        * inv_det,
+                    (self.rows[0].data[1] * self.rows[2].data[0]
+                        - self.rows[0].data[0] * self.rows[2].data[1])
+                        * inv_det,
+                    (self.rows[0].data[0] * self.rows[1].data[1]
+                        - self.rows[0].data[1] * self.rows[1].data[0])
+                        * inv_det,
                 ]),
             ],
         })
@@ -233,7 +260,7 @@ impl Matrix4 {
     }
 
     pub fn screen_to_pixel_space(width: f64, height: f64) -> Matrix4 {
-        Matrix4::scale_dims( width / 2.0, height / 2.0, 1.0) * Matrix4::translation(1.0, 1.0, 0.0)
+        Matrix4::scale_dims(width / 2.0, height / 2.0, 1.0) * Matrix4::translation(1.0, 1.0, 0.0)
     }
 
     pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {
@@ -283,7 +310,10 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Div<f64> for Matrix<HEIG
     type Output = Matrix<HEIGHT, WIDTH>;
 
     fn div(mut self, scalar: f64) -> Matrix<HEIGHT, WIDTH> {
-        debug_assert!(scalar.abs() > EPSILON, "Division by zero in matrix division");
+        debug_assert!(
+            scalar.abs() > EPSILON,
+            "Division by zero in matrix division"
+        );
         for i in 0..HEIGHT {
             self.rows[i] /= scalar;
         }
@@ -292,40 +322,61 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Div<f64> for Matrix<HEIG
 }
 
 //Matrix * Vector
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Mul<Vector<WIDTH>> for Matrix<HEIGHT, WIDTH> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Mul<Vector<WIDTH>>
+    for Matrix<HEIGHT, WIDTH>
+{
     type Output = Vector<HEIGHT>;
 
     fn mul(self, rhs: Vector<WIDTH>) -> Vector<HEIGHT> {
         let mut result_data = [0.0; HEIGHT];
         for i in 0..HEIGHT {
-            result_data[i] = self.rows[i].data.iter().zip(rhs.data.iter()).map(|(a, b)| a * b).sum();
+            result_data[i] = self.rows[i]
+                .data
+                .iter()
+                .zip(rhs.data.iter())
+                .map(|(a, b)| a * b)
+                .sum();
         }
         Vector::from_array(result_data)
     }
 }
 
 //Vector * Matrix
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Mul<Matrix<HEIGHT, WIDTH>> for Vector<HEIGHT> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Mul<Matrix<HEIGHT, WIDTH>>
+    for Vector<HEIGHT>
+{
     type Output = Vector<WIDTH>;
 
     fn mul(self, rhs: Matrix<HEIGHT, WIDTH>) -> Vector<WIDTH> {
         let mut result_data = [0.0; WIDTH];
         for j in 0..WIDTH {
-            result_data[j] = self.data.iter().zip(rhs.rows.iter().map(|v| v.data[j])).map(|(a, b)| a * b).sum();
+            result_data[j] = self
+                .data
+                .iter()
+                .zip(rhs.rows.iter().map(|v| v.data[j]))
+                .map(|(a, b)| a * b)
+                .sum();
         }
         Vector::from_array(result_data)
     }
 }
 
 //Matrix * Matrix
-impl<const HEIGHT: usize, const WIDTH: usize, const INNER: usize> std::ops::Mul<Matrix<INNER, WIDTH>> for Matrix<HEIGHT, INNER> {
+impl<const HEIGHT: usize, const WIDTH: usize, const INNER: usize>
+    std::ops::Mul<Matrix<INNER, WIDTH>> for Matrix<HEIGHT, INNER>
+{
     type Output = Matrix<HEIGHT, WIDTH>;
 
     fn mul(self, rhs: Matrix<INNER, WIDTH>) -> Matrix<HEIGHT, WIDTH> {
         let mut result_data = [Vector::zero(); HEIGHT];
         for i in 0..HEIGHT {
             for j in 0..WIDTH {
-                result_data[i].data[j] = self.rows[i].data.iter().zip(rhs.rows.iter().map(|v| v.data[j])).map(|(a, b)| a * b).sum();
+                result_data[i].data[j] = self.rows[i]
+                    .data
+                    .iter()
+                    .zip(rhs.rows.iter().map(|v| v.data[j]))
+                    .map(|(a, b)| a * b)
+                    .sum();
             }
         }
         Matrix { rows: result_data }
@@ -333,7 +384,9 @@ impl<const HEIGHT: usize, const WIDTH: usize, const INNER: usize> std::ops::Mul<
 }
 
 //Matrix + Matrix
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Add<Matrix<HEIGHT, WIDTH>> for Matrix<HEIGHT, WIDTH> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Add<Matrix<HEIGHT, WIDTH>>
+    for Matrix<HEIGHT, WIDTH>
+{
     type Output = Matrix<HEIGHT, WIDTH>;
 
     fn add(mut self, rhs: Matrix<HEIGHT, WIDTH>) -> Matrix<HEIGHT, WIDTH> {
@@ -345,7 +398,9 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Add<Matrix<HEIGHT, WIDTH
 }
 
 //Matrix - Matrix
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Sub<Matrix<HEIGHT, WIDTH>> for Matrix<HEIGHT, WIDTH> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::Sub<Matrix<HEIGHT, WIDTH>>
+    for Matrix<HEIGHT, WIDTH>
+{
     type Output = Matrix<HEIGHT, WIDTH>;
 
     fn sub(mut self, rhs: Matrix<HEIGHT, WIDTH>) -> Matrix<HEIGHT, WIDTH> {
@@ -376,7 +431,9 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::DivAssign<f64> for Matri
 }
 
 //Matrix += Matrix
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::AddAssign<Matrix<HEIGHT, WIDTH>> for Matrix<HEIGHT, WIDTH> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::AddAssign<Matrix<HEIGHT, WIDTH>>
+    for Matrix<HEIGHT, WIDTH>
+{
     fn add_assign(&mut self, rhs: Matrix<HEIGHT, WIDTH>) {
         for i in 0..HEIGHT {
             self.rows[i] += rhs.rows[i];
@@ -385,7 +442,9 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::AddAssign<Matrix<HEIGHT,
 }
 
 //Matrix -= Matrix
-impl<const HEIGHT: usize, const WIDTH: usize> std::ops::SubAssign<Matrix<HEIGHT, WIDTH>> for Matrix<HEIGHT, WIDTH> {
+impl<const HEIGHT: usize, const WIDTH: usize> std::ops::SubAssign<Matrix<HEIGHT, WIDTH>>
+    for Matrix<HEIGHT, WIDTH>
+{
     fn sub_assign(&mut self, rhs: Matrix<HEIGHT, WIDTH>) {
         for i in 0..HEIGHT {
             self.rows[i] -= rhs.rows[i];
@@ -394,12 +453,19 @@ impl<const HEIGHT: usize, const WIDTH: usize> std::ops::SubAssign<Matrix<HEIGHT,
 }
 
 //Matrix *= Matrix
-impl<const SIDE_LENGTH: usize> std::ops::MulAssign<Matrix<SIDE_LENGTH, SIDE_LENGTH>> for Matrix<SIDE_LENGTH, SIDE_LENGTH> {
+impl<const SIDE_LENGTH: usize> std::ops::MulAssign<Matrix<SIDE_LENGTH, SIDE_LENGTH>>
+    for Matrix<SIDE_LENGTH, SIDE_LENGTH>
+{
     fn mul_assign(&mut self, rhs: Matrix<SIDE_LENGTH, SIDE_LENGTH>) {
         let mut result_data = [Vector::zero(); SIDE_LENGTH];
         for i in 0..SIDE_LENGTH {
             for j in 0..SIDE_LENGTH {
-                result_data[i].data[j] = self.rows[i].data.iter().zip(rhs.rows.iter().map(|v| v.data[j])).map(|(a, b)| a * b).sum();
+                result_data[i].data[j] = self.rows[i]
+                    .data
+                    .iter()
+                    .zip(rhs.rows.iter().map(|v| v.data[j]))
+                    .map(|(a, b)| a * b)
+                    .sum();
             }
         }
         self.rows = result_data;

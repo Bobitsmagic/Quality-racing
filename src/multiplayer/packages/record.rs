@@ -1,9 +1,10 @@
-
 use core::f64;
 use std::fs;
 
-use rkyv::{Archive, Deserialize, Serialize, deserialize, rancor::Error};
-use crate::{multiplayer::packages::package::{Package, PackageType}, quality_racing::{car::CarState, control_state::ControlState, polygon::Polygon, race_track::RaceTrack}};
+use crate::
+    quality_racing::{car::CarState, control_state::ControlState}
+;
+use rkyv::{deserialize, rancor::Error, Archive, Deserialize, Serialize};
 #[derive(Archive, Deserialize, Serialize, Clone, Debug)]
 pub struct Record {
     pub track_hash: u64,
@@ -11,18 +12,18 @@ pub struct Record {
     pub cp_time: Vec<f64>,
     pub cp_speed: Vec<f64>,
     pub lap_frames: Vec<CarState>,
-    pub input_states: Vec<ControlState>, 
+    pub input_states: Vec<ControlState>,
 }
 
 impl Record {
     pub fn new(track_hash: u64, cp_count: usize) -> Record {
-        Record { 
-            time: f64::MAX, 
-            cp_time: vec![0.0; cp_count], 
+        Record {
+            time: f64::MAX,
+            cp_time: vec![0.0; cp_count],
             cp_speed: vec![0.0; cp_count],
-            lap_frames: Vec::new(), 
+            lap_frames: Vec::new(),
             input_states: Vec::new(),
-            track_hash
+            track_hash,
         }
     }
 
@@ -35,7 +36,7 @@ impl Record {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut data = Vec::new();
-        
+
         data.extend_from_slice(&rkyv::to_bytes::<Error>(self).unwrap());
 
         return data;

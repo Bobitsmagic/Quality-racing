@@ -2,7 +2,14 @@
 
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::{algebra::vector::Vector2, quality_racing::{car::{self, CarState}, car_physics::brrrrrr::Brrrrrr, control_state::ControlState}};
+use crate::{
+    algebra::vector::Vector2,
+    quality_racing::{
+        car::{self, CarState},
+        car_physics::physic_variation::PhysicVariation,
+        control_state::ControlState,
+    },
+};
 
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct AxisTurning {
@@ -23,7 +30,7 @@ pub fn acceleration(speed: f64) -> f64 {
 
 fn steer_angle_from_speed(speed: f64) -> f64 {
     // let angle = PI * (-speed * 0.4).exp() + 0.01;
-    
+
     let mut angle = 1.0 / (speed - 3.0);
     if speed < 3.0 {
         angle = 0.35;
@@ -33,9 +40,12 @@ fn steer_angle_from_speed(speed: f64) -> f64 {
 
 const STEER_SPEED: f64 = 100.0_f64.to_radians(); //degree per second
 
-impl Brrrrrr for AxisTurning {
+impl PhysicVariation for AxisTurning {
     fn new() -> Self {
-        AxisTurning { speed: 0.0, last_steering_angle: 0.0 }
+        AxisTurning {
+            speed: 0.0,
+            last_steering_angle: 0.0,
+        }
     }
 
     fn reset(&mut self, _: &CarState) {
@@ -44,15 +54,14 @@ impl Brrrrrr for AxisTurning {
     }
 
     fn update(&mut self, mut car: CarState, dt: f64, input: &ControlState) -> CarState {
-        
         let facing = Vector2::from_angle(car.rotation);
-        
+
         let distance_traveled = self.speed * dt;
         self.speed += input.gas * acceleration(self.speed) * dt;
         self.speed -= input.brake * BRAKE_ACCELERATION * dt;
-        
+
         self.speed = self.speed.clamp(-MAX_SPEED * 0.1, MAX_SPEED);
-        
+
         car.velocity = facing * self.speed;
         let target_steering_angle = input.steering * steer_angle_from_speed(self.speed.abs());
 
@@ -64,7 +73,8 @@ impl Brrrrrr for AxisTurning {
 
         // let steer_angle = target_steering_angle;
 
-        if steer_angle.abs() < 0.001 { //if angle is too shallow, just move straight
+        if steer_angle.abs() < 0.001 {
+            //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
             return car;
         }

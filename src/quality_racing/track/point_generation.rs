@@ -35,12 +35,7 @@ pub fn gen_random_points_gaussian(
     let normal_y = Normal::new(mean_y, std_dev_y).unwrap();
 
     (0..num_points)
-        .map(|_| {
-            Vector2::new(
-                normal_x.sample(rng),
-                normal_y.sample(rng),
-            )
-        })
+        .map(|_| Vector2::new(normal_x.sample(rng), normal_y.sample(rng)))
         .collect()
 }
 
@@ -54,9 +49,14 @@ pub fn gen_poisson_points(
 ) -> Vec<Vector2> {
     let x_range = max_x - min_x;
     let y_range = max_y - min_y;
-    let points = Poisson2D::new().with_dimensions([x_range, y_range], radius).with_seed(rng.next_u64());
+    let points = Poisson2D::new()
+        .with_dimensions([x_range, y_range], radius)
+        .with_seed(rng.next_u64());
 
-    let res = points.iter().map(|[x,y]| Vector2::new(min_x + x, min_y + y)).collect();
+    let res = points
+        .iter()
+        .map(|[x, y]| Vector2::new(min_x + x, min_y + y))
+        .collect();
 
     return res;
 }

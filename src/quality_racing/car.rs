@@ -2,7 +2,18 @@ use graphics::types::Color;
 use piston_window::color::WHITE;
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::{algebra::{matrix::{Matrix3, Matrix4}, vector::{Vector2, Vector3}}, gui::{Vertex, colors::{RED, VIOLET}, render_object::{Object2D, Object3D}}, quality_racing::{polygon::Polygon, user_settings::ColorSettings}};
+use crate::{
+    algebra::{
+        matrix::{Matrix3, Matrix4},
+        vector::{Vector2, Vector3},
+    },
+    gui::{
+        colors::{RED, VIOLET},
+        render_object::{Object2D, Object3D},
+        Vertex,
+    },
+    quality_racing::{track::polygon::Polygon, user_settings::ColorSettings},
+};
 
 pub const WIDTH_WHEEL: f64 = 0.8;
 pub const LENGTH_WHEEL: f64 = 1.4;
@@ -34,10 +45,14 @@ impl Default for CarState {
 impl CarState {
     pub fn get_wheel_positions(&self) -> [Vector2; 4] {
         let rot = 0.0;
-        let front_left = self.position + Vector2::new(HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
-        let front_right = self.position + Vector2::new(HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
-        let back_left = self.position + Vector2::new(-HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
-        let back_right = self.position + Vector2::new(-HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
+        let front_left =
+            self.position + Vector2::new(HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
+        let front_right =
+            self.position + Vector2::new(HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
+        let back_left =
+            self.position + Vector2::new(-HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
+        let back_right =
+            self.position + Vector2::new(-HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
     }
@@ -45,11 +60,11 @@ impl CarState {
     pub fn get_hitbox(&self) -> [Vector2; 4] {
         let length = HB_LENGTH / 2.0;
         let width = HB_WIDTH / 2.0;
-        
+
         let rot = self.rotation;
-        let front_left = self.position + Vector2::new( length, width).rotated(rot);
+        let front_left = self.position + Vector2::new(length, width).rotated(rot);
         let front_right = self.position + Vector2::new(length, -width).rotated(rot);
-        let back_left = self.position + Vector2::new(- length, width).rotated(rot);
+        let back_left = self.position + Vector2::new(-length, width).rotated(rot);
         let back_right = self.position + Vector2::new(-length, -width).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
@@ -62,8 +77,7 @@ impl CarState {
         let poly = Polygon::new(vec![front_left, front_right, back_right, back_left]);
 
         objects.append(&mut poly.render(0.0, WHITE, VIOLET));
-        
-        
+
         if self.velocity.length() > 0.0 {
             let end_point = self.position + self.velocity.normalized() * 20.0;
             objects.push(Object2D::Line {
@@ -78,7 +92,7 @@ impl CarState {
 
     pub fn render_3d(&self, color_settings: &ColorSettings) -> Object3D {
         let [front_left, front_right, back_left, back_right] = self.get_wheel_positions();
-        
+
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
 
@@ -89,8 +103,16 @@ impl CarState {
             back_right - self.position,
         ];
 
-        Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(color_settings.main_color, &mut vertices, &mut indices);
-        Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(color_settings.main_color, &mut vertices, &mut indices);
+        Polygon::new(vec![corners[0], corners[1], corners[3], corners[2]]).add_line_data(
+            color_settings.main_color,
+            &mut vertices,
+            &mut indices,
+        );
+        Polygon::new(vec![corners[0], corners[3], corners[2], corners[1]]).add_line_data(
+            color_settings.main_color,
+            &mut vertices,
+            &mut indices,
+        );
 
         // let turnradius = 0.17;
         // let v1 = Vector2::new(-HALF_LENGTH, turnradius);
@@ -99,7 +121,7 @@ impl CarState {
 
         // return Object3D::new(vertices, indices, gfx::Primitive::LineList);
 
-        return Object3D::load_obj_file("src/assets/meshes/car_cool.obj", color_settings);
+        return Object3D::load_obj_file("assets/meshes/car_cool.obj", color_settings);
         // return Object3D::load_obj_file("src/assets/meshes/f1.obj", color);
     }
 
@@ -108,7 +130,7 @@ impl CarState {
         let poly = Polygon::regular(n, 10.0, Vector2::new(0.0, 0.0));
 
         let mut vertices = Vec::new();
-        
+
         vertices.push(Vertex::new([0.0, 0.0, 0.0], color));
         for &v in poly.vertices.iter() {
             vertices.push(Vertex::new(v.into::<3>().to_array_f32(), color));
@@ -130,13 +152,12 @@ impl CarState {
     }
 
     pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
-        let rm= Matrix4::from_m3(Matrix3::rotate_axis(Vector3::new(0.0, 0.0, 1.0), self.rotation));
+        let rm = Matrix4::from_m3(Matrix3::rotate_axis(
+            Vector3::new(0.0, 0.0, 1.0),
+            self.rotation,
+        ));
 
-        let trans = Matrix4::translation(
-            -self.position.x() as f64,
-            0.02,
-            self.position.y() as f64
-        );
+        let trans = Matrix4::translation(-self.position.x() as f64, 0.02, self.position.y() as f64);
 
         let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 

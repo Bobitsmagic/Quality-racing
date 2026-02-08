@@ -1,4 +1,7 @@
-use std::sync::{mpsc::{channel, Receiver, Sender}, Arc, Mutex};
+use std::sync::{
+    mpsc::{channel, Receiver, Sender},
+    Arc, Mutex,
+};
 
 use crate::gui::{input::input_state::InputState, render_object::Object3D};
 
@@ -31,20 +34,22 @@ impl VisHandle {
     pub fn create_handles() -> (VisHandle, EngineHandle) {
         let render_state = Arc::new(Mutex::new(RenderState::default()));
         let window_state = Arc::new(Mutex::new(WindowState {
-            width: 0.0, // Default width
+            width: 0.0,  // Default width
             height: 0.0, // Default height
         }));
         let (object_sender, object_reciver) = channel();
         let (event_sender, event_reciver) = channel();
         let input_state = Arc::new(Mutex::new(InputState::default()));
 
-        let vis_handle = VisHandle{ window_state: window_state.clone(),
-                                    render_state: render_state.clone(),
-                                    input_state: input_state.clone(),
-                                    object_sender,
-                                    event_reciver };
+        let vis_handle = VisHandle {
+            window_state: window_state.clone(),
+            render_state: render_state.clone(),
+            input_state: input_state.clone(),
+            object_sender,
+            event_reciver,
+        };
 
-        let engine_handle = EngineHandle{ 
+        let engine_handle = EngineHandle {
             window_state,
             render_state,
             input_state,

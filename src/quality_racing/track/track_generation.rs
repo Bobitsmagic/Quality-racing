@@ -1,9 +1,15 @@
-
-use crate::{algebra::vector::Vector2, quality_racing::{concave_hull, point_generation, polygon::Polygon, race_track::RaceTrack}};
+use crate::{
+    algebra::vector::Vector2,
+    quality_racing::track::{
+        concave_hull, point_generation, polygon::Polygon, race_track::RaceTrack,
+    },
+};
 
 pub const SETTING_VERSION: u64 = 0;
 const NUM_POINTS: usize = 30;
-const DIAMETER: Vector2 = Vector2 { data: [300.0, 150.0] };
+const DIAMETER: Vector2 = Vector2 {
+    data: [300.0, 150.0],
+};
 const TRACK_WDITH: f64 = 8.0;
 const MAX_CUT: f64 = 200.0;
 
@@ -15,37 +21,40 @@ pub fn random_track(rng: &mut impl rand::RngCore) -> RaceTrack {
 
 pub fn random_track_from_seed(seed: u64) -> RaceTrack {
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(seed);
-    assert!(seed & 255 == SETTING_VERSION, "Old seeds cannot be used anymore");
-    
+    assert!(
+        seed & 255 == SETTING_VERSION,
+        "Old seeds cannot be used anymore"
+    );
+
     loop {
-        let mut skeleton = generate_skeleton_conc_hull(&mut rng, NUM_POINTS); 
-    
+        let mut skeleton = generate_skeleton_conc_hull(&mut rng, NUM_POINTS);
+
         let center = skeleton.center_of_mass();
         let [min_d, max_d] = skeleton.bounding_box();
-        
+
         let scale = DIAMETER / (max_d - min_d);
         skeleton.transform(-center, scale);
 
         let tack_length = skeleton.path_length();
 
-        
         if tack_length < 1000.0 {
             continue; // Skip this iteration if the track is too short
         }
-        
-        let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, format!("random_{:x?}", seed));
+
+        let mut track =
+            RaceTrack::from_skeleton(skeleton, TRACK_WDITH, format!("random_{:x?}", seed));
         track.remove_intersecting_walls();
         track.remove_not_connected_checkpoints();
         track.remove_intersecting_checkpoints();
-        
+
         let res = track.find_biggest_shortcut();
-        
+
         if let Some((_, _, reduction)) = res {
             if reduction > MAX_CUT {
-                // continue; 
+                // continue;
             }
         }
-        
+
         println!("Generated seeded map: {}", seed);
         println!("Track length: {}", tack_length);
         return track;
@@ -55,13 +64,12 @@ pub fn random_track_from_seed(seed: u64) -> RaceTrack {
 pub fn load_track(path: &str) -> RaceTrack {
     let skeleton = load_skeleton(path);
     let name = path.split("/").last().unwrap().split(".").next().unwrap();
-    
+
     let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
-    
+
     track.remove_intersecting_walls();
     track.remove_not_connected_checkpoints();
     track.remove_intersecting_checkpoints();
-
 
     return track;
 }
@@ -80,19 +88,25 @@ fn load_skeleton(path: &str) -> Polygon {
                     panic!("Invalid line: {}", line)
                 }
 
-                if let (Ok(x), Ok(y)) = (parts[1].trim().parse::<f64>(), parts[2].trim().parse::<f64>()) {
+                if let (Ok(x), Ok(y)) = (
+                    parts[1].trim().parse::<f64>(),
+                    parts[2].trim().parse::<f64>(),
+                ) {
                     scale = Vector2::new(x, y);
                 }
 
                 println!("New scale: {:?}", scale);
             }
             2 => {
-                if let (Ok(x), Ok(y)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
+                if let (Ok(x), Ok(y)) = (
+                    parts[0].trim().parse::<f64>(),
+                    parts[1].trim().parse::<f64>(),
+                ) {
                     vertices.push(Vector2::new(x, y));
                 }
             }
 
-            _ => {} 
+            _ => {}
         }
     }
 
@@ -107,20 +121,13 @@ fn load_skeleton(path: &str) -> Polygon {
     return poly;
 }
 
-fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) -> Polygon {  
-    let ps = point_generation::gen_random_points_uniform(
-        num_points, 
-        0.0, 
-        1.0, 
-        0.0, 
-        1.0, 
-        rng
-    );
+fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) -> Polygon {
+    let ps = point_generation::gen_random_points_uniform(num_points, 0.0, 1.0, 0.0, 1.0, rng);
 
     let mut k = 3;
-        
+
     let mut ch = loop {
-        let res = concave_hull::concave_hull(&ps, k, &mut Vec::new());
+        let res = concave_hull::calculate_concave_hull(&ps, k, &mut Vec::new());
 
         if let Some(c) = res {
             break c;

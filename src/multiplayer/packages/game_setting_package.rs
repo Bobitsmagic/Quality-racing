@@ -7,7 +7,7 @@ pub struct GameSettingPackage {
     pub player_names: Vec<String>,
 }
 
-impl Package for GameSettingPackage {   
+impl Package for GameSettingPackage {
     fn make_package_type(self) -> super::package::PackageType {
         PackageType::GameSetting(self)
     }

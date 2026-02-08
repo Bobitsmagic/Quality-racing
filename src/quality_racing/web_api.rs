@@ -1,4 +1,7 @@
-use std::{hash::{DefaultHasher, Hash, Hasher}, thread};
+use std::{
+    hash::{DefaultHasher, Hash, Hasher},
+    thread,
+};
 
 fn hash_password(password: &str) -> u64 {
     let mut s = DefaultHasher::new();
@@ -13,7 +16,7 @@ fn send_async(link: String) {
         let res = reqwest::blocking::get(link).expect("Error during request");
 
         println!("Response: {:?} {}", res.version(), res.status());
-        println!("Headers: {:#?}\n", res.headers());   
+        println!("Headers: {:#?}\n", res.headers());
     });
 }
 

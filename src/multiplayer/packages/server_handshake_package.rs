@@ -8,7 +8,7 @@ pub struct ServerHandshakePackage {
     pub player_count: u8,
 }
 
-impl Package for ServerHandshakePackage {    
+impl Package for ServerHandshakePackage {
     fn make_package_type(self) -> PackageType {
         PackageType::ServerHandshake(self)
     }

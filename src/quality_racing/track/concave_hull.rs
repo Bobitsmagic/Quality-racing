@@ -1,8 +1,22 @@
-use crate::{algebra::{algorithms, vector::Vector2}, gui::{colors::{BLUE, GREEN, RED, WHITE}, render_object::Object2D, render_state::RenderState}};
+use crate::{
+    algebra::{algorithms, vector::Vector2},
+    gui::{
+        colors::{BLUE, GREEN, RED, WHITE},
+        render_object::Object2D,
+        render_state::RenderState,
+    },
+};
 
-pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec<RenderState>) -> Option<Vec<Vector2>> {
+pub fn calculate_concave_hull(
+    point_list: &Vec<Vector2>,
+    k: usize,
+    render_states: &mut Vec<RenderState>,
+) -> Option<Vec<Vector2>> {
     let mut dataset = point_list.clone();
-    let first_point = *point_list.iter().min_by(|a, b| a.y().partial_cmp(&b.y()).unwrap()).unwrap();
+    let first_point = *point_list
+        .iter()
+        .min_by(|a, b| a.y().partial_cmp(&b.y()).unwrap())
+        .unwrap();
     let mut hull = vec![first_point];
     let mut current_point = first_point;
     dataset.retain(|&p| p != current_point);
@@ -35,15 +49,23 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
         let mut i = 0;
         while its && i < cpoints.len() {
             i += 1;
-            let last_point = if cpoints[i - 1] == current_point { 1 } else { 0 };
+            let last_point = if cpoints[i - 1] == current_point {
+                1
+            } else {
+                0
+            };
 
             let mut j = 2;
             its = false;
             while !its && j < hull.len() - last_point {
                 if !(cpoints[i - 1] == first_point && hull[step - 2 - j] == first_point) {
                     its = algorithms::line_line_intersection(
-                        hull[step - 2], cpoints[i - 1],
-                        hull[step - 2 - j], hull[step - j - 1]).is_some(); 
+                        hull[step - 2],
+                        cpoints[i - 1],
+                        hull[step - 2 - j],
+                        hull[step - j - 1],
+                    )
+                    .is_some();
                 }
 
                 j += 1;
@@ -52,10 +74,15 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
 
         if its {
             // return Some(hull); // If we found an intersection, return the hull
-            return None
+            return None;
         }
 
-        render_states.push(get_render_state(&point_list, &hull, &cpoints, cpoints[i - 1], current_point, prev_angle));
+        render_states.push(get_render_state(
+            &point_list,
+            &hull,
+            &cpoints,
+            cpoints[i - 1],
+        ));
 
         current_point = cpoints[i - 1];
         hull.push(current_point);
@@ -69,7 +96,12 @@ pub fn concave_hull(point_list: &Vec<Vector2>, k: usize, render_states: &mut Vec
     return Some(hull);
 }
 
-pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, neighbours: &Vec<Vector2>, next_point: Vector2, current_point: Vector2, prev_angle: f64) -> RenderState {
+pub fn get_render_state(
+    all_points: &Vec<Vector2>,
+    current_hull: &Vec<Vector2>,
+    neighbours: &Vec<Vector2>,
+    next_point: Vector2,
+) -> RenderState {
     let mut render_state = RenderState::new();
 
     for &point in all_points {
@@ -88,7 +120,6 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
         });
     }
 
-    
     let mut index = 0;
     for &point in current_hull {
         render_state.add_object(Object2D::Circle {
@@ -111,36 +142,12 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
         index += 1;
     }
 
-    index = 0;
     for &point in neighbours {
         render_state.add_object(Object2D::Circle {
             pos: point,
             radius: 5.0,
             color: RED,
         });
-
-        // let abs_angle = (point - current_point).abs_angle();
-        
-        let mut angle = (point - current_point).angle() - prev_angle;
-        while angle < 0.0 {
-            angle += std::f64::consts::PI * 2.0;
-        }
-        // if angle < prev_angle {
-        //     angle += std::f64::consts::PI * 2.0;
-        // }
-
-        // render_state.add_object(RenderObject::Text {
-        //     pos: point,
-        //     text: format!("{}: abs: {:.0}° rel: {:.0}°", index.to_string(), abs_angle / std::f64::consts::PI * 180.0, angle / std::f64::consts::PI * 180.0),
-        //     color: RED,
-        //     text_align: crate::gui::render_object::TextAlign {
-        //         vertical: crate::gui::render_object::Align::Min,
-        //         horizontal: crate::gui::render_object::Align::Min,
-        //     },
-        //     font_size: 20,
-        // });
-
-        index += 1;
     }
 
     render_state.add_object(Object2D::Circle {
@@ -148,17 +155,18 @@ pub fn get_render_state(all_points: &Vec<Vector2>, current_hull: &Vec<Vector2>, 
         radius: 5.0,
         color: GREEN,
     });
-    
+
     return render_state;
 }
 
 pub fn k_nearest_neighbors(point_list: &Vec<Vector2>, k: usize, target: Vector2) -> Vec<Vector2> {
-    let mut distances: Vec<(Vector2, f64)> = point_list.iter()
+    let mut distances: Vec<(Vector2, f64)> = point_list
+        .iter()
         .map(|&p| (p, (p - target).length()))
         .collect(); //gay
-    
+
     distances.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
-    
+
     distances.iter().take(k).map(|&(point, _)| point).collect()
 }
 
@@ -168,7 +176,6 @@ pub fn fix_hairpin(polygon: &mut Vec<Vector2>, max_angle: f64, width: f64) {
         let prev = polygon[i];
         let current = polygon[(i + 1) % polygon.len()];
         let next = polygon[(i + 2) % polygon.len()];
-
 
         let d1 = (current - prev).normalized();
         let d2 = (current - next).normalized();
@@ -196,7 +203,7 @@ pub fn fix_self_intersection_points(polygon: &mut Vec<Vector2>) {
         let p1 = polygon[i];
         let p2 = polygon[(i + 1) % polygon.len()];
 
-        for offset in 2.. polygon.len() - 2{
+        for offset in 2..polygon.len() - 2 {
             let j = (i + offset) % polygon.len();
 
             let p3 = polygon[j];
@@ -256,7 +263,7 @@ pub fn has_self_intersection(polygon: &Vec<Vector2>) -> bool {
         let p1 = polygon[i];
         let p2 = polygon[(i + 1) % polygon.len()];
 
-        for offset in 2.. polygon.len() - 2 {
+        for offset in 2..polygon.len() - 2 {
             let j = (i + offset) % polygon.len();
 
             let p3 = polygon[j];
@@ -271,7 +278,12 @@ pub fn has_self_intersection(polygon: &Vec<Vector2>) -> bool {
     false
 }
 
-pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right_wall: &Vec<Vector2>, max_distance: f64) -> Option<(Vector2, Vector2)> {
+pub fn find_shortcut(
+    racing_line: &Vec<Vector2>,
+    left_wall: &Vec<Vector2>,
+    right_wall: &Vec<Vector2>,
+    max_distance: f64,
+) -> Option<(Vector2, Vector2)> {
     let mut full_length = 0.0;
     for i in 0..racing_line.len() - 1 {
         full_length += (racing_line[i + 1] - racing_line[i]).length();
@@ -284,7 +296,9 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
             let mut distance = 0.0;
 
             for d in 1..=offset {
-                distance += (racing_line[(i + d) % racing_line.len()] - racing_line[(i + d - 1) % racing_line.len()]).length();
+                distance += (racing_line[(i + d) % racing_line.len()]
+                    - racing_line[(i + d - 1) % racing_line.len()])
+                .length();
             }
 
             if distance > full_length / 2.0 {
@@ -295,10 +309,9 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
                 continue; // Skip if the distance is less than the maximum allowed distance
             }
 
-
             let j = (i + offset) % racing_line.len();
             let end = racing_line[j];
-            
+
             let cut_length = (start - end).length();
 
             if distance - cut_length < max_distance {
@@ -320,14 +333,21 @@ pub fn find_shortcut(racing_line: &Vec<Vector2>, left_wall: &Vec<Vector2>, right
                 let right_start = right_wall[i];
                 let right_end = right_wall[(i + 1) % right_wall.len()];
 
-                if algorithms::line_line_intersection(start, end, right_start, right_end).is_some() {
+                if algorithms::line_line_intersection(start, end, right_start, right_end).is_some()
+                {
                     has_intersection = true;
                     break;
                 }
             }
 
             if !has_intersection {
-                println!("Offset {} distance {:.3} cut dist {:.3} Reduced {:.3}", offset, distance, cut_length, distance - cut_length);
+                println!(
+                    "Offset {} distance {:.3} cut dist {:.3} Reduced {:.3}",
+                    offset,
+                    distance,
+                    cut_length,
+                    distance - cut_length
+                );
                 return Some((start, end)); // Found a valid shortcut
             }
         }

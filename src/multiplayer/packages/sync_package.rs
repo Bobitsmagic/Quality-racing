@@ -1,4 +1,3 @@
-
 use rkyv::{Archive, Deserialize, Serialize};
 
 use super::package::{Package, PackageType};
@@ -11,7 +10,7 @@ pub struct SyncPackage {
     pub iteration_id: u8,
 }
 
-impl Package for SyncPackage {   
+impl Package for SyncPackage {
     fn make_package_type(self) -> super::package::PackageType {
         PackageType::Sync(self)
     }

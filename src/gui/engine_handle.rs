@@ -1,6 +1,13 @@
-use std::sync::{mpsc::{Receiver, Sender}, Arc, Mutex};
+use std::sync::{
+    mpsc::{Receiver, Sender},
+    Arc, Mutex,
+};
 
-use crate::gui::{input::input_state::InputState, render_object::Object3D, vis_handle::{WindowEvent, WindowState}};
+use crate::gui::{
+    input::input_state::InputState,
+    render_object::Object3D,
+    vis_handle::{WindowEvent, WindowState},
+};
 
 use super::render_state::RenderState;
 
@@ -10,7 +17,6 @@ pub struct EngineHandle {
     pub input_state: Arc<Mutex<InputState>>,
     pub object_reciver: Receiver<Arc<Mutex<Object3D>>>,
     pub event_sender: Sender<WindowEvent>,
-
 }
 impl EngineHandle {
     pub fn recive_object(&self) -> Option<Arc<Mutex<Object3D>>> {

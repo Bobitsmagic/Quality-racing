@@ -1,7 +1,10 @@
-
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::quality_racing::{car::CarState, car_physics::{axis_turning::AxisTurning, brrrrrr::Brrrrrr}, control_state::ControlState};
+use crate::quality_racing::{
+    car::CarState,
+    car_physics::{axis_turning::AxisTurning, physic_variation::PhysicVariation},
+    control_state::ControlState,
+};
 
 use super::package::{Package, PackageType};
 
@@ -16,7 +19,13 @@ pub struct PlayerPackage {
 
 impl Default for PlayerPackage {
     fn default() -> Self {
-        PlayerPackage { player_input: ControlState::default(), phys_state: AxisTurning::new(), car_state: CarState::default(), player_id: 255, time_stamp: 0.0 }
+        PlayerPackage {
+            player_input: ControlState::default(),
+            phys_state: AxisTurning::new(),
+            car_state: CarState::default(),
+            player_id: 255,
+            time_stamp: 0.0,
+        }
     }
 }
 

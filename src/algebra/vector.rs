@@ -33,7 +33,7 @@ impl<const N: usize> Vector<N> {
         let mut data = [0.0; M];
         let min = N.min(M);
         data[..min].copy_from_slice(&self.data[..min]);
-        
+
         Vector { data }
     }
 
@@ -53,8 +53,15 @@ impl<const N: usize> Vector<N> {
     }
 
     pub fn dot(&self, other: Self) -> f64 {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for dot product");
-        self.data.iter().zip(other.data.iter()).map(|(a, b)| a * b).sum()
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for dot product"
+        );
+        self.data
+            .iter()
+            .zip(other.data.iter())
+            .map(|(a, b)| a * b)
+            .sum()
     }
 
     pub fn squared_length(&self) -> f64 {
@@ -92,7 +99,10 @@ impl<const N: usize> Vector<N> {
     }
 
     pub fn min(mut self, other: &Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for min operation");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for min operation"
+        );
         for i in 0..N {
             self.data[i] = self.data[i].min(other.data[i]);
         }
@@ -100,7 +110,10 @@ impl<const N: usize> Vector<N> {
     }
 
     pub fn max(mut self, other: &Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for max operation");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for max operation"
+        );
         for i in 0..N {
             self.data[i] = self.data[i].max(other.data[i]);
         }
@@ -165,8 +178,8 @@ impl Vector2 {
 
     pub fn rotated(self, angle: f64) -> Self {
         let m = Matrix2::rotation(angle);
-        
-        return m * self
+
+        return m * self;
     }
 
     pub fn determinant(&self, other: Vector2) -> f64 {
@@ -238,7 +251,15 @@ impl Vector4 {
 
 impl<const N: usize> Debug for Vector<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "({})", self.data.iter().map(|x| format!("{:.3}", x)).collect::<Vec<_>>().join(", "))?;
+        write!(
+            f,
+            "({})",
+            self.data
+                .iter()
+                .map(|x| format!("{:.3}", x))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )?;
 
         Ok(())
     }
@@ -276,7 +297,10 @@ impl<const N: usize> std::ops::Add for Vector<N> {
     type Output = Self;
 
     fn add(mut self, other: Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for addition");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for addition"
+        );
 
         for i in 0..N {
             self.data[i] += other.data[i];
@@ -290,7 +314,10 @@ impl<const N: usize> std::ops::Sub for Vector<N> {
     type Output = Self;
 
     fn sub(mut self, other: Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for subtraction");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for subtraction"
+        );
 
         for i in 0..N {
             self.data[i] -= other.data[i];
@@ -303,7 +330,10 @@ impl<const N: usize> std::ops::Mul for Vector<N> {
     type Output = Self;
 
     fn mul(mut self, other: Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for multiplication");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for multiplication"
+        );
 
         for i in 0..N {
             self.data[i] *= other.data[i];
@@ -317,7 +347,10 @@ impl<const N: usize> std::ops::Div for Vector<N> {
     type Output = Self;
 
     fn div(mut self, other: Self) -> Self {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for division");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for division"
+        );
 
         for i in 0..N {
             self.data[i] /= other.data[i];
@@ -331,7 +364,6 @@ impl<const N: usize> std::ops::Mul<f64> for Vector<N> {
     type Output = Self;
 
     fn mul(mut self, scalar: f64) -> Self {
-        
         for i in 0..N {
             self.data[i] *= scalar;
         }
@@ -367,7 +399,10 @@ impl<const N: usize> std::ops::Div<f64> for Vector<N> {
 //Assign operators
 impl<const N: usize> std::ops::AddAssign for Vector<N> {
     fn add_assign(&mut self, other: Self) {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for addition");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for addition"
+        );
         for i in 0..N {
             self.data[i] += other.data[i];
         }
@@ -376,7 +411,10 @@ impl<const N: usize> std::ops::AddAssign for Vector<N> {
 
 impl<const N: usize> std::ops::SubAssign for Vector<N> {
     fn sub_assign(&mut self, other: Self) {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for subtraction");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for subtraction"
+        );
         for i in 0..N {
             self.data[i] -= other.data[i];
         }
@@ -385,7 +423,10 @@ impl<const N: usize> std::ops::SubAssign for Vector<N> {
 
 impl<const N: usize> std::ops::MulAssign for Vector<N> {
     fn mul_assign(&mut self, other: Self) {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for multiplication");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for multiplication"
+        );
         for i in 0..N {
             self.data[i] *= other.data[i];
         }
@@ -394,7 +435,10 @@ impl<const N: usize> std::ops::MulAssign for Vector<N> {
 
 impl<const N: usize> std::ops::DivAssign for Vector<N> {
     fn div_assign(&mut self, other: Self) {
-        debug_assert!(self.data.len() == other.data.len(), "Vectors must have the same dimension for division");
+        debug_assert!(
+            self.data.len() == other.data.len(),
+            "Vectors must have the same dimension for division"
+        );
         for i in 0..N {
             self.data[i] /= other.data[i];
         }
@@ -416,4 +460,3 @@ impl<const N: usize> std::ops::DivAssign<f64> for Vector<N> {
         }
     }
 }
-

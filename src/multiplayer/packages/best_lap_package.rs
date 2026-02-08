@@ -9,7 +9,7 @@ pub struct BestLapPackage {
     pub time: f64,
 }
 
-impl Package for BestLapPackage {   
+impl Package for BestLapPackage {
     fn make_package_type(self) -> super::package::PackageType {
         PackageType::BestLap(self)
     }
