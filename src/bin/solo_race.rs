@@ -141,6 +141,15 @@ pub fn play_maps(vis_handle: VisHandle) {
                 WindowEvent::Press(Button::Keyboard(Key::D1)) => {
                     audio_player.start_stop();
                 }
+                WindowEvent::Press(Button::Keyboard(Key::D2)) => {
+                    audio_player.skip();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D3)) => {
+                    audio_player.next_playlist();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D4)) => {
+                    audio_player.prev_playlist();
+                }
 
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
