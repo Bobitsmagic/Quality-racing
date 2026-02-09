@@ -23,11 +23,11 @@ use quality_framework::{
         player_package::PlayerPackage
     ,
     quality_racing::{
-        car_physics::axis_turning::AxisTurning,
+        car_physics::{wiesel_physics::WieselPhysics},
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
-        user_settings::{UserSettings, GHOST_COLOR},
+        user_settings::{GHOST_COLOR, UserSettings},
         web_api,
     },
 };
@@ -103,7 +103,7 @@ pub fn play_maps(vis_handle: VisHandle) {
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0);
 
-    let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
+    let mut sim: Simmulator<WieselPhysics> = simulator::Simmulator::new(track);
     if sim.best_lap.time != f64::MAX {
         println!("Found pb ghost, sending it to server...");
         web_api::send_record(

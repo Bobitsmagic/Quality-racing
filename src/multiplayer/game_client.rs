@@ -32,8 +32,7 @@ use crate::{
     },
     multiplayer::{
         networking::{
-            self, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp,
-            CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR,
+            self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp
         },
         packages::{
             best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage,
@@ -41,7 +40,7 @@ use crate::{
         },
     },
     quality_racing::{
-        car_physics::axis_turning::AxisTurning,
+        car_physics::wiesel_physics::WieselPhysics,
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
@@ -195,7 +194,7 @@ pub fn play_maps(
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0);
 
-    let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
+    let mut sim: Simmulator<WieselPhysics> = simulator::Simmulator::new(track);
 
     let colors = [
         ColorSettings::from_color(VIOLET),
