@@ -1,5 +1,5 @@
-use rodio::OutputStream;
 use crate::audio::song::Song;
+use rodio::OutputStream;
 
 pub struct Soundboard {
     stream: OutputStream,

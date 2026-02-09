@@ -6,10 +6,7 @@ use std::{
 use piston::{Button, Key};
 use quality_framework::{
     algebra::matrix::Matrix4,
-    audio::{
-        audio_player::AudioPlayer,
-        song::Song,
-    },
+    audio::{audio_player::AudioPlayer, song::Song},
     gui::{
         camera_settings,
         colors::WHITE,
@@ -19,9 +16,7 @@ use quality_framework::{
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
     },
-    multiplayer::packages::
-        player_package::PlayerPackage
-    ,
+    multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
         car_physics::axis_turning::AxisTurning,
         control_state::ControlState,

@@ -1,5 +1,7 @@
 use std::{default, fs};
 
+use rkyv::{Archive, Deserialize, Serialize};
+
 use crate::gui::colors::RenderColor;
 
 pub type RgbColor = [u8; 3];
@@ -27,12 +29,16 @@ pub fn convert(color: &RgbColor) -> RenderColor {
     ]
 }
 
+#[derive(Debug, Archive, Deserialize, Serialize, PartialEq, Clone)]
+#[rkyv(compare(PartialEq), derive(Debug))]
 pub struct UserSettings {
     pub username: String,
     pub password: String,
     pub car_color: ColorSettings,
 }
 
+#[derive(Debug, Archive, Deserialize, Serialize, PartialEq, Clone)]
+#[rkyv(compare(PartialEq), derive(Debug))]
 pub struct ColorSettings {
     pub main_color: RenderColor,
     pub bumper_color: RenderColor,

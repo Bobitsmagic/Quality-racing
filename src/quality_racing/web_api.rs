@@ -13,10 +13,10 @@ fn hash_password(password: &str) -> u64 {
 
 fn send_async(link: String) {
     thread::spawn(move || {
-        let res = reqwest::blocking::get(link).expect("Error during request");
+        let _res = reqwest::blocking::get(link).expect("Error during request");
 
-        println!("Response: {:?} {}", res.version(), res.status());
-        println!("Headers: {:#?}\n", res.headers());
+        // println!("Response: {:?} {}", res.version(), res.status());
+        // println!("Headers: {:#?}\n", res.headers());
     });
 }
 

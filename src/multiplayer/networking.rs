@@ -126,6 +126,36 @@ pub fn find_udp_package(socket: &UdpSocket, max_duration: Duration) -> Option<Pa
     return None;
 }
 
+pub fn find_udp_package_socket(
+    socket: &UdpSocket,
+    max_duration: Duration,
+) -> Option<(PackageType, SocketAddr)> {
+    let mut data = [0; package::MAX_PACKAGE_SIZE];
+
+    let prev_timeout = socket.read_timeout().expect("Could not retrive timeout");
+    socket.set_read_timeout(Some(max_duration)).unwrap();
+
+    let ret = match socket.recv_from(&mut data) {
+        Ok((size, addr)) => {
+            let pt = PackageType::from_bytes(&data[..size]);
+            Some((pt, addr))
+        }
+        Err(error) => {
+            if error.kind() != std::io::ErrorKind::TimedOut
+                && error.kind() != std::io::ErrorKind::WouldBlock
+            {
+                panic!("Failed to collect udp package: {:?}", error);
+            } else {
+                None
+            }
+        }
+    };
+
+    socket.set_read_timeout(prev_timeout).unwrap();
+
+    return ret;
+}
+
 pub fn send_package_udp_to(package: impl Package, socket: &UdpSocket, addr: SocketAddr) {
     let pt = package.make_package_type();
     let data = pt.to_bytes();

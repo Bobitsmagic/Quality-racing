@@ -1,126 +1,91 @@
-use crate::multiplayer::networking;
-use crate::multiplayer::networking::broad_cast_udp;
-use crate::multiplayer::networking::collect_udp_packages_timed;
-use crate::multiplayer::networking::receive_package_tcp;
-use crate::multiplayer::networking::send_package_tcp;
-use crate::multiplayer::networking::send_package_udp_to;
-use crate::multiplayer::networking::SERVER_PORT;
-use crate::multiplayer::networking::UDP_TIMEOUT;
-use crate::multiplayer::networking::ZERO_ADDR;
-use crate::multiplayer::packages::best_lap_package::BestLapPackage;
-use crate::multiplayer::packages::game_setting_package::GameSettingPackage;
-use crate::multiplayer::packages::package::PackageType;
-use crate::multiplayer::packages::server_handshake_package::ServerHandshakePackage;
-use crate::multiplayer::packages::sync_package::SyncPackage;
-use core::f64;
+use rkyv::Archive;
+use rkyv::Deserialize;
+use rkyv::Serialize;
+
+use crate::multiplayer::networking::{
+    self, 
+    SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, 
+    find_udp_package_socket, send_package_tcp, send_package_udp_to};
+
+use crate::{
+    multiplayer::packages::{
+        game_setting_package::GameSettingPackage, package::PackageType, server_handshake_package::ServerHandshakePackage}, 
+    quality_racing::user_settings::ColorSettings
+};
+use std::sync::{Arc, Mutex, mpsc::{Sender, channel}};
+use std::thread;
 use std::time::Instant;
 use std::{
     net::{SocketAddr, TcpListener, TcpStream, UdpSocket},
     time::Duration,
 };
 
-const PLAYER_COUNT: u32 = 2;
-
-pub const SYNC_PACKAGE_COUNT: i32 = 1000;
-
 struct Player {
     tcp_stream: TcpStream,
-    udp_adress: SocketAddr,
-    name: String,
+    udp_address: SocketAddr,
+    info: PlayerInfo,
 }
 
-pub fn start_server() {
-    let udp_socket = UdpSocket::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT))
-        .expect("Failed to bind udp socket");
-    udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
+#[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
+#[rkyv(compare(PartialEq), derive(Debug))]
+pub struct PlayerInfo {
+    pub username: String,
+    pub car_color: ColorSettings,
+    pub id: u8,
+}
 
+type UdpList = Arc<Mutex<Vec<SocketAddr>>>;
+
+//Handles incomming new connections
+fn new_tcp_player_connections(player_sender: Sender<Player>) {
     let tcp_listener = TcpListener::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT))
         .expect("Failed to bind tcp listener");
 
-    let mut player_list = Vec::new();
+    let mut next_player_id = 0;
 
-    while player_list.len() < PLAYER_COUNT as usize {
+    loop {
         let (mut tcp_stream, adress) = tcp_listener.accept().unwrap();
-
-        let server_package = ServerHandshakePackage {
-            player_id: player_list.len() as u8,
-            player_count: PLAYER_COUNT as u8,
-        };
-
         println!("New tcp connection from {}", adress);
-
-        networking::send_package_tcp(server_package, &mut tcp_stream);
-
-        let mut udp_adress_option = None;
-
-        let mut player_name = String::new();
-
-        //UDP Handshake
-        while udp_adress_option.is_none() {
-            let packages = networking::collect_udp_packages(&udp_socket, Duration::from_millis(10));
-
-            for (package, sender_udp_adress) in packages {
-                match package {
-                    PackageType::ClientHandshake(client_package) => {
-                        if client_package.player_id == player_list.len() as u8 {
-                            udp_adress_option = Some(sender_udp_adress);
-                            player_name = client_package.player_name;
-                            break;
-                        } else {
-                            println!("Invalid player index on handshake");
-                        }
-                    }
-                    _ => (),
-                }
-            }
-        }
-
-        println!(
-            "Player {} ({}) connected tcp: {} udp: {}",
-            player_list.len() + 1,
-            player_name,
-            adress,
-            udp_adress_option.unwrap()
-        );
-
-        let player = Player {
-            tcp_stream,
-            udp_adress: udp_adress_option.unwrap(),
-            name: player_name,
+    
+        let server_package = ServerHandshakePackage {
+            player_id: next_player_id,
         };
+        networking::send_package_tcp(server_package, &mut tcp_stream);
+        
+        if let Ok(PackageType::ClientHandshake(chp)) = networking::receive_package_tcp(&mut tcp_stream) {
+            if chp.player_info.id != next_player_id {
+                println!("A player returned the wrong player id after handshake");
+                continue;
+            }
 
-        player_list.push(player);
+            let player = Player {
+                tcp_stream,
+                udp_address: chp.udp_address,
+                info: chp.player_info
+            };
+
+            player_sender.send(player).expect("Could not send player via channel");
+
+            next_player_id += 1;
+        }
+        else {
+            println!("Client did not send correct handshake package")
+        }
     }
-
-    let game_setting_package = GameSettingPackage {
-        player_names: player_list.iter().map(|p| p.name.clone()).collect(),
-    };
-    for i in 0..player_list.len() {
-        networking::send_package_tcp(game_setting_package.clone(), &mut player_list[i].tcp_stream);
-    }
-
-    play_game(player_list, &udp_socket);
 }
 
-fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
-    let player_udp_adresses = player_list
-        .iter()
-        .map(|p| p.udp_adress)
-        .collect::<Vec<SocketAddr>>();
+fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) {
+    let mut addresses = Vec::new();
+    let mut package_time_stamps = Vec::new();
 
-    sync_players(&mut player_list, server_udp_socket);
-
-    let mut package_time_stamps = vec![0.0; player_list.len()];
-
-    let mut best_lap_time = f64::MAX;
-    let mut best_lap_driver = 0;
-    let mut lap_is_dirty = false;
+    let mut time_since_last_list_update = Instant::now();
     loop {
-        let packets =
-            networking::collect_udp_packages(server_udp_socket, Duration::from_millis(10));
-
-        for (package, _) in packets {
-            match package {
+        if let Some((p, addr)) = find_udp_package_socket(&udp_socket, Duration::from_secs_f64(1.0)) {
+            match p {
+                PackageType::Sync(mut sp) => {
+                    sp.send_time = start_time.elapsed().as_secs_f64();
+                    send_package_udp_to(sp, &udp_socket, addr);
+                }
                 PackageType::Player(input_package) => {
                     if input_package.time_stamp
                         > package_time_stamps[input_package.player_id as usize]
@@ -128,83 +93,65 @@ fn play_game(mut player_list: Vec<Player>, server_udp_socket: &UdpSocket) {
                         package_time_stamps[input_package.player_id as usize] =
                             input_package.time_stamp;
 
-                        broad_cast_udp(input_package, server_udp_socket, &player_udp_adresses);
+                        networking::broad_cast_udp(input_package, &udp_socket, &addresses);
                     }
                 }
-                _ => (),
-            }
-        }
 
-        for p in player_list.iter_mut() {
-            p.tcp_stream
-                .set_read_timeout(Some(Duration::from_millis(2)))
-                .unwrap();
-
-            if let Ok(package) = receive_package_tcp(&mut p.tcp_stream) {
-                match package {
-                    PackageType::BestLap(p) => {
-                        if p.time <= best_lap_time {
-                            best_lap_time = p.time;
-                            best_lap_driver = p.player_id;
-                            lap_is_dirty = true;
-                        }
-                    }
-                    _ => {}
+                _ => {
+                    println!("Unhandled udp type: {:?}", p)
                 }
             }
         }
 
-        if lap_is_dirty {
-            lap_is_dirty = false;
-            let package = BestLapPackage {
-                player_id: best_lap_driver,
-                time: best_lap_time,
-            };
+        if time_since_last_list_update.elapsed().as_millis() > 100 {
+            time_since_last_list_update = Instant::now();
 
-            for p in player_list.iter_mut() {
-                send_package_tcp(package.clone(), &mut p.tcp_stream);
-            }
+            addresses = player_list.lock().unwrap().clone();
+            package_time_stamps = vec![0.0; addresses.len()];
         }
-
-        // println!("kek");
     }
 }
 
-fn sync_players(player_list: &mut Vec<Player>, server_udp_socket: &UdpSocket) {
+pub fn start_server() {
     let start_time = Instant::now();
 
-    let mut estimated_pings = vec![0.0; player_list.len()];
+    let udp_socket = UdpSocket::bind(format!("{}:{}", ZERO_ADDR, SERVER_PORT))
+        .expect("Failed to bind udp socket");
+    udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
-    for it in 0..10 {
-        for player_index in 0..player_list.len() {
-            let package = SyncPackage {
-                send_time: start_time.elapsed().as_secs_f64(),
-                ping: estimated_pings[player_index],
-                player_id: player_index as u8,
-                iteration_id: it,
+
+    let udp_list = Arc::new(Mutex::new(Vec::new()));
+    let tcp_list = Arc::new(Mutex::new(Vec::new()));
+    let settings_list = Arc::new(Mutex::new(Vec::new()));
+
+    let ptr = udp_list.clone();
+    thread::spawn(move || {
+        udp_thread(udp_socket, start_time, ptr);
+    });
+
+    let (player_sender, player_receiver) = channel();
+    thread::spawn(move || {
+        new_tcp_player_connections(player_sender);
+    });
+
+    loop {
+        if let Ok(Player{udp_address, info, tcp_stream}) = player_receiver.try_recv() {
+            udp_list.lock().expect("Could not lock udp list").push(udp_address);
+
+            let mut player_list = settings_list.lock().expect("Could not lock settings list");
+            player_list.push(info);
+            let local_list = player_list.clone();
+            drop(player_list);
+            
+            let package = GameSettingPackage {
+                player_settings: local_list
             };
-
-            send_package_udp_to(
-                package,
-                server_udp_socket,
-                player_list[player_index].udp_adress,
-            );
-        }
-
-        for (pt, t) in
-            collect_udp_packages_timed(server_udp_socket, Duration::from_millis(250), &start_time)
-        {
-            match pt {
-                PackageType::Sync(p) => {
-                    if it == p.iteration_id {
-                        let ping = t - p.send_time;
-                        estimated_pings[p.player_id as usize] = ping;
-                    }
-                }
-                _ => {}
+            
+            let mut tcp = tcp_list.lock().expect("Could not lock tcp list");
+            tcp.push(tcp_stream);
+            for stream in tcp.iter_mut() {
+                send_package_tcp(package.clone(), stream);
             }
         }
     }
-
-    println!("Estimated ping: {:?}", estimated_pings);
 }
