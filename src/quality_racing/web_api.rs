@@ -11,13 +11,14 @@ fn hash_password(password: &str) -> u64 {
     return s.finish();
 }
 
-fn send_async(link: String) {
-    thread::spawn(move || {
-        let res = reqwest::blocking::get(link).expect("Error during request");
+fn send_async(_: String) {
 
-        println!("Response: {:?} {}", res.version(), res.status());
-        println!("Headers: {:#?}\n", res.headers());
-    });
+    // thread::spawn(move || {
+    //     let res = reqwest::blocking::get(link).expect("Error during request");
+
+    //     println!("Response: {:?} {}", res.version(), res.status());
+    //     println!("Headers: {:#?}\n", res.headers());
+    // });
 }
 
 pub fn send_record(user_name: String, password: String, track_name: String, time: f64) {
