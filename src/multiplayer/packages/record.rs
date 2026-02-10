@@ -1,9 +1,7 @@
 use core::f64;
 use std::fs;
 
-use crate::
-    quality_racing::{car::CarState, control_state::ControlState}
-;
+use crate::quality_racing::{car::CarState, control_state::ControlState};
 use rkyv::{deserialize, rancor::Error, Archive, Deserialize, Serialize};
 #[derive(Archive, Deserialize, Serialize, Clone, Debug)]
 pub struct Record {

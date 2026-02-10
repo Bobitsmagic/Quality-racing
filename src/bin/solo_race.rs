@@ -6,10 +6,7 @@ use std::{
 use piston::{Button, Key};
 use quality_framework::{
     algebra::matrix::Matrix4,
-    audio::{
-        audio_player::AudioPlayer,
-        song::Song,
-    },
+    audio::{audio_player::AudioPlayer, song::Song},
     gui::{
         camera_settings,
         colors::WHITE,
@@ -19,9 +16,7 @@ use quality_framework::{
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
     },
-    multiplayer::packages::
-        player_package::PlayerPackage
-    ,
+    multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
         car_physics::axis_turning::AxisTurning,
         control_state::ControlState,
@@ -125,8 +120,6 @@ pub fn play_maps(vis_handle: VisHandle) {
         sim.car
             .render_minimap_circle(user_settings.car_color.main_color.clone()),
     )];
-
-    audio_player.start_stop();
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
@@ -242,7 +235,7 @@ pub fn play_maps(vis_handle: VisHandle) {
         }
 
         if sim.bonk {
-            audio_player.sound_board.play_sound(&bonk_song, 1.0);
+            audio_player.sound_board.play_sound_async(&bonk_song, 1.0);
         }
 
         let mut player_states = vec![PlayerPackage {

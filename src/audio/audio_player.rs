@@ -5,6 +5,8 @@ use crate::audio::{song::Song, soundboard::Soundboard};
 pub struct AudioPlayer {
     pub sound_board: Soundboard,
     songs: Vec<Song>,
+    song_index: usize,
+    playlist_index: usize,
 }
 
 impl AudioPlayer {
@@ -23,15 +25,31 @@ impl AudioPlayer {
         AudioPlayer {
             sound_board: Soundboard::new(),
             songs: song_list,
+            song_index: 1,
+            playlist_index: 0,
         }
     }
 
     pub fn start_stop(&mut self) {
-        self.sound_board.play_sound(&self.songs[1], 0.2);
+        if self.sound_board.current_sink.empty() {
+            self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
+        } else {
+            if self.sound_board.current_sink.is_paused() {
+                self.sound_board.current_sink.play();
+            } else {
+                self.sound_board.current_sink.pause();
+            }
+        }
     }
 
     pub fn skip(&mut self) {
-        todo!()
+        self.sound_board.stop_sound();
+        self.song_index += 1;
+        if self.songs.len() == self.song_index {
+            self.song_index = 1
+        }
+        self.sound_board
+            .play_sound_sync(&self.songs[self.song_index], 0.2);
     }
 
     pub fn next_playlist(&mut self) {}

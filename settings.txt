@@ -1,4 +1,4 @@
-username: Bobitsmagic
+username: SirGlaskopf
 password: my_secret_password
 main_color: [50 0 200]
 bumper_color: [20 0 100]
