@@ -231,7 +231,7 @@ fn race_info(
 }
 
 pub fn update_render_state(
-    player_index: usize,
+    player_id: u8,
     player_states: &Vec<PlayerPackage>,
     sim: &Simmulator<AxisTurning>,
     control_state: &ControlState,
@@ -267,7 +267,7 @@ pub fn update_render_state(
     //Set car model matrices
     //Set car minimap positions
     for i in 0..player_states.len() {
-        if cam_up.y() == 0.99 && i == player_index {
+        if cam_up.y() == 0.99 && player_states[i].player_id == player_id {
             render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleStrip;
         } else {
             render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleList;

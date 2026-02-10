@@ -10,7 +10,7 @@ use super::package::{Package, PackageType};
 #[rkyv(compare(PartialEq), derive(Debug))]
 pub struct ClientHandshakePackage {
     pub player_info: PlayerInfo,
-    pub udp_address: SocketAddr
+    pub udp_address: SocketAddr,
 }
 
 impl Package for ClientHandshakePackage {

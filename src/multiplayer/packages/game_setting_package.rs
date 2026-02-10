@@ -1,6 +1,6 @@
 use rkyv::{Archive, Deserialize, Serialize};
 
-use crate::{multiplayer::game_server::PlayerInfo};
+use crate::multiplayer::game_server::PlayerInfo;
 
 use super::package::{Package, PackageType};
 

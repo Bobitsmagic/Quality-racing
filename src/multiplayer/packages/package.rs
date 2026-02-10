@@ -9,7 +9,7 @@ use crate::multiplayer::packages::{
     server_handshake_package::ServerHandshakePackage, sync_package::SyncPackage,
 };
 
-pub const MAX_PACKAGE_SIZE: usize = 512;
+pub const MAX_PACKAGE_SIZE: usize = 1024;
 pub const NETWORKING_VERSION: u8 = 50;
 
 pub trait Package {
@@ -49,7 +49,12 @@ impl PackageType {
         data.extend_from_slice(&rkyv::to_bytes::<Error>(self).unwrap());
         data.push(NETWORKING_VERSION);
 
-        assert!(data.len() <= MAX_PACKAGE_SIZE);
+        assert!(
+            data.len() <= MAX_PACKAGE_SIZE,
+            "Package is too large ({} bytes) \n{:?}",
+            data.len(),
+            self
+        );
         return data;
     }
 

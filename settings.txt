@@ -1,6 +1,6 @@
 username: Bobitsmagic
 password: my_secret_password
-main_color: [50 0 200]
+main_color: [50 200 200]
 bumper_color: [20 0 100]
 spoiler_color: [250 50 50]
 rim_color: [200 200 200]

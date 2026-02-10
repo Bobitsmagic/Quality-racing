@@ -1,26 +1,30 @@
 use std::{
     io,
-    net::{SocketAddr, TcpStream, UdpSocket},
+    net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket},
     str::FromStr,
-    sync::mpsc::{channel, Receiver, Sender},
+    sync::mpsc::{Receiver, Sender, channel},
     thread,
     time::{Duration, Instant},
 };
 
 use crate::{
     multiplayer::{
-        game_server::PlayerInfo, networking::{
-            self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, TCP_TIMEOUT, UDP_TIMEOUT, ZERO_ADDR, collect_udp_packages_timed, receive_package_tcp, send_package_tcp, send_package_type_tcp, send_package_udp
-        }, packages::{
+        game_server::PlayerInfo,
+        networking::{
+            self, collect_udp_packages_timed, receive_package_tcp, send_package_tcp,
+            send_package_type_tcp, send_package_udp, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT,
+            TCP_TIMEOUT, UDP_TIMEOUT, ZERO_ADDR,
+        },
+        packages::{
             client_handshake_package::ClientHandshakePackage, package::PackageType,
-            sync_package::SyncPackage,
-        }
+            player_package::PlayerPackage, sync_package::SyncPackage,
+        },
     },
     quality_racing::user_settings::UserSettings,
 };
 
 pub struct ServerConnectionHandler {
-    udp_socket: UdpSocket,
+    pub udp_socket: UdpSocket,
     pub tcp_sender: Sender<PackageType>,
     pub tcp_receiver: Receiver<PackageType>,
     pub user_id: u8,
@@ -29,7 +33,7 @@ pub struct ServerConnectionHandler {
 impl ServerConnectionHandler {
     pub fn new(player_settings: &UserSettings) -> Result<ServerConnectionHandler, io::Error> {
         //Connect udp
-        let addrs = (0..4)
+        let addrs = (0..10)
             .map(|i| {
                 SocketAddr::from_str(&format!("{}:{}", ZERO_ADDR, CLIENT_PORT_START + i)).unwrap()
             })
@@ -40,23 +44,37 @@ impl ServerConnectionHandler {
             .expect("Failed to connect udp socket to server");
         udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
+        println!("Connected udp");
         //Connect tcp
-        let mut tcp_stream = TcpStream::connect(format!("{}:{}", SERVER_ADDR, SERVER_PORT))?;
+
+        let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?.collect();
+        let sa = SocketAddr::new(ips[1], SERVER_PORT);        
+        let mut tcp_stream = TcpStream::connect_timeout(&sa, Duration::from_millis(5000))?;
+
         tcp_stream
             .set_read_timeout(Some(TCP_TIMEOUT))
             .expect("Could not set tcp read timeout");
 
-        let user_id = if let Ok(PackageType::ServerHandshake(package)) = networking::receive_package_tcp(&mut tcp_stream) {
+        println!("Connected tcp");
+        let user_id = if let Ok(PackageType::ServerHandshake(package)) =
+            networking::receive_package_tcp(&mut tcp_stream)
+        {
             let client_handshake = ClientHandshakePackage {
-                udp_address: udp_socket.local_addr().expect("Could not retreive local udp address"),
-                player_info: PlayerInfo { username: player_settings.username.clone(), car_color: player_settings.car_color.clone(), id: package.player_id },
+                udp_address: udp_socket
+                    .local_addr()
+                    .expect("Could not retreive local udp address"),
+                player_info: PlayerInfo {
+                    username: player_settings.username.clone(),
+                    car_color: player_settings.car_color.clone(),
+                    id: package.player_id,
+                },
             };
 
+            println!("Received server handshake package");
             send_package_tcp(client_handshake, &mut tcp_stream);
-
+            println!("Sent client handshake package");
             package.player_id
-        }
-        else {
+        } else {
             panic!("Did not receive server handshake")
         };
 
@@ -73,6 +91,20 @@ impl ServerConnectionHandler {
             tcp_sender,
             user_id: user_id,
         })
+    }
+
+    pub fn start_udp_listener(&self) -> Receiver<PackageType> {
+        let (sender, receiver) = channel();
+
+        let new_socket = self
+            .udp_socket
+            .try_clone()
+            .expect("Could not clone udp socket for listener");
+        thread::spawn(move || {
+            udp_handler(new_socket, sender);
+        });
+
+        receiver
     }
 
     pub fn sync_request(&self) -> Option<Instant> {
@@ -113,7 +145,7 @@ impl ServerConnectionHandler {
                             println!("Oh no");
                         }
                     }
-                    x => panic!("Received incorrect package type while syncing {:?}", x),
+                    _ => {},
                 }
             }
         }
@@ -130,7 +162,7 @@ fn tcp_handler(
     tcp_stream
         .set_read_timeout(Some(Duration::from_millis(10)))
         .expect("Could not set read timeout");
-    
+
     loop {
         if let Ok(p) = receive_package_tcp(&mut tcp_stream) {
             tcp_sender.send(p).expect("Channel closed");
@@ -138,6 +170,14 @@ fn tcp_handler(
 
         if let Ok(p) = tcp_receiver.try_recv() {
             send_package_type_tcp(p, &mut tcp_stream);
+        }
+    }
+}
+
+fn udp_handler(socket: UdpSocket, sender: Sender<PackageType>) {
+    loop {
+        if let Some(p) = networking::find_udp_package(&socket, Duration::from_millis(1000)) {
+            sender.send(p).unwrap();
         }
     }
 }
