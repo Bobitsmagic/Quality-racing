@@ -143,6 +143,12 @@ pub fn play_maps(vis_handle: VisHandle) {
                 WindowEvent::Press(Button::Keyboard(Key::D4)) => {
                     audio_player.prev_playlist();
                 }
+                WindowEvent::Press(Button::Keyboard(Key::PageUp)) => {
+                    audio_player.increase_volume();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::PageDown)) => {
+                    audio_player.decrease_volume();
+                }
 
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
@@ -183,6 +189,9 @@ pub fn play_maps(vis_handle: VisHandle) {
                 }
                 WindowEvent::Press(Button::Keyboard(Key::C)) => {
                     cam_index = (cam_index + 1) % camera_settings::ALL_CAMS.len();
+                }
+                WindowEvent::Press(Button::Keyboard(k)) => {
+                    println!("You pressed {:?}", k);
                 }
                 _ => {}
             }
