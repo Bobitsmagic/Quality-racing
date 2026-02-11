@@ -43,7 +43,7 @@ fn main() {
 
 pub fn play_maps(vis_handle: VisHandle) {
     let mut audio_player = AudioPlayer::new();
-    let bonk_song = Song::load("assets/audios/bonk_hans.mp3");
+    let bonk_song = Song::load("assets/audios/soundeffects/bonk_hans.mp3");
     let user_settings = UserSettings::load("settings.txt");
 
     web_api::send_user(
@@ -152,6 +152,10 @@ pub fn play_maps(vis_handle: VisHandle) {
                 WindowEvent::Press(Button::Keyboard(Key::PageDown)) => {
                     audio_player.decrease_volume();
                 }
+                WindowEvent::Press(Button::Keyboard(Key::Insert)) => {
+                    audio_player.check_if_empty();
+                }
+                
 
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
