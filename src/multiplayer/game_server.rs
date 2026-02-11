@@ -100,6 +100,9 @@ fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) 
                     send_package_udp_to(sp, &udp_socket, addr);
                 }
                 PackageType::Player(input_package) => {
+                    if !addresses.contains(&addr) {
+                        addresses.push(addr);
+                    }
                     
                     let id = input_package.player_id;
                     let prev_time = if let Some(value) = package_time_stamps.get(&id) {
