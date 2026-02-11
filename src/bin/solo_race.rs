@@ -138,9 +138,12 @@ pub fn play_maps(vis_handle: VisHandle) {
                     audio_player.skip();
                 }
                 WindowEvent::Press(Button::Keyboard(Key::D3)) => {
-                    audio_player.next_playlist();
+                    audio_player.rewind();
                 }
                 WindowEvent::Press(Button::Keyboard(Key::D4)) => {
+                    audio_player.next_playlist();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D5)) => {
                     audio_player.prev_playlist();
                 }
                 WindowEvent::Press(Button::Keyboard(Key::PageUp)) => {

@@ -2,12 +2,14 @@ use std::fs;
 
 use crate::audio::{song::Song, soundboard::Soundboard};
 
+static DELTA_VOLUME: f32 = 0.02;
+
 pub struct AudioPlayer {
     pub sound_board: Soundboard,
     songs: Vec<Song>,
     song_index: usize,
     playlist_index: usize,
-    volume_val: f32,
+    volume: f32,
 }
 
 impl AudioPlayer {
@@ -28,13 +30,13 @@ impl AudioPlayer {
             songs: song_list,
             song_index: 1,
             playlist_index: 0,
-            volume_val: 0.2,
+            volume: 0.2,
         }
     }
 
     pub fn start_stop(&mut self) {
         if self.sound_board.current_sink.empty() {
-            self.sound_board.play_sound_sync(&self.songs[self.song_index], self.volume_val);
+            self.sound_board.play_sound_sync(&self.songs[self.song_index], self.volume);
         } else {
             if self.sound_board.current_sink.is_paused() {
                 self.sound_board.current_sink.play();
@@ -42,6 +44,7 @@ impl AudioPlayer {
                 self.sound_board.current_sink.pause();
             }
         }
+        println!("Songs in queue: {}", self.sound_board.current_sink.len());
     }
 
     pub fn skip(&mut self) {
@@ -53,23 +56,30 @@ impl AudioPlayer {
         self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
     }
 
+    pub fn rewind(&mut self) {
+        self.sound_board.stop_sound();
+        self.song_index -= 1;
+        if self.song_index == 0 {
+            self.song_index = self.songs.len()-1
+        }
+        self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
+    }
+
+    pub fn check_if_empty(&mut self) {
+        if self.sound_board.current_sink.empty() {
+            
+        }
+    }
+
     pub fn next_playlist(&mut self) {}
 
     pub fn prev_playlist(&mut self) {}
 
     pub fn increase_volume(&mut self) {
-        self.volume_val += 0.05;
-        if self.volume_val >= 1.0 {
-            self.volume_val = 1.0
-        }
-        self.sound_board.current_sink.set_volume(self.volume_val);
+        self.sound_board.current_sink.set_volume((self.volume + DELTA_VOLUME).clamp(0.0, 1.0));
     }
 
     pub fn decrease_volume(&mut self) {
-        self.volume_val -= 0.05;
-        if self.volume_val <= 0.0 {
-            self.volume_val = 0.0
-        }
-        self.sound_board.current_sink.set_volume(self.volume_val);
+        self.sound_board.current_sink.set_volume((self.volume - DELTA_VOLUME).clamp(0.0, 1.0));
     }
 }
