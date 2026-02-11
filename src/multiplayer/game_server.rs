@@ -1,3 +1,4 @@
+use nalgebra_glm::value_ptr;
 use rkyv::Archive;
 use rkyv::Deserialize;
 use rkyv::Serialize;
@@ -14,6 +15,8 @@ use crate::{
     },
     quality_racing::user_settings::ColorSettings,
 };
+use std::collections::HashMap;
+use std::io::Error;
 use std::sync::{
     mpsc::{channel, Sender},
     Arc, Mutex,
@@ -85,7 +88,7 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
 
 fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) {
     let mut addresses = Vec::new();
-    let mut package_time_stamps = Vec::new();
+    let mut package_time_stamps = HashMap::new();
 
     let mut time_since_last_list_update = Instant::now();
     loop {
@@ -97,14 +100,18 @@ fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) 
                     send_package_udp_to(sp, &udp_socket, addr);
                 }
                 PackageType::Player(input_package) => {
-                    addresses = player_list.lock().unwrap().clone();
-                    package_time_stamps = vec![0.0; addresses.len()];
                     
-                    if input_package.time_stamp
-                    > package_time_stamps[input_package.player_id as usize]
-                    {
-                        package_time_stamps[input_package.player_id as usize] =
-                            input_package.time_stamp;
+                    let id = input_package.player_id;
+                    let prev_time = if let Some(value) = package_time_stamps.get(&id) {
+                        *value
+                    }
+                    else {
+                        package_time_stamps.insert(id, 0.0);
+                        0.0
+                    };
+                    
+                    if input_package.time_stamp > prev_time {
+                        *package_time_stamps.get_mut(&id).expect("This should not happen") = input_package.time_stamp;
 
                         // println!("Received from: {:?}" , addr);
 
@@ -123,10 +130,11 @@ fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) 
             }
         }
 
-        // if time_since_last_list_update.elapsed().as_millis() > 100 {
-        //     time_since_last_list_update = Instant::now();
-
-        // }
+        if time_since_last_list_update.elapsed().as_millis() > 100 {
+            time_since_last_list_update = Instant::now();
+            addresses = player_list.lock().unwrap().clone();
+            package_time_stamps.clear();
+        }
     }
 }
 
@@ -138,20 +146,26 @@ pub fn start_server() {
     udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
     let udp_list = Arc::new(Mutex::new(Vec::new()));
-    let tcp_list = Arc::new(Mutex::new(Vec::new()));
-    let settings_list = Arc::new(Mutex::new(Vec::new()));
-
     let ptr = udp_list.clone();
     thread::spawn(move || {
         udp_thread(udp_socket, start_time, ptr);
     });
-
+    
     let (player_sender, player_receiver) = channel();
     thread::spawn(move || {
         new_tcp_player_connections(player_sender);
     });
+    
+    let mut tcp_list = Vec::new();
+    let mut player_list = Vec::new();
 
+    let mut time_since_online_check = Instant::now();
     loop {
+        if time_since_online_check.elapsed().as_millis() > 5000 {
+            time_since_online_check = Instant::now();
+            check_player_online(&udp_list, &mut tcp_list, &mut player_list);
+        }
+
         if let Ok(Player {
             udp_address,
             info,
@@ -163,20 +177,45 @@ pub fn start_server() {
                 .expect("Could not lock udp list")
                 .push(udp_address);
 
-            let mut player_list = settings_list.lock().expect("Could not lock settings list");
+            
             player_list.push(info);
-            let local_list = player_list.clone();
-            drop(player_list);
+            tcp_list.push(tcp_stream);
 
-            let package = GameSettingPackage {
-                player_settings: local_list,
-            };
-
-            let mut tcp = tcp_list.lock().expect("Could not lock tcp list");
-            tcp.push(tcp_stream);
-            for stream in tcp.iter_mut() {
-                send_package_tcp(package.clone(), stream);
+            if update_player_lists(&mut tcp_list, &player_list).is_err() {
+                check_player_online(&udp_list, &mut tcp_list, &mut player_list);
             }
         }
     }
 }
+
+fn update_player_lists(tcp_list: &mut Vec<TcpStream>, player_list: &Vec<PlayerInfo>) -> Result<(), Error> {
+    let package = GameSettingPackage {
+        player_settings: player_list.clone(),
+    };
+
+    for stream in tcp_list.iter_mut() {
+        send_package_tcp(package.clone(), stream)?;
+    }
+
+    return Ok(());
+}
+
+fn check_player_online(udp_list: &Arc<Mutex<Vec<SocketAddr>>>, tcp_list: &mut Vec<TcpStream>, player_list: &mut Vec<PlayerInfo>) {
+    let handshake = ServerHandshakePackage { player_id: 255};
+    let mut player_removed = false;
+    for i in (0..tcp_list.len()).rev() {
+        if !send_package_tcp(handshake.clone(), &mut tcp_list[i]).is_ok() {
+            udp_list.lock().expect("Could not lock udp list").remove(i);
+            tcp_list.remove(i);
+            player_list.remove(i);
+            player_removed = true;
+            println!("Removed player {i}");
+        }
+    }
+
+    if player_removed {
+        if update_player_lists(tcp_list, player_list).is_err() {
+            check_player_online(udp_list, tcp_list, player_list);
+        }
+    }
+}   

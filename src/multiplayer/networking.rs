@@ -1,5 +1,5 @@
 use std::{
-    io::{self, Read, Write},
+    io::{self, Error, Read, Write},
     net::{SocketAddr, TcpStream, UdpSocket},
     time::{Duration, Instant},
 };
@@ -14,15 +14,13 @@ pub const ZERO_ADDR: &str = "0.0.0.0";
 pub const UDP_TIMEOUT: Duration = Duration::from_millis(1);
 pub const TCP_TIMEOUT: Duration = Duration::from_millis(1000);
 
-pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) {
+pub fn send_package_tcp(package: impl Package, stream: &mut TcpStream) -> Result<(), Error> {
     let pt = package.make_package_type();
     let data = pt.to_bytes();
 
     // println!("Sending: {:?}", data);
 
-    stream
-        .write_all(&data)
-        .expect(&format!("Failed to send package {:?}", pt));
+    return stream.write_all(&data);
 }
 
 pub fn send_package_type_tcp(pt: PackageType, stream: &mut TcpStream) {

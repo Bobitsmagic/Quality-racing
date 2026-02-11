@@ -10,7 +10,7 @@ use crate::multiplayer::packages::{
 };
 
 pub const MAX_PACKAGE_SIZE: usize = 1024;
-pub const NETWORKING_VERSION: u8 = 50;
+pub const NETWORKING_VERSION: u8 = 100;
 
 pub trait Package {
     fn make_package_type(self) -> PackageType;

@@ -169,6 +169,7 @@ fn tcp_handler(
         }
 
         if let Ok(p) = tcp_receiver.try_recv() {
+            println!("Received {:?}", p);
             send_package_type_tcp(p, &mut tcp_stream);
         }
     }
