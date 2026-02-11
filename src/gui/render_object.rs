@@ -3,6 +3,7 @@ use std::fs::{self};
 
 use gfx::Primitive;
 use gfx_device_gl::Resources;
+use graphics::color::gamma_srgb_to_linear;
 use piston_window::PistonWindow;
 
 use crate::algebra::vector::Vector3;
@@ -264,7 +265,8 @@ impl Object3D {
                             // let scale = 0.3;
                             // let p = [y * scale, -x * scale - 0.1, -z * scale];
 
-                            Vertex::new_with_normal(p, color, n)
+                            let c = gamma_srgb_to_linear(color);
+                            Vertex::new_with_normal(p, c, n)
                         })
                         .collect::<Vec<_>>();
 
