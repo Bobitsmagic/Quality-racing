@@ -1,6 +1,6 @@
 use std::{
     io,
-    net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket},
+    net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket},
     str::FromStr,
     sync::mpsc::{Receiver, Sender, channel},
     thread,
@@ -44,18 +44,24 @@ impl ServerConnectionHandler {
             .expect("Failed to connect udp socket to server");
         udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
-        println!("Connected udp");
+        println!("Bound udp socket");
         //Connect tcp
+        
+        let mut start_time = Instant::now();
+        let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?.filter(|add| matches!(add,  IpAddr::V4(_))).collect();
+        println!("Dns lookup in {:?}", start_time.elapsed());
+        let sa = SocketAddr::new(ips[0], SERVER_PORT);        
 
-        let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?.collect();
-        let sa = SocketAddr::new(ips[1], SERVER_PORT);        
+        start_time = Instant::now();
         let mut tcp_stream = TcpStream::connect_timeout(&sa, Duration::from_millis(5000))?;
+        println!("Tcp connection in {:?}", start_time.elapsed());
+        
 
         tcp_stream
             .set_read_timeout(Some(TCP_TIMEOUT))
             .expect("Could not set tcp read timeout");
 
-        println!("Connected tcp");
+        println!("Connected tcp to server");
         let user_id = if let Ok(PackageType::ServerHandshake(package)) =
             networking::receive_package_tcp(&mut tcp_stream)
         {
