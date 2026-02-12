@@ -27,6 +27,7 @@ impl Soundboard {
     pub fn play_sound_sync(&mut self, song: &Song, volume: f32) {
         self.current_sink = rodio::play(&self.stream.mixer(), song.get_buf_reader()).unwrap();
         self.current_sink.set_volume(volume);
+        println!("Playing {} by {}",song.title,song.artist)
     }
 
     pub fn stop_sound(&mut self) {

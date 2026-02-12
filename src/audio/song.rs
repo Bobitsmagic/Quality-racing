@@ -6,8 +6,8 @@ use std::{
 use seek_bufread::BufReader;
 
 pub struct Song {
-    _title: String,
-    _artist: String,
+    pub title: String,
+    pub artist: String,
     data: Vec<u8>,
 }
 
@@ -36,8 +36,8 @@ impl Song {
         let data = fs::read(path).expect(&format!("Could not load song ({})", path));
 
         return Song {
-            _title: title_artist[0].to_owned(),
-            _artist: title_artist[1].to_owned(),
+            title: title_artist[0].to_owned(),
+            artist: title_artist[1].to_owned(),
             data,
         };
     }

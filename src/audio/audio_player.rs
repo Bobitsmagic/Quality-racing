@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 
 use crate::audio::{song::Song, soundboard::Soundboard};
 
@@ -10,6 +11,7 @@ pub struct AudioPlayer {
     song_index: usize,
     playlist_index: usize,
     volume: f32,
+    was_activated: bool,
 }
 
 impl AudioPlayer {
@@ -31,12 +33,21 @@ impl AudioPlayer {
             song_index: 0,
             playlist_index: 0,
             volume: 0.2,
+            was_activated: false,
+        }
+    }
+
+    pub fn update(&mut self) {
+        if self.sound_board.current_sink.empty() && self.was_activated{
+            self.skip();
         }
     }
 
     pub fn start_stop(&mut self) {
+        self.was_activated = true;
         if self.sound_board.current_sink.empty() {
             self.sound_board.play_sound_sync(&self.songs[self.song_index], self.volume);
+ 
         } else {
             if self.sound_board.current_sink.is_paused() {
                 self.sound_board.current_sink.play();
@@ -44,7 +55,6 @@ impl AudioPlayer {
                 self.sound_board.current_sink.pause();
             }
         }
-        println!("Songs in queue: {}", self.sound_board.current_sink.len());
     }
 
     pub fn skip(&mut self) {

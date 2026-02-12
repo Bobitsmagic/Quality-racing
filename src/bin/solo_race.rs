@@ -129,6 +129,8 @@ pub fn play_maps(vis_handle: VisHandle) {
         let window_width = ws.width as f64;
         let window_height = ws.height as f64;
 
+        audio_player.update();
+
         while let Some(e) = vis_handle.recive_window_event() {
             match e {
                 WindowEvent::Press(Button::Keyboard(Key::D1)) => {
