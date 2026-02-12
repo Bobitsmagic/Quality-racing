@@ -1,4 +1,3 @@
-use nalgebra_glm::value_ptr;
 use rkyv::Archive;
 use rkyv::Deserialize;
 use rkyv::Serialize;

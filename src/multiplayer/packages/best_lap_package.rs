@@ -1,4 +1,4 @@
-use std::{default, f64};
+use std::f64;
 
 use rkyv::{Archive, Deserialize, Serialize};
 

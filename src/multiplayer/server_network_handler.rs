@@ -1,6 +1,6 @@
 use std::{
     io,
-    net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket},
+    net::{IpAddr, SocketAddr, TcpStream, UdpSocket},
     str::FromStr,
     sync::mpsc::{Receiver, Sender, channel},
     thread,
@@ -16,8 +16,7 @@ use crate::{
             TCP_TIMEOUT, UDP_TIMEOUT, ZERO_ADDR,
         },
         packages::{
-            client_handshake_package::ClientHandshakePackage, package::PackageType,
-            player_package::PlayerPackage, sync_package::SyncPackage,
+            client_handshake_package::ClientHandshakePackage, package::PackageType, sync_package::SyncPackage,
         },
     },
     quality_racing::user_settings::UserSettings,
@@ -77,7 +76,7 @@ impl ServerConnectionHandler {
             };
 
             println!("Received server handshake package");
-            send_package_tcp(client_handshake, &mut tcp_stream);
+            send_package_tcp(client_handshake, &mut tcp_stream).expect("Could not send client handshake");
             println!("Sent client handshake package");
             package.player_id
         } else {
