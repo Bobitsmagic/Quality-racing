@@ -5,14 +5,14 @@ use std::{
 
 use piston::{Button, Key};
 use quality_framework::{
-    algebra::matrix::Matrix4,
+    algebra::{matrix::Matrix4, vector::Vector2},
     audio::{audio_player::AudioPlayer, song::Song},
     gui::{
         camera_settings,
         colors::WHITE,
         frame_timer::FrameTimer,
         hud::{self},
-        render_object::Object3D,
+        render_object::{Align, Object2D, Object3D, TextAlign},
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
     },
@@ -22,7 +22,7 @@ use quality_framework::{
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
-        user_settings::{UserSettings, GHOST_COLOR},
+        user_settings::{GHOST_COLOR, UserSettings},
         web_api,
     },
 };
@@ -288,6 +288,8 @@ pub fn play_maps(vis_handle: VisHandle) {
         let camera_settings =
             camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
 
+
+
         hud::update_render_state(
             0,
             &player_states,
@@ -299,7 +301,18 @@ pub fn play_maps(vis_handle: VisHandle) {
             &minimap_ptr,
             window_width,
             window_height,
-            vec![],
+            vec![
+                Object2D::Text {
+                    text: audio_player.get_current_song_info(),
+                    pos: Vector2::new(10.0, window_height / 2.0),
+                    color: WHITE,
+                    font_size: 40,
+                    text_align: TextAlign {
+                        vertical: Align::Max,
+                        horizontal: Align::Min,
+                    },
+                }
+            ],
         );
 
         frame_timer.wait();

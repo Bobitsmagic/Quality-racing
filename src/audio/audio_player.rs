@@ -37,6 +37,11 @@ impl AudioPlayer {
         }
     }
 
+    pub fn get_current_song_info(&self) -> String {
+        let s = &self.songs[self.song_index];
+        format!("Now playing {} by {}", s.title, s.artist)
+    }
+
     pub fn update(&mut self) {
         if self.sound_board.current_sink.empty() && self.was_activated{
             self.skip();
