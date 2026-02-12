@@ -28,6 +28,10 @@ pub fn send_package_type_tcp(pt: PackageType, stream: &mut TcpStream) {
 
     // println!("Sending: {:?}", data);
 
+    if data.len() == 0 {
+        println!("Oh no this should not happen");
+    }
+
     stream
         .write_all(&data)
         .expect(&format!("Failed to send package {:?}", pt));

@@ -3,11 +3,13 @@ use rkyv::Archive;
 use rkyv::Deserialize;
 use rkyv::Serialize;
 
+use crate::multiplayer::networking::receive_package_tcp;
 use crate::multiplayer::networking::{
     self, find_udp_package_socket, send_package_tcp, send_package_udp_to, SERVER_PORT, UDP_TIMEOUT,
     ZERO_ADDR,
 };
 
+use crate::multiplayer::packages::best_lap_package::BestLapPackage;
 use crate::{
     multiplayer::packages::{
         game_setting_package::GameSettingPackage, package::PackageType,
@@ -58,7 +60,11 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
         let server_package = ServerHandshakePackage {
             player_id: next_player_id,
         };
-        networking::send_package_tcp(server_package, &mut tcp_stream);
+        
+        if networking::send_package_tcp(server_package, &mut tcp_stream).is_err() {
+            println!("Could not send server handshake package");
+            continue;
+        }
 
         if let Ok(PackageType::ClientHandshake(chp)) =
             networking::receive_package_tcp(&mut tcp_stream)
@@ -68,12 +74,15 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
                 continue;
             }
 
+            tcp_stream.set_read_timeout(Some(Duration::from_millis(100))).expect("Could not set tcp time out");
+
             let udp_add = SocketAddr::new(adress.ip(), chp.udp_address.port());
             let player = Player {
                 tcp_stream,
                 udp_address: udp_add,
                 info: chp.player_info,
             };
+
 
             player_sender
                 .send(player)
@@ -163,6 +172,9 @@ pub fn start_server() {
     let mut player_list = Vec::new();
 
     let mut time_since_online_check = Instant::now();
+    
+    let mut best_lap = BestLapPackage::default();   
+
     loop {
         if time_since_online_check.elapsed().as_millis() > 5000 {
             time_since_online_check = Instant::now();
@@ -172,7 +184,7 @@ pub fn start_server() {
         if let Ok(Player {
             udp_address,
             info,
-            tcp_stream,
+            mut tcp_stream,
         }) = player_receiver.try_recv()
         {
             udp_list
@@ -180,12 +192,32 @@ pub fn start_server() {
                 .expect("Could not lock udp list")
                 .push(udp_address);
 
-            
+            send_package_tcp(best_lap.clone(), &mut tcp_stream).expect("Could not send initial best lap");
+
             player_list.push(info);
             tcp_list.push(tcp_stream);
 
             if update_player_lists(&mut tcp_list, &player_list).is_err() {
                 check_player_online(&udp_list, &mut tcp_list, &mut player_list);
+            }
+        }
+
+        for i in 0..tcp_list.len() {
+            if let Ok(p) = receive_package_tcp(&mut tcp_list[i]) {
+                match p {
+                    PackageType::BestLap(p) => {
+                        if p.time < best_lap.time {
+                            best_lap = p;
+                        }
+
+                        for stream in tcp_list.iter_mut() {
+                            send_package_tcp(best_lap.clone(), stream).expect("Could not send best lap");
+                        }
+                    }
+                    p => {
+                        println!("Invalid package for best lap loop: {:?}", p);
+                    }
+                }
             }
         }
     }

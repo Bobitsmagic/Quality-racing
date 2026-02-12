@@ -1,22 +1,18 @@
-use graphics::modular_index::next;
+use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Key};
-
-use core::panic;
 use std::{
     collections::HashMap,
     fs,
-    net::{SocketAddr, TcpStream, UdpSocket},
-    str::FromStr,
-    sync::{mpsc::Sender, Arc, Mutex},
+    sync::{Arc, Mutex},
     thread,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use crate::{
     algebra::{matrix::Matrix4, vector::Vector2},
     gui::{
         camera_settings,
-        colors::{GREEN, RED, VIOLET, WHITE},
+        colors::{VIOLET, WHITE},
         frame_timer::FrameTimer,
         hud::{self},
         render_object::{Align, Object2D, Object3D, TextAlign},
@@ -24,11 +20,10 @@ use crate::{
         visualizer::Visualizer,
     },
     multiplayer::{
-        game_server::PlayerInfo, networking::{
-            self, CLIENT_PORT_START, SERVER_ADDR, SERVER_PORT, UDP_TIMEOUT, ZERO_ADDR, find_udp_package, receive_package_tcp, send_package_type_tcp, send_package_udp
-        }, packages::{
-            best_lap_package::BestLapPackage, client_handshake_package::ClientHandshakePackage,
-            package::PackageType, player_package::PlayerPackage,
+        game_server::PlayerInfo, networking::
+            send_package_udp
+        , packages::{
+            best_lap_package::BestLapPackage, package::PackageType, player_package::PlayerPackage,
         }, server_network_handler::ServerConnectionHandler
     },
     quality_racing::{
@@ -36,7 +31,7 @@ use crate::{
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
-        user_settings::{ColorSettings, UserSettings},
+        user_settings::UserSettings,
     },
 };
 
@@ -99,13 +94,15 @@ fn client_engine(vis_handle: VisHandle) {
 
     let mut minimap_cars = vec![vis_handle.send_object(
         sim.car
-            .render_minimap_circle(user_settings.car_color.main_color),
+            .render_minimap_circle(gamma_srgb_to_linear(user_settings.car_color.main_color)),
     )];
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
-    let mut best_server_time = f64::MAX;
-    let mut best_server_player = 255;
+    let mut best_server_lap = BestLapPackage::default();
+
+    let mut best_local_time = sim.best_lap.time;
+    let mut best_session_time = f64::MAX;
 
     let mut cam_index = 0;
 
@@ -175,16 +172,17 @@ fn client_engine(vis_handle: VisHandle) {
                         render_state.objects_3d.clear();
                         for i in 0..player_settings.len() {
                             minimap_cars.push(vis_handle.send_object(
-                                sim.car.render_minimap_circle(player_settings[i].car_color.main_color),
+                                sim.car.render_minimap_circle(gamma_srgb_to_linear(player_settings[i].car_color.main_color)),
                             ));
                             next_states[i].player_id = player_settings[i].id;
                             render_state.objects_3d
                                 .push(sim.car.render_3d(&player_settings[i].car_color));
                         }
 
-                        player_states = next_states;
-
-                        
+                        player_states = next_states;                     
+                    }
+                    PackageType::BestLap(p) => {
+                        best_server_lap = p;
                     }
 
                     _ => {}
@@ -192,6 +190,7 @@ fn client_engine(vis_handle: VisHandle) {
             }
         }
 
+        //Receive udp packages
         if let Some(udp_receiver) = udp_listener.as_ref() {
             while let Ok(package) = udp_receiver.try_recv() {
                 match package {
@@ -203,7 +202,7 @@ fn client_engine(vis_handle: VisHandle) {
                                 let index = index_map[&p.player_id];
                                 player_states[index] = p;
                             } else {
-                                println!("Udp package from Unknown player id")
+                                // println!("Udp package from Unknown player id")
                             }
                         }
                     }
@@ -237,15 +236,30 @@ fn client_engine(vis_handle: VisHandle) {
         control_state.clamp();
 
         //Step physics
-        if sim.update(1.0 / UPDATES_PER_SECOND, &control_state)
-            && sim.best_lap.time < best_server_time
-        {
-            if let Ok(con) = connection.as_ref() {
-                con.tcp_sender.send(PackageType::BestLap(BestLapPackage {
-                    player_id: player_id,
-                    time: sim.best_lap.time,
-                    }))
-                    .unwrap();
+        match sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
+            simulator::FrameResult::Nothing => {},
+            simulator::FrameResult::Bonked => {
+                println!("You bonked");
+            }
+            simulator::FrameResult::LapCompleted(lap_time) => {
+                if lap_time < best_local_time {
+                    best_local_time = lap_time;
+                    sim.save_pb();
+                }
+
+                if lap_time < best_session_time {
+                    best_session_time = lap_time;
+                }
+
+                if lap_time < best_server_lap.time {
+                    if let Ok(con) = connection.as_ref() {
+                        con.tcp_sender.send(PackageType::BestLap(BestLapPackage {
+                            player_id: player_id,
+                            time: lap_time,
+                            name: user_settings.username.clone()
+                            })).expect("Could not send best lap");
+                    }
+                }
             }
         }
      
@@ -261,16 +275,6 @@ fn client_engine(vis_handle: VisHandle) {
 
         if let Ok(con) = connection.as_ref() {
             send_package_udp(package, &con.udp_socket);
-
-            // while let Ok(package) = con.tcp_receiver.try_recv() {
-            //     match package {
-            //         PackageType::BestLap(p) => {
-            //             best_server_time = p.time;
-            //             best_server_player = p.player_id;
-            //         }
-            //         _ => {}
-            //     }
-            // }
         }
 
         for i in 0..player_states.len() {
@@ -293,14 +297,13 @@ fn client_engine(vis_handle: VisHandle) {
 
         let mut extra_info = vec![];
 
-        if best_server_player != 255 {
+        if best_server_lap.player_id != 255 {
             extra_info.push(Object2D::Text {
                 text: format!(
                     "Best: {:.3} by {}",
-                    best_server_time, player_settings[index_map[&best_server_player]].username
-                ),
+                    best_server_lap.time, best_server_lap.name),
                 pos: Vector2::new(10.0, window_height - 270.0),
-                color: WHITE,
+                color: if best_server_lap.player_id == player_id { VIOLET } else { WHITE },
                 font_size: 40,
                 text_align: TextAlign {
                     vertical: Align::Max,

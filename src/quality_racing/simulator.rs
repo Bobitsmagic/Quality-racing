@@ -1,3 +1,4 @@
+use core::slice;
 use std::fs;
 
 use crate::{
@@ -8,6 +9,12 @@ use crate::{
         track::race_track::RaceTrack,
     },
 };
+
+pub enum FrameResult {
+    Nothing,
+    LapCompleted(f64),
+    Bonked
+}
 
 pub struct Simmulator<T> {
     pub time: f64,
@@ -22,8 +29,6 @@ pub struct Simmulator<T> {
     pub last_delta: f64,
     pub last_speed_delta: f64,
     pub physics: T,
-
-    pub bonk: bool,
 }
 
 impl<T: PhysicVariation + Clone> Simmulator<T> {
@@ -41,7 +46,6 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             last_speed_delta: 0.0,
             physics: T::new(),
             lap_counter: 0,
-            bonk: false,
         };
 
         res.set_car_to_cp(0);
@@ -104,8 +108,6 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             ..Default::default()
         };
 
-        self.bonk = true;
-
         self.physics.reset(&self.car);
     }
 
@@ -126,8 +128,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         return physics.update(car_state, dt, input);
     }
 
-    pub fn update(&mut self, dt: f64, input: &ControlState) -> bool {
-        self.bonk = false;
+    pub fn update(&mut self, dt: f64, input: &ControlState, ) -> FrameResult {
         self.current_lap.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;
@@ -145,92 +146,33 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
         // println!("inner wall length: {}, outer wall length: {}", inner_wall.len(), outer_wall.len());
 
-        for i in 1..inner_wall.len() {
-            if algebra::algorithms::line_line_intersection(
-                pos,
-                next_pos,
-                inner_wall[i - 1],
-                inner_wall[i],
-            )
-            .is_some()
-            {
-                //Reset to last checkpoint
-                self.set_car_to_cp(prev_index);
-            }
+        let mut frame_res = FrameResult::Nothing;
 
-            for j in 0..4 {
-                if algebra::algorithms::line_line_intersection(
-                    hitbox[j],
-                    next_hitbox[j],
-                    inner_wall[i - 1],
-                    inner_wall[i],
-                )
-                .is_some()
-                {
-                    //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                }
-            }
+        let mut car_col_lines = vec![pos, next_pos];
+        for j in 0..4 {
+            car_col_lines.push(hitbox[j]);
+            car_col_lines.push(next_hitbox[j]);
 
-            for j in 1..4 {
-                if algebra::algorithms::line_line_intersection(
-                    next_hitbox[j],
-                    next_hitbox[j - 1],
-                    inner_wall[i - 1],
-                    inner_wall[i],
-                )
-                .is_some()
-                {
-                    //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                }
-            }
+            car_col_lines.push(next_hitbox[j]);
+            car_col_lines.push(next_hitbox[(j + 1) % next_hitbox.len()]);
         }
-        for i in 1..outer_wall.len() {
-            if algebra::algorithms::line_line_intersection(
-                pos,
-                next_pos,
-                outer_wall[i - 1],
-                outer_wall[i],
-            )
-            .is_some()
-            {
-                //Reset to last checkpoint
-                self.set_car_to_cp(prev_index);
-            }
 
-            for j in 0..4 {
+        for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+            for car_slice in car_col_lines.windows(2) {
                 if algebra::algorithms::line_line_intersection(
-                    hitbox[j],
-                    next_hitbox[j],
-                    outer_wall[i - 1],
-                    outer_wall[i],
-                )
-                .is_some()
-                {
+                    wall_slice[0],
+                    wall_slice[1],
+                    car_slice[0],
+                    car_slice[1],
+                ).is_some() {
                     //Reset to last checkpoint
                     self.set_car_to_cp(prev_index);
-                }
-            }
-
-            for j in 1..4 {
-                if algebra::algorithms::line_line_intersection(
-                    next_hitbox[j],
-                    next_hitbox[j - 1],
-                    outer_wall[i - 1],
-                    outer_wall[i],
-                )
-                .is_some()
-                {
-                    //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                }
+                    frame_res = FrameResult::Bonked;
+                }    
             }
         }
 
         let [n1, n2] = self.track.check_points[self.next_cp_index];
-
-        let mut new_best_time = false;
 
         if algebra::algorithms::line_line_intersection(pos, next_pos, n1, n2).is_some() {
             let (u, _) =
@@ -238,23 +180,22 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             let hit_time = self.time + u * dt;
             let speed = self.car.velocity.length();
-
+            
             self.last_delta = hit_time - self.best_lap.cp_time[self.next_cp_index];
             self.last_speed_delta = speed - self.best_lap.cp_speed[self.next_cp_index];
             self.current_lap.cp_time[self.next_cp_index] = hit_time;
             self.current_lap.cp_speed[self.next_cp_index] = speed;
-
+            
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
-
+            
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
+                frame_res = FrameResult::LapCompleted(hit_time);
                 self.lap_counter += 1;
 
                 if hit_time < self.best_lap.time {
                     self.best_lap = self.current_lap.clone();
                     self.best_lap.time = hit_time;
-
-                    new_best_time = true;
                 }
 
                 self.current_lap.lap_frames.clear();
@@ -267,93 +208,25 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             // println!("inner wall length: {}, outer wall length: {}", inner_wall.len(), outer_wall.len());
 
-            for i in 1..inner_wall.len() {
-                if algebra::algorithms::line_line_intersection(
-                    pos,
-                    next_pos,
-                    inner_wall[i - 1],
-                    inner_wall[i],
-                )
-                .is_some()
-                {
-                    //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                }
-
-                for j in 0..4 {
+            for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+                for car_slice in car_col_lines.windows(2) {
                     if algebra::algorithms::line_line_intersection(
-                        hitbox[j],
-                        next_hitbox[j],
-                        inner_wall[i - 1],
-                        inner_wall[i],
-                    )
-                    .is_some()
-                    {
+                        wall_slice[0],
+                        wall_slice[1],
+                        car_slice[0],
+                        car_slice[1],
+                    ).is_some() {
                         //Reset to last checkpoint
                         self.set_car_to_cp(prev_index);
-                    }
-                }
-
-                for j in 1..4 {
-                    if algebra::algorithms::line_line_intersection(
-                        next_hitbox[j],
-                        next_hitbox[j - 1],
-                        inner_wall[i - 1],
-                        inner_wall[i],
-                    )
-                    .is_some()
-                    {
-                        //Reset to last checkpoint
-                        self.set_car_to_cp(prev_index);
-                    }
-                }
-            }
-            for i in 1..outer_wall.len() {
-                if algebra::algorithms::line_line_intersection(
-                    pos,
-                    next_pos,
-                    outer_wall[i - 1],
-                    outer_wall[i],
-                )
-                .is_some()
-                {
-                    //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                }
-
-                for j in 0..4 {
-                    if algebra::algorithms::line_line_intersection(
-                        hitbox[j],
-                        next_hitbox[j],
-                        outer_wall[i - 1],
-                        outer_wall[i],
-                    )
-                    .is_some()
-                    {
-                        //Reset to last checkpoint
-                        self.set_car_to_cp(prev_index);
-                    }
-                }
-
-                for j in 1..4 {
-                    if algebra::algorithms::line_line_intersection(
-                        next_hitbox[j],
-                        next_hitbox[j - 1],
-                        outer_wall[i - 1],
-                        outer_wall[i],
-                    )
-                    .is_some()
-                    {
-                        //Reset to last checkpoint
-                        self.set_car_to_cp(prev_index);
-                    }
+                        frame_res = FrameResult::Bonked;
+                    }    
                 }
             }
         }
 
         self.time += dt;
 
-        return new_best_time;
+        return frame_res;
     }
 
     pub fn render(&self) -> Vec<crate::gui::render_object::Object2D> {
