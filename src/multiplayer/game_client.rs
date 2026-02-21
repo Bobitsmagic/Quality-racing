@@ -245,7 +245,7 @@ fn client_engine(vis_handle: VisHandle) {
             simulator::FrameResult::Bonked => {
                 println!("You bonked");
             }
-            simulator::FrameResult::LapCompleted(lap_time) => {
+            simulator::FrameResult::LapCompletedValid(lap_time) => {
                 if lap_time < best_local_time {
                     best_local_time = lap_time;
                     sim.save_pb();
@@ -266,6 +266,9 @@ fn client_engine(vis_handle: VisHandle) {
                             .expect("Could not send best lap");
                     }
                 }
+            }
+            simulator::FrameResult::LapCompletedInvalid(_) => {
+                
             }
         }
 

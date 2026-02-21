@@ -11,7 +11,8 @@ use crate::{
 
 pub enum FrameResult {
     Nothing,
-    LapCompleted(f64),
+    LapCompletedValid(f64),
+    LapCompletedInvalid(f64),
     Bonked,
 }
 
@@ -28,6 +29,8 @@ pub struct Simmulator<T> {
     pub last_delta: f64,
     pub last_speed_delta: f64,
     pub physics: T,
+
+    pub is_valid: bool
 }
 
 impl<T: PhysicVariation + Clone> Simmulator<T> {
@@ -45,6 +48,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             last_speed_delta: 0.0,
             physics: T::new(),
             lap_counter: 0,
+            is_valid: true,
         };
 
         res.set_car_to_cp(0);
@@ -115,6 +119,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         self.next_cp_index = 1;
         self.current_lap.cp_time.fill(0.0);
         self.set_car_to_cp(0);
+        self.is_valid = true;
     }
 
     pub fn calculate_ahead(
@@ -147,7 +152,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
         let mut frame_res = FrameResult::Nothing;
 
-        let mut car_col_lines = vec![pos, next_pos];
+        let mut car_col_lines = vec![];
         for j in 0..4 {
             car_col_lines.push(hitbox[j]);
             car_col_lines.push(next_hitbox[j]);
@@ -167,9 +172,28 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                 .is_some()
                 {
                     //Reset to last checkpoint
-                    self.set_car_to_cp(prev_index);
-                    frame_res = FrameResult::Bonked;
+                    
+                    if self.is_valid {
+                        self.is_valid = false;
+                        frame_res = FrameResult::Bonked;
+                    }
                 }
+            }
+        }
+
+        for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+            if algebra::algorithms::line_line_intersection(
+                wall_slice[0],
+                wall_slice[1],
+                pos,
+                next_pos,
+            )
+            .is_some()
+            {
+                //Reset to last checkpoint
+                self.set_car_to_cp(prev_index);
+                self.is_valid = false;
+                frame_res = FrameResult::Bonked;
             }
         }
 
@@ -191,16 +215,24 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
-                frame_res = FrameResult::LapCompleted(hit_time);
-                self.lap_counter += 1;
 
-                if hit_time < self.best_lap.time {
-                    self.best_lap = self.current_lap.clone();
-                    self.best_lap.time = hit_time;
+                if self.is_valid {
+                    frame_res = FrameResult::LapCompletedValid(hit_time);
+                    
+                    if hit_time < self.best_lap.time {
+                        self.best_lap = self.current_lap.clone();
+                        self.best_lap.time = hit_time;
+                    }
                 }
-
+                else {
+                    frame_res = FrameResult::LapCompletedInvalid(hit_time);
+                }
+                
+                
                 self.current_lap.lap_frames.clear();
                 self.time = 0.0;
+                self.is_valid = true;
+                self.lap_counter += 1;
             }
 
             let prev_index = (self.next_cp_index + self.track.check_points.len() - 1)
@@ -220,9 +252,28 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                     .is_some()
                     {
                         //Reset to last checkpoint
-                        self.set_car_to_cp(prev_index);
-                        frame_res = FrameResult::Bonked;
+                        
+                        if self.is_valid {
+                            self.is_valid = false;
+                            frame_res = FrameResult::Bonked;
+                        }
                     }
+                }
+            }
+
+            for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+                if algebra::algorithms::line_line_intersection(
+                    wall_slice[0],
+                    wall_slice[1],
+                    pos,
+                    next_pos,
+                )
+                .is_some()
+                {
+                    //Reset to last checkpoint
+                    self.set_car_to_cp(prev_index);
+                    self.is_valid = false;
+                    frame_res = FrameResult::Bonked;
                 }
             }
         }

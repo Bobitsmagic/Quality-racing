@@ -141,7 +141,7 @@ fn race_info(
     list.push(Object2D::Text {
         text: format!("Time: {:.3}", sim.time),
         pos: Vector2::new(10.0, window_height - 10.0),
-        color: WHITE,
+        color: if sim.is_valid { WHITE } else { RED },
         font_size: 40,
         text_align: TextAlign {
             vertical: Align::Max,
