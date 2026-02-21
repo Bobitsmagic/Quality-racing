@@ -2,7 +2,7 @@ use std::{
     io,
     net::{IpAddr, SocketAddr, TcpStream, UdpSocket},
     str::FromStr,
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::mpsc::{channel, Receiver, Sender},
     thread,
     time::{Duration, Instant},
 };
@@ -16,7 +16,8 @@ use crate::{
             TCP_TIMEOUT, UDP_TIMEOUT, ZERO_ADDR,
         },
         packages::{
-            client_handshake_package::ClientHandshakePackage, package::PackageType, sync_package::SyncPackage,
+            client_handshake_package::ClientHandshakePackage, package::PackageType,
+            sync_package::SyncPackage,
         },
     },
     quality_racing::user_settings::UserSettings,
@@ -45,16 +46,17 @@ impl ServerConnectionHandler {
 
         println!("Bound udp socket");
         //Connect tcp
-        
+
         let mut start_time = Instant::now();
-        let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?.filter(|add| matches!(add,  IpAddr::V4(_))).collect();
+        let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?
+            .filter(|add| matches!(add, IpAddr::V4(_)))
+            .collect();
         println!("Dns lookup in {:?}", start_time.elapsed());
-        let sa = SocketAddr::new(ips[0], SERVER_PORT);        
+        let sa = SocketAddr::new(ips[0], SERVER_PORT);
 
         start_time = Instant::now();
-        let mut tcp_stream = TcpStream::connect_timeout(&sa, Duration::from_millis(5000))?;
+        let mut tcp_stream = TcpStream::connect_timeout(&sa, Duration::from_millis(1000))?;
         println!("Tcp connection in {:?}", start_time.elapsed());
-        
 
         tcp_stream
             .set_read_timeout(Some(TCP_TIMEOUT))
@@ -76,7 +78,8 @@ impl ServerConnectionHandler {
             };
 
             println!("Received server handshake package");
-            send_package_tcp(client_handshake, &mut tcp_stream).expect("Could not send client handshake");
+            send_package_tcp(client_handshake, &mut tcp_stream)
+                .expect("Could not send client handshake");
             println!("Sent client handshake package");
             package.player_id
         } else {
@@ -150,7 +153,7 @@ impl ServerConnectionHandler {
                             println!("Oh no");
                         }
                     }
-                    _ => {},
+                    _ => {}
                 }
             }
         }

@@ -68,7 +68,7 @@ impl VisHandle {
         return object_ptr;
     }
 
-    pub fn recive_window_event(&self) -> Option<WindowEvent> {
+    pub fn receive_window_event(&self) -> Option<WindowEvent> {
         self.event_reciver.try_recv().ok()
     }
 

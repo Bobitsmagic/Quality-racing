@@ -267,19 +267,27 @@ pub fn update_render_state(
     //Set car model matrices
     //Set car minimap positions
     for i in 0..player_states.len() {
-        if cam_up.y() == 0.99 && player_states[i].player_id == player_id {
-            render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleStrip;
-        } else {
-            render_state.objects_3d[i].primitive_type = gfx::Primitive::TriangleList;
-        }
+        render_state.objects_3d[i * 5].primitive_type =
+            if cam_up.y() == 0.99 && player_states[i].player_id == player_id {
+                gfx::Primitive::TriangleStrip
+            } else {
+                gfx::Primitive::TriangleList
+            };
 
-        render_state.objects_3d[i].model_matrix = player_states[i].car_state.get_model_matrix();
+        render_state.objects_3d[i * 5].model_matrix = player_states[i].car_state.get_model_matrix();
 
         if i < minimap_cars.len() {
             let [cx, cy] = player_states[i].car_state.position.data;
 
             minimap_cars[i].lock().unwrap().model_matrix =
                 (minimap_trans.clone() * Matrix4::translation(cx, cy, 0.0)).to_opengl_matrix();
+        }
+
+        //Wheels
+        let mats = player_states[i].car_state.get_wheel_matrices();
+
+        for wheel in 0..4 {
+            render_state.objects_3d[i * 5 + 1 + wheel].model_matrix = mats[wheel];
         }
     }
 

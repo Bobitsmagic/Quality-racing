@@ -59,7 +59,7 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
         let server_package = ServerHandshakePackage {
             player_id: next_player_id,
         };
-        
+
         if networking::send_package_tcp(server_package, &mut tcp_stream).is_err() {
             println!("Could not send server handshake package");
             continue;
@@ -73,7 +73,9 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
                 continue;
             }
 
-            tcp_stream.set_read_timeout(Some(Duration::from_millis(100))).expect("Could not set tcp time out");
+            tcp_stream
+                .set_read_timeout(Some(Duration::from_millis(100)))
+                .expect("Could not set tcp time out");
 
             let udp_add = SocketAddr::new(adress.ip(), chp.udp_address.port());
             let player = Player {
@@ -81,7 +83,6 @@ fn new_tcp_player_connections(player_sender: Sender<Player>) {
                 udp_address: udp_add,
                 info: chp.player_info,
             };
-
 
             player_sender
                 .send(player)
@@ -111,18 +112,19 @@ fn udp_thread(udp_socket: UdpSocket, start_time: Instant, player_list: UdpList) 
                     if !addresses.contains(&addr) {
                         addresses.push(addr);
                     }
-                    
+
                     let id = input_package.player_id;
                     let prev_time = if let Some(value) = package_time_stamps.get(&id) {
                         *value
-                    }
-                    else {
+                    } else {
                         package_time_stamps.insert(id, 0.0);
                         0.0
                     };
-                    
+
                     if input_package.time_stamp > prev_time {
-                        *package_time_stamps.get_mut(&id).expect("This should not happen") = input_package.time_stamp;
+                        *package_time_stamps
+                            .get_mut(&id)
+                            .expect("This should not happen") = input_package.time_stamp;
 
                         // println!("Received from: {:?}" , addr);
 
@@ -161,18 +163,18 @@ pub fn start_server() {
     thread::spawn(move || {
         udp_thread(udp_socket, start_time, ptr);
     });
-    
+
     let (player_sender, player_receiver) = channel();
     thread::spawn(move || {
         new_tcp_player_connections(player_sender);
     });
-    
+
     let mut tcp_list = Vec::new();
     let mut player_list = Vec::new();
 
     let mut time_since_online_check = Instant::now();
-    
-    let mut best_lap = BestLapPackage::default();   
+
+    let mut best_lap = BestLapPackage::default();
 
     loop {
         if time_since_online_check.elapsed().as_millis() > 5000 {
@@ -191,7 +193,8 @@ pub fn start_server() {
                 .expect("Could not lock udp list")
                 .push(udp_address);
 
-            send_package_tcp(best_lap.clone(), &mut tcp_stream).expect("Could not send initial best lap");
+            send_package_tcp(best_lap.clone(), &mut tcp_stream)
+                .expect("Could not send initial best lap");
 
             player_list.push(info);
             tcp_list.push(tcp_stream);
@@ -210,7 +213,8 @@ pub fn start_server() {
                         }
 
                         for stream in tcp_list.iter_mut() {
-                            send_package_tcp(best_lap.clone(), stream).expect("Could not send best lap");
+                            send_package_tcp(best_lap.clone(), stream)
+                                .expect("Could not send best lap");
                         }
                     }
                     p => {
@@ -222,7 +226,10 @@ pub fn start_server() {
     }
 }
 
-fn update_player_lists(tcp_list: &mut Vec<TcpStream>, player_list: &Vec<PlayerInfo>) -> Result<(), Error> {
+fn update_player_lists(
+    tcp_list: &mut Vec<TcpStream>,
+    player_list: &Vec<PlayerInfo>,
+) -> Result<(), Error> {
     let package = GameSettingPackage {
         player_settings: player_list.clone(),
     };
@@ -234,8 +241,12 @@ fn update_player_lists(tcp_list: &mut Vec<TcpStream>, player_list: &Vec<PlayerIn
     return Ok(());
 }
 
-fn check_player_online(udp_list: &Arc<Mutex<Vec<SocketAddr>>>, tcp_list: &mut Vec<TcpStream>, player_list: &mut Vec<PlayerInfo>) {
-    let handshake = ServerHandshakePackage { player_id: 255};
+fn check_player_online(
+    udp_list: &Arc<Mutex<Vec<SocketAddr>>>,
+    tcp_list: &mut Vec<TcpStream>,
+    player_list: &mut Vec<PlayerInfo>,
+) {
+    let handshake = ServerHandshakePackage { player_id: 255 };
     let mut player_removed = false;
     for i in (0..tcp_list.len()).rev() {
         if !send_package_tcp(handshake.clone(), &mut tcp_list[i]).is_ok() {
@@ -252,4 +263,4 @@ fn check_player_online(udp_list: &Arc<Mutex<Vec<SocketAddr>>>, tcp_list: &mut Ve
             check_player_online(udp_list, tcp_list, player_list);
         }
     }
-}   
+}

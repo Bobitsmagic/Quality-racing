@@ -84,7 +84,7 @@ pub fn edit_track(vis_handle: VisHandle) {
         window_height = ws.height as f64;
 
         let mut is_dirty = false;
-        if let Some(e) = vis_handle.recive_window_event() {
+        if let Some(e) = vis_handle.receive_window_event() {
             match e {
                 WindowEvent::Resize(nw, nh) => {
                     is_dirty = true;

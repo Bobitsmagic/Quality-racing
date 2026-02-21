@@ -12,7 +12,7 @@ use crate::{
 pub enum FrameResult {
     Nothing,
     LapCompleted(f64),
-    Bonked
+    Bonked,
 }
 
 pub struct Simmulator<T> {
@@ -127,7 +127,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         return physics.update(car_state, dt, input);
     }
 
-    pub fn update(&mut self, dt: f64, input: &ControlState, ) -> FrameResult {
+    pub fn update(&mut self, dt: f64, input: &ControlState) -> FrameResult {
         self.current_lap.lap_frames.push(self.car.clone());
 
         let pos = self.car.position;
@@ -163,11 +163,13 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                     wall_slice[1],
                     car_slice[0],
                     car_slice[1],
-                ).is_some() {
+                )
+                .is_some()
+                {
                     //Reset to last checkpoint
                     self.set_car_to_cp(prev_index);
                     frame_res = FrameResult::Bonked;
-                }    
+                }
             }
         }
 
@@ -179,14 +181,14 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             let hit_time = self.time + u * dt;
             let speed = self.car.velocity.length();
-            
+
             self.last_delta = hit_time - self.best_lap.cp_time[self.next_cp_index];
             self.last_speed_delta = speed - self.best_lap.cp_speed[self.next_cp_index];
             self.current_lap.cp_time[self.next_cp_index] = hit_time;
             self.current_lap.cp_speed[self.next_cp_index] = speed;
-            
+
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
-            
+
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
                 frame_res = FrameResult::LapCompleted(hit_time);
@@ -214,11 +216,13 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                         wall_slice[1],
                         car_slice[0],
                         car_slice[1],
-                    ).is_some() {
+                    )
+                    .is_some()
+                    {
                         //Reset to last checkpoint
                         self.set_car_to_cp(prev_index);
                         frame_res = FrameResult::Bonked;
-                    }    
+                    }
                 }
             }
         }

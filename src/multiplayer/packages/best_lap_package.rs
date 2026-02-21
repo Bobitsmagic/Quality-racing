@@ -17,7 +17,7 @@ impl Default for BestLapPackage {
         BestLapPackage {
             player_id: 255,
             name: "".to_owned(),
-            time: f64::MAX
+            time: f64::MAX,
         }
     }
 }

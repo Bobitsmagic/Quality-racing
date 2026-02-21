@@ -20,11 +20,12 @@ use crate::{
         visualizer::Visualizer,
     },
     multiplayer::{
-        game_server::PlayerInfo, networking::
-            send_package_udp
-        , packages::{
+        game_server::PlayerInfo,
+        networking::send_package_udp,
+        packages::{
             best_lap_package::BestLapPackage, package::PackageType, player_package::PlayerPackage,
-        }, server_network_handler::ServerConnectionHandler
+        },
+        server_network_handler::ServerConnectionHandler,
     },
     quality_racing::{
         car_physics::axis_turning::AxisTurning,
@@ -82,11 +83,14 @@ fn client_engine(vis_handle: VisHandle) {
         .lock()
         .unwrap()
         .objects_3d
-        .push(sim.car.render_3d(&user_settings.car_color));
+        .append(&mut sim.car.render_3d(&user_settings.car_color).to_vec());
 
     let mut player_states = vec![PlayerPackage::default()];
-    let mut player_settings = vec![PlayerInfo { username: user_settings.username.clone(), car_color: user_settings.car_color.clone(), id: player_id }];
-    
+    let mut player_settings = vec![PlayerInfo {
+        username: user_settings.username.clone(),
+        car_color: user_settings.car_color.clone(),
+        id: player_id,
+    }];
 
     let mut index_map = HashMap::new();
 
@@ -111,7 +115,7 @@ fn client_engine(vis_handle: VisHandle) {
         let window_width = ws.width as f64;
         let window_height = ws.height as f64;
 
-        while let Some(e) = vis_handle.recive_window_event() {
+        while let Some(e) = vis_handle.receive_window_event() {
             match e {
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
@@ -165,21 +169,21 @@ fn client_engine(vis_handle: VisHandle) {
                         }
                         minimap_cars.clear();
 
-                        let mut render_state = vis_handle
-                                .render_state
-                                .lock()
-                                .unwrap();
+                        let mut render_state = vis_handle.render_state.lock().unwrap();
                         render_state.objects_3d.clear();
                         for i in 0..player_settings.len() {
                             minimap_cars.push(vis_handle.send_object(
-                                sim.car.render_minimap_circle(gamma_srgb_to_linear(player_settings[i].car_color.main_color)),
+                                sim.car.render_minimap_circle(gamma_srgb_to_linear(
+                                    player_settings[i].car_color.main_color,
+                                )),
                             ));
                             next_states[i].player_id = player_settings[i].id;
-                            render_state.objects_3d
-                                .push(sim.car.render_3d(&player_settings[i].car_color));
+                            render_state.objects_3d.append(
+                                &mut sim.car.render_3d(&player_settings[i].car_color).to_vec(),
+                            );
                         }
 
-                        player_states = next_states;                     
+                        player_states = next_states;
                     }
                     PackageType::BestLap(p) => {
                         best_server_lap = p;
@@ -237,7 +241,7 @@ fn client_engine(vis_handle: VisHandle) {
 
         //Step physics
         match sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
-            simulator::FrameResult::Nothing => {},
+            simulator::FrameResult::Nothing => {}
             simulator::FrameResult::Bonked => {
                 println!("You bonked");
             }
@@ -253,16 +257,18 @@ fn client_engine(vis_handle: VisHandle) {
 
                 if lap_time < best_server_lap.time {
                     if let Ok(con) = connection.as_ref() {
-                        con.tcp_sender.send(PackageType::BestLap(BestLapPackage {
-                            player_id: player_id,
-                            time: lap_time,
-                            name: user_settings.username.clone()
-                            })).expect("Could not send best lap");
+                        con.tcp_sender
+                            .send(PackageType::BestLap(BestLapPackage {
+                                player_id: player_id,
+                                time: lap_time,
+                                name: user_settings.username.clone(),
+                            }))
+                            .expect("Could not send best lap");
                     }
                 }
             }
         }
-     
+
         let package = PlayerPackage {
             player_input: control_state.clone(),
             car_state: sim.car.clone(),
@@ -301,9 +307,14 @@ fn client_engine(vis_handle: VisHandle) {
             extra_info.push(Object2D::Text {
                 text: format!(
                     "Best: {:.3} by {}",
-                    best_server_lap.time, best_server_lap.name),
+                    best_server_lap.time, best_server_lap.name
+                ),
                 pos: Vector2::new(10.0, window_height - 270.0),
-                color: if best_server_lap.player_id == player_id { VIOLET } else { WHITE },
+                color: if best_server_lap.player_id == player_id {
+                    VIOLET
+                } else {
+                    WHITE
+                },
                 font_size: 40,
                 text_align: TextAlign {
                     vertical: Align::Max,

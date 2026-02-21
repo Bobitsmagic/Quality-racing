@@ -1,6 +1,7 @@
 use graphics::types::Color;
 use piston_window::color::WHITE;
 use rkyv::{Archive, Deserialize, Serialize};
+use std::f64::consts::PI;
 
 use crate::{
     algebra::{
@@ -23,12 +24,19 @@ pub const HALF_LENGTH_WHEEL: f64 = LENGTH_WHEEL / 2.0;
 pub const HB_WIDTH: f64 = 0.9;
 pub const HB_LENGTH: f64 = 2.25;
 
+pub const WHEEL_DIAMETER: f64 = 0.38159353;
+pub const WHEEL_RADIUS: f64 = WHEEL_DIAMETER / 2.0;
+
+const CAR_HOVER_DISTANCE: f64 = 0.02;
+
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct CarState {
     pub position: Vector2,
     pub velocity: Vector2,
     pub rotation: f64,
     pub rotation_speed: f64,
+    pub wheel_rotation: [f64; 4],
+    pub wheel_angle: [f64; 2], //Front left, front right
 }
 
 impl Default for CarState {
@@ -38,13 +46,15 @@ impl Default for CarState {
             velocity: Vector2::new(0.0, 0.0),
             rotation: 0.0,
             rotation_speed: 0.0,
+            wheel_rotation: [0.0; 4],
+            wheel_angle: [0.0; 2],
         }
     }
 }
 
 impl CarState {
     pub fn get_wheel_positions(&self) -> [Vector2; 4] {
-        let rot = 0.0;
+        let rot = self.rotation;
         let front_left =
             self.position + Vector2::new(HALF_LENGTH_WHEEL, HALF_WIDTH_WHEEL).rotated(rot);
         let front_right =
@@ -90,7 +100,7 @@ impl CarState {
         objects
     }
 
-    pub fn render_3d(&self, color_settings: &ColorSettings) -> Object3D {
+    pub fn render_3d(&self, color_settings: &ColorSettings) -> [Object3D; 5] {
         let [front_left, front_right, back_left, back_right] = self.get_wheel_positions();
 
         let mut vertices = Vec::new();
@@ -121,8 +131,13 @@ impl CarState {
 
         // return Object3D::new(vertices, indices, gfx::Primitive::LineList);
 
-        return Object3D::load_obj_file("assets/meshes/car_cool.obj", color_settings);
-        // return Object3D::load_obj_file("src/assets/meshes/f1.obj", color);
+        return [
+            Object3D::load_obj_file("assets/meshes/car_cool.obj", color_settings),
+            Object3D::load_obj_file("assets/meshes/wheel.obj", color_settings),
+            Object3D::load_obj_file("assets/meshes/wheel.obj", color_settings),
+            Object3D::load_obj_file("assets/meshes/wheel.obj", color_settings),
+            Object3D::load_obj_file("assets/meshes/wheel.obj", color_settings),
+        ];
     }
 
     pub fn render_minimap_circle(&self, color: Color) -> Object3D {
@@ -157,10 +172,44 @@ impl CarState {
             self.rotation,
         ));
 
-        let trans = Matrix4::translation(-self.position.x() as f64, 0.02, self.position.y() as f64);
+        let trans = Matrix4::translation(
+            -self.position.x() as f64,
+            CAR_HOVER_DISTANCE,
+            self.position.y() as f64,
+        );
 
         let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 
         return (trans * sm * rm).to_opengl_matrix();
+    }
+
+    pub fn get_wheel_matrices(&self) -> [[[f32; 4]; 4]; 4] {
+        let wheel_pos = self.get_wheel_positions();
+
+        let mut mats = [[[0.0; 4]; 4]; 4];
+        for i in 0..4 {
+            let is_right_wheel = i % 2 == 1;
+            let rm = Matrix4::from_m3(Matrix3::rotate_axis(
+                Vector3::new(0.0, 0.0, 1.0),
+                self.rotation
+                    + if i <= 1 { self.wheel_angle[i] } else { 0.0 }
+                    + if is_right_wheel { PI } else { 0.0 },
+            )) * Matrix4::from_m3(Matrix3::rotate_axis(
+                Vector3::new(0.0, 1.0, 0.0),
+                self.wheel_rotation[i] * if is_right_wheel { -1.0 } else { 1.0 },
+            ));
+
+            let trans = Matrix4::translation(
+                -wheel_pos[i].x(),
+                CAR_HOVER_DISTANCE + WHEEL_RADIUS,
+                wheel_pos[i].y(),
+            );
+
+            let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
+
+            mats[i] = (trans * sm * rm).to_opengl_matrix();
+        }
+
+        return mats;
     }
 }

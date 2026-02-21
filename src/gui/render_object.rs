@@ -175,6 +175,8 @@ impl Object3D {
 
         let mut color = color_settings.main_color.clone();
 
+        let mut is_tire = false;
+
         for line in text.lines() {
             let split = line.split(" ").collect::<Vec<_>>();
 
@@ -201,9 +203,11 @@ impl Object3D {
                     }
                     "Tire" => {
                         color = [0.1, 0.1, 0.1, 1.0];
+                        is_tire = true;
                     }
                     "Rim" => {
                         color = color_settings.rim_color.clone();
+                        is_tire = true;
                     }
                     "Spoiler" => {
                         color = color_settings.spoiler_color.clone();
@@ -253,17 +257,9 @@ impl Object3D {
                             let [nx, ny, nz] = normals[list[2] as usize];
 
                             //Low poly
-                            let scale = 0.5;
+                            let scale = if is_tire { 0.5 } else { 0.5 };
                             let p = [-x * scale - 0.1, z * scale, (y + 1.0) * scale];
                             let n = [-nx, nz, ny];
-
-                            //Civic
-                            // let scale = 50.0;
-                            // let p = [z * scale, x * scale - 0.1, (y + 1.0) * scale];
-
-                            //F1
-                            // let scale = 0.3;
-                            // let p = [y * scale, -x * scale - 0.1, -z * scale];
 
                             let c = gamma_srgb_to_linear(color);
                             Vertex::new_with_normal(p, c, n)
@@ -302,52 +298,55 @@ impl Object3D {
             min_z = min_z.min(v.a_pos[2]);
         }
 
-        //Normalize to ground height
-        for i in 0..vertices.len() {
-            vertices[i].a_pos[2] -= min_z;
+        // println!("x: {}", max_x - min_x);
+        // println!("y: {}", max_y - min_y);
+        // println!("z: {}", max_z - min_z);
+
+        if is_tire {
+            for i in 0..vertices.len() {
+                vertices[i].a_pos[0] -= (max_x + min_x) / 2.0;
+                vertices[i].a_pos[1] -= (max_y + min_y) / 2.0;
+                vertices[i].a_pos[2] -= (max_z + min_z) / 2.0;
+            }
+        } else {
+            //Normalize to ground height
+            for i in 0..vertices.len() {
+                vertices[i].a_pos[2] -= min_z - 0.1;
+            }
+
+            //Add shadows
+            indices.push((vertices.len() + 0) as u32);
+            indices.push((vertices.len() + 1) as u32);
+            indices.push((vertices.len() + 2) as u32);
+
+            indices.push((vertices.len() + 0) as u32);
+            indices.push((vertices.len() + 2) as u32);
+            indices.push((vertices.len() + 3) as u32);
+
+            let gray = [0.05, 0.05, 0.05, 1.0];
+            let x_scale = 0.88;
+            let y_scale = 0.65;
+            vertices.push(Vertex::new_with_normal(
+                [min_x * x_scale * 0.95, min_y * y_scale, 0.0],
+                gray,
+                [0.0, 0.0, 1.0],
+            ));
+            vertices.push(Vertex::new_with_normal(
+                [max_x * x_scale, min_y * y_scale, 0.0],
+                gray,
+                [0.0, 0.0, 1.0],
+            ));
+            vertices.push(Vertex::new_with_normal(
+                [max_x * x_scale, max_y * y_scale, 0.0],
+                gray,
+                [0.0, 0.0, 1.0],
+            ));
+            vertices.push(Vertex::new_with_normal(
+                [min_x * x_scale * 0.95, max_y * y_scale, 0.0],
+                gray,
+                [0.0, 0.0, 1.0],
+            ));
         }
-
-        //Add shadows
-        indices.push((vertices.len() + 0) as u32);
-        indices.push((vertices.len() + 1) as u32);
-        indices.push((vertices.len() + 2) as u32);
-
-        indices.push((vertices.len() + 0) as u32);
-        indices.push((vertices.len() + 2) as u32);
-        indices.push((vertices.len() + 3) as u32);
-
-        let gray = [0.05, 0.05, 0.05, 1.0];
-        let x_scale = 0.88;
-        let y_scale = 0.65;
-        vertices.push(Vertex::new_with_normal(
-            [min_x * x_scale * 0.95, min_y * y_scale, 0.0],
-            gray,
-            [0.0, 0.0, 1.0],
-        ));
-        vertices.push(Vertex::new_with_normal(
-            [max_x * x_scale, min_y * y_scale, 0.0],
-            gray,
-            [0.0, 0.0, 1.0],
-        ));
-        vertices.push(Vertex::new_with_normal(
-            [max_x * x_scale, max_y * y_scale, 0.0],
-            gray,
-            [0.0, 0.0, 1.0],
-        ));
-        vertices.push(Vertex::new_with_normal(
-            [min_x * x_scale * 0.95, max_y * y_scale, 0.0],
-            gray,
-            [0.0, 0.0, 1.0],
-        ));
-
-        // use crate::quality_racing::car;
-        // let length = car::HB_LENGTH / 2.0;
-        // let width = car::HB_WIDTH / 2.0;
-        // let gray = [1.0, 0.0, 0.0, 1.0];
-        // vertices.push(Vertex::new_with_normal([length as f32, width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([-length as f32, width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([-length as f32, -width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
-        // vertices.push(Vertex::new_with_normal([length as f32, -width as f32, 0.3], gray, [0.0, 0.0, 1.0]));
 
         Object3D::new(vertices, indices, Primitive::TriangleList)
     }

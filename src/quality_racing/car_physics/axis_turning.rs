@@ -5,7 +5,7 @@ use rkyv::{Archive, Deserialize, Serialize};
 use crate::{
     algebra::vector::Vector2,
     quality_racing::{
-        car::{self, CarState},
+        car::{self, CarState, WHEEL_RADIUS},
         car_physics::physic_variation::PhysicVariation,
         control_state::ControlState,
     },
@@ -76,8 +76,15 @@ impl PhysicVariation for AxisTurning {
         if steer_angle.abs() < 0.001 {
             //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
+
+            let extra_angle = distance_traveled / WHEEL_RADIUS;
+            for i in 0..4 {
+                car.wheel_rotation[i] += extra_angle;
+            }
+
             return car;
         }
+        car.wheel_angle = [steer_angle; 2];
 
         let alpha = steer_angle.tan() * distance_traveled / car::LENGTH_WHEEL;
         let orth = if steer_angle > 0.0 {
@@ -94,8 +101,16 @@ impl PhysicVariation for AxisTurning {
         let new_angle = car.rotation + alpha;
         let new_center = new_t + Vector2::from_angle(new_angle) * car::HALF_LENGTH_WHEEL;
 
+        let prev_wheel_pos = car.get_wheel_positions();
         car.position = new_center;
         car.rotation = new_angle;
+
+        let wheel_pos = car.get_wheel_positions();
+
+        //Wheel travels (ugly)
+        for i in 0..4 {
+            car.wheel_rotation[i] += (prev_wheel_pos[i] - wheel_pos[i]).length() / WHEEL_RADIUS;
+        }
 
         return car;
     }
