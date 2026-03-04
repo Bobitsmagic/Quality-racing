@@ -9,8 +9,7 @@ use std::{
 };
 
 use crate::{
-    algebra::{matrix::Matrix4, vector::Vector2},
-    gui::{
+    algebra::{matrix::Matrix4, vector::Vector2}, bots::center_drive, gui::{
         camera_settings,
         colors::{VIOLET, WHITE},
         frame_timer::FrameTimer,
@@ -18,22 +17,20 @@ use crate::{
         render_object::{Align, Object2D, Object3D, TextAlign},
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
-    },
-    multiplayer::{
+    }, multiplayer::{
         game_server::PlayerInfo,
         networking::send_package_udp,
         packages::{
             best_lap_package::BestLapPackage, package::PackageType, player_package::PlayerPackage,
         },
         server_network_handler::ServerConnectionHandler,
-    },
-    quality_racing::{
+    }, quality_racing::{
         car_physics::axis_turning::AxisTurning,
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
         user_settings::UserSettings,
-    },
+    }
 };
 
 pub fn play_game_client() {
@@ -75,8 +72,10 @@ fn client_engine(vis_handle: VisHandle) {
     let track = track_generation::load_track(&all_tracks[track_index]);
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0);
-
+        
+    let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
     let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
+
 
     vis_handle
         .render_state
@@ -134,6 +133,8 @@ fn client_engine(vis_handle: VisHandle) {
                     } else {
                         track_generation::random_track(&mut rng)
                     };
+
+                    target_speeds = center_drive::estimate_speeds(&new_track.curve_radius, &new_track.get_cp_center());
 
                     let (new_line_ptr, new_floor_ptr, new_minimap_ptr) =
                         load_track(&new_track, &vis_handle, window_width, window_height);
@@ -237,6 +238,11 @@ fn client_engine(vis_handle: VisHandle) {
         let invert_cam_button =
             input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
         drop(input_state);
+
+        let [cp1, cp2] = sim.get_target_cp_center();
+        let speed = target_speeds[sim.next_cp_index];
+        control_state = center_drive::drive(sim.car.clone(), cp1, cp2, speed, sim.track.skeleton.distance_to_polygon(sim.car.position));
+
         control_state.clamp();
 
         //Step physics

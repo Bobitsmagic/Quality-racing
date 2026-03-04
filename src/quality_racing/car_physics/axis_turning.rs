@@ -76,6 +76,7 @@ impl PhysicVariation for AxisTurning {
         if steer_angle.abs() < 0.001 {
             //if angle is too shallow, just move straight
             car.position += facing * distance_traveled;
+            car.rotation_speed = 0.0;
 
             let extra_angle = distance_traveled / WHEEL_RADIUS;
             for i in 0..4 {
@@ -104,6 +105,7 @@ impl PhysicVariation for AxisTurning {
         let prev_wheel_pos = car.get_wheel_positions();
         car.position = new_center;
         car.rotation = new_angle;
+        car.rotation_speed = alpha / dt;
 
         let wheel_pos = car.get_wheel_positions();
 

@@ -56,7 +56,7 @@ pub fn line_segment_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
     let dif = l2 - l1;
 
     if dif.squared_length() < 0.0000001 {
-        return l1.distance_to(&p);
+        return l1.distance_to(p);
     }
 
     let orth = dif.perp_left();
@@ -66,6 +66,6 @@ pub fn line_segment_dot_distance(l1: Vector2, l2: Vector2, p: Vector2) -> f64 {
     if t >= 0.0 && t <= 1.0 {
         return (l1 + t * dif - p).length();
     } else {
-        return l1.distance_to(&p).min(l2.distance_to(&p));
+        return l1.distance_to(p).min(l2.distance_to(p));
     }
 }

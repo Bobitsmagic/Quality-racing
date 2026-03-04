@@ -297,6 +297,25 @@ impl Polygon {
         }
     }
 
+    pub fn distance_to_polygon(&self, p: Vector2) -> f64 {
+        self.get_lines().fold(f64::MAX, |acc, [p1, p2]| acc.min(algorithms::line_segment_dot_distance(p1, p2, p)))
+    }
+    pub fn add_line_data_heights(
+        &self,
+        color: RenderColor,
+        vertex_data: &mut Vec<Vertex>,
+        index_data: &mut Vec<u32>,
+        height: &Vec<f64>,
+    ) {
+        for offset in 0..self.len() {
+            index_data.push((offset + vertex_data.len()) as u32);
+            index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u32);
+        }
+        for (&v, &h) in self.vertices.iter().zip(height) {
+            vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, h as f32 * 0.1], color));
+        }
+    }
+
     pub fn triangulate(&self) -> Vec<[Vector2; 3]> {
         let mut triangles = Vec::new();
         let mut poly = Polygon::new(self.vertices.clone());

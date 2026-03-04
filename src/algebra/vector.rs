@@ -94,8 +94,12 @@ impl<const N: usize> Vector<N> {
         }
     }
 
-    pub fn distance_to(&self, other: &Self) -> f64 {
-        (*self - *other).length()
+    pub fn angle_between(&self, other: Self) -> f64 {
+        (self.dot(other) / (self.length() * other.length())).acos()
+    }
+
+    pub fn distance_to(&self, other: Self) -> f64 {
+        (*self - other).length()
     }
 
     pub fn min(mut self, other: &Self) -> Self {
@@ -248,6 +252,8 @@ impl Vector4 {
         self.data[3]
     }
 }
+
+
 
 impl<const N: usize> Debug for Vector<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

@@ -4,13 +4,9 @@ use crate::{
     algebra::{
         self,
         vector::{Vector2, Vector3},
-    },
-    gui::{
-        colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW},
-        render_object::{Object2D, Object3D},
-        Vertex,
-    },
-    quality_racing::track::{polygon::Polygon, polygon_bezier},
+    }, bots::center_drive::{self, speed_from_turn_radius}, gui::{
+        Vertex, colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}
+    }, quality_racing::track::{polygon::Polygon, polygon_bezier}
 };
 
 pub struct RaceTrack {
@@ -22,6 +18,7 @@ pub struct RaceTrack {
     pub check_points: Vec<[Vector2; 2]>,
     pub inner_index_map: Vec<usize>,
     pub outer_index_map: Vec<usize>,
+    pub curve_radius: Vec<f64>,
 }
 
 impl fmt::Debug for RaceTrack {
@@ -40,7 +37,7 @@ impl RaceTrack {
     pub fn from_skeleton(skeleton: Polygon, track_width: f64, name: String) -> Self {
         let bezier_rs = polygon_bezier::polygon_to_quadratic_bezier(&skeleton.vertices);
 
-        let racing_line = polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 20);
+        let (racing_line, radii) = polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 20);
 
         let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line, track_width);
 
@@ -66,6 +63,7 @@ impl RaceTrack {
             inner_wall,
             racing_line,
             check_points: cps,
+            curve_radius: radii
         };
     }
 
@@ -153,6 +151,7 @@ impl RaceTrack {
             if intersects[i] {
                 removed_count += 1;
                 self.check_points.remove(i);
+                self.curve_radius.remove(i);
             }
         }
 
@@ -161,9 +160,16 @@ impl RaceTrack {
 
     pub fn remove_not_connected_checkpoints(&mut self) -> usize {
         let pre_count = self.check_points.len();
-        self.check_points.retain(|[p1, p2]| {
-            self.inner_wall.vertices.contains(p1) && self.outer_wall.vertices.contains(p2)
-        });
+        for i in (0..self.check_points.len()).rev() {
+            let [p1, p2] = self.check_points[i];
+            if self.inner_wall.vertices.contains(&p1) && self.outer_wall.vertices.contains(&p2) {
+                continue;
+            }
+
+            self.check_points.remove(i);
+            self.curve_radius.remove(i);
+        }
+        
         return pre_count - self.check_points.len();
     }
 
@@ -297,7 +303,7 @@ impl RaceTrack {
     pub fn render_lines_3d(&self, triangulation: bool, skeleton: bool, walls: bool) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
-
+        
         if walls {
             self.inner_wall
                 .add_line_data(RED, &mut vertex_data, &mut index_data);
@@ -307,6 +313,10 @@ impl RaceTrack {
         if skeleton {
             self.racing_line
                 .add_line_data(WHITE, &mut vertex_data, &mut index_data);
+
+            let target_speeds = center_drive::estimate_speeds(&self.curve_radius, &self.get_cp_center());
+
+            Polygon::new(self.get_cp_center()).add_line_data_heights(WHITE, &mut vertex_data, &mut index_data, &target_speeds);
         }
 
         for i in 1..self.check_points.len() {
@@ -380,6 +390,9 @@ impl RaceTrack {
         return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
     }
 
+    pub fn get_cp_center(&self) -> Vec<Vector2> {
+        self.check_points.iter().map(|&[x,y]| (x + y) / 2.0).collect()
+    }
     pub fn render_floor(&self) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();

@@ -1,6 +1,7 @@
 use graphics::types::Color;
 use piston_window::color::WHITE;
 use rkyv::{Archive, Deserialize, Serialize};
+use core::f64;
 use std::f64::consts::PI;
 
 use crate::{
@@ -65,6 +66,17 @@ impl CarState {
             self.position + Vector2::new(-HALF_LENGTH_WHEEL, -HALF_WIDTH_WHEEL).rotated(rot);
 
         [front_left, front_right, back_left, back_right]
+    }
+
+    pub fn estimate_current_turn_radius(&self) -> f64 {
+        if self.rotation_speed == 0.0 {
+            return f64::INFINITY;
+        }
+
+        //2 pi / rot_speed * speed / 2pi
+        let turn_radius = self.velocity.length() / self.rotation_speed;
+        
+        return turn_radius;
     }
 
     pub fn get_hitbox(&self) -> [Vector2; 4] {

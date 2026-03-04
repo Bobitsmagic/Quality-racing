@@ -28,3 +28,16 @@ $
   //pq formular
   t = -((arrow(o) dot arrow(d))) / lq(d) plus.minus sqrt((((arrow(o) dot arrow(d))) / lq(d))^2 - (lq(arrow(o)) - r^2) / lq(d))\
 $
+
+== Max speed for prev checkpoint
+
+$
+  a &:= 15 m/s^2 \
+  d &:= "distance between checkpoints"\
+  v_0 &:= "initial speed"\
+  v_1 &:= "target speed"\
+
+  f(t) &= v_1 t + a t^2 "moved distance after" t "seconds"\
+  f^(-1)(w) &= (-v_1 plus.minus sqrt(v_1^2 + 4 a w)) / (2 a) "time to drive" w "m" \
+  "max prev speed" &= v_1 + a f^(-1)(d)
+$

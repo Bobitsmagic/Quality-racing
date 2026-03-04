@@ -1,12 +1,10 @@
 use std::fs;
 
 use crate::{
-    algebra::{self},
-    multiplayer::packages::record::Record,
-    quality_racing::{
+    algebra::{self, vector::Vector2}, multiplayer::packages::record::Record, quality_racing::{
         car::CarState, car_physics::physic_variation::PhysicVariation, control_state::ControlState,
         track::race_track::RaceTrack,
-    },
+    }
 };
 
 pub enum FrameResult {
@@ -130,6 +128,12 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         physics: &mut T,
     ) -> CarState {
         return physics.update(car_state, dt, input);
+    }
+
+    pub fn get_target_cp_center(&self) -> [Vector2; 2] {
+        let [p1, p2] = self.track.check_points[self.next_cp_index];
+        let [p3, p4] = self.track.check_points[(self.next_cp_index + 1) % self.track.check_points.len()];
+        [(p1 + p2) / 2.0, (p3 + p4) / 2.0]
     }
 
     pub fn update(&mut self, dt: f64, input: &ControlState) -> FrameResult {

@@ -46,8 +46,9 @@ pub fn bezier_to_polygon(bezier_curves: &[Bezier], steps: usize) -> Vec<Vector2>
     polygon
 }
 
-pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Polygon {
+pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> (Polygon, Vec<f64>) {
     let mut polygon = Vec::new();
+    let mut radii = Vec::new();
 
     for bezier in bezier_curves {
         let p1 = bezier.start();
@@ -72,16 +73,29 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> Poly
         let angle = d1.dot(d2).acos();
         // let angle = d1.angle() - d2.angle();
 
-        let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
-
+        // let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
+        let dstep = bezier.length(Some(100)) * 0.5;
+    
+        let mut list = Vec::new();
         for i in 0..dstep as usize {
-            let t = i as f64 / dstep as f64;
-            let point = bezier.evaluate(bezier_rs::TValue::Parametric(t));
+            let t = i as f64 / dstep;
+            let point = bezier.evaluate(bezier_rs::TValue::Euclidean(t));
             polygon.push(Vector2::new(point.x, point.y));
+            
+            list.push(Vector2::new(point.x, point.y));
+            radii.push(1.0 / bezier.curvature(bezier_rs::TValue::Euclidean(t)).abs());
         }
+        
+        let mut estimated_length = 0.0;
+        for w in list.windows(2) {
+            estimated_length += w[0].distance_to(w[1]);
+        }
+        
+        println!("Length: {:.3} Estimated: {:.3}", pc.length(), estimated_length);
+
     }
 
-    return Polygon::new(polygon);
+    return (Polygon::new(polygon), radii);
 }
 
 pub fn polygon_to_walls(polygon: &[Vector2], radius: f64) -> [Polygon; 2] {
