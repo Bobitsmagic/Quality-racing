@@ -85,14 +85,6 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> (Pol
             list.push(Vector2::new(point.x, point.y));
             radii.push(1.0 / bezier.curvature(bezier_rs::TValue::Euclidean(t)).abs());
         }
-        
-        let mut estimated_length = 0.0;
-        for w in list.windows(2) {
-            estimated_length += w[0].distance_to(w[1]);
-        }
-        
-        println!("Length: {:.3} Estimated: {:.3}", pc.length(), estimated_length);
-
     }
 
     return (Polygon::new(polygon), radii);

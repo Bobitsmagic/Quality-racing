@@ -28,6 +28,14 @@ impl<const N: usize> Vector<N> {
         return hash;
     }
 
+    pub fn clamp(mut self, min: f64, max: f64) -> Self {
+        for i in 0..self.data.len() {
+            self.data[i] = self.data[i].clamp(min, max);
+        }
+
+        self
+    }
+
     pub fn into<const M: usize>(self) -> Vector<M> {
         // debug_assert!(N <= M, "Cannot cast vector of larger dimension to smaller dimension");
         let mut data = [0.0; M];

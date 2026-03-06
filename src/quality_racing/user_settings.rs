@@ -20,6 +20,13 @@ fn color_from_string(s: &str) -> RgbColor {
     ];
 }
 
+fn color_to_string(color: RenderColor) -> String {
+    format!("[{} {} {}]", 
+        (color[0] * 255.0) as u8, 
+        (color[1] * 255.0) as u8, 
+        (color[2] * 255.0) as u8)
+}
+
 pub fn convert(color: &RgbColor) -> RenderColor {
     [
         color[0] as f32 / 255.0,
@@ -85,11 +92,32 @@ impl default::Default for UserSettings {
 }
 
 impl UserSettings {
+    pub fn save(&self, path: &str) {
+        let mut s = "".to_owned();
+
+        s += &format!("username: {}\n", self.username);
+        s += &format!("password: {}\n", self.password);
+        s += &format!("main_color: {}\n", color_to_string(self.car_color.main_color));
+        s += &format!("rim_color: {}\n", color_to_string(self.car_color.rim_color));
+        s += &format!("bumper_color: {}\n", color_to_string(self.car_color.bumper_color));
+        s += &format!("spoiler_color: {}\n", color_to_string(self.car_color.spoiler_color));
+
+        fs::write(path, s.as_bytes()).expect("Could not create default settings file");
+    } 
+
     pub fn load(path: &str) -> UserSettings {
         let mut data = UserSettings::default();
 
-        let file =
-            fs::read_to_string(path).expect(&format!("Could not find user settings at {:#}", path));
+        let result = fs::read_to_string(path);
+        
+        let file = if let Ok(s) = result {
+            s
+        }
+        else {
+            println!("Could not find user settings at {:#}", path);
+            data.save(path);
+            return data;
+        };
 
         for line in file.lines() {
             let split = line.split(":").collect::<Vec<_>>();

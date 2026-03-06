@@ -234,7 +234,21 @@ fn client_engine(vis_handle: VisHandle) {
         control_state.brake += input_state.gamepad.left_trigger;
         control_state.steering -= input_state.gamepad.left_stick[0];
 
-        let right_joy_stick = input_state.gamepad.right_stick;
+
+        let [left, right, up, down] = [
+            input_state.key_pressed(Key::Left),
+            input_state.key_pressed(Key::Right),
+            input_state.key_pressed(Key::Up),
+            input_state.key_pressed(Key::Down),
+        ];
+
+        let arrow_keys = Vector2::new(
+            bool_to_float(right) - bool_to_float(left),
+            bool_to_float(up) - bool_to_float(down),
+        );
+
+        let right_joy_stick = (input_state.gamepad.right_stick + arrow_keys).clamp(-1.0, 1.0);
+
         let invert_cam_button =
             input_state.gamepad.right_stick_pressed || input_state.key_pressed(Key::LShift);
         drop(input_state);
