@@ -64,26 +64,14 @@ impl AudioPlayer {
 
     pub fn skip(&mut self) {
         self.sound_board.stop_sound();
-        self.song_index += 1;
-        if self.songs.len() == self.song_index {
-            self.song_index = 0
-        }
+        self.song_index = (self.song_index + 1) % self.songs.len();
         self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
     }
 
     pub fn rewind(&mut self) {
         self.sound_board.stop_sound();
-        self.song_index -= 1;
-        if self.song_index >= self.songs.len() {
-            self.song_index = self.songs.len()-1
-        }
+        self.song_index = (self.song_index + self.songs.len() - 1) % self.songs.len();
         self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
-    }
-
-    pub fn check_if_empty(&mut self) {
-        if self.sound_board.current_sink.empty() {
-            println!("Queue is empty")
-        }
     }
 
     pub fn next_playlist(&mut self) {}

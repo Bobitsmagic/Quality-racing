@@ -44,6 +44,10 @@ fn main() {
 pub fn play_maps(vis_handle: VisHandle) {
     let mut audio_player = AudioPlayer::new();
     let bonk_song = Song::load("assets/audios/soundeffects/bonk_hans.mp3");
+
+    let engine_sound = Song::load("assets/audios/soundeffects/engine-sound_Glaskopf.mp3");
+    let engine_sink = audio_player.sound_board.play_sound_async_looped(&engine_sound, 0.2);
+
     let user_settings = UserSettings::load("settings.txt");
 
     web_api::send_user(
@@ -131,6 +135,11 @@ pub fn play_maps(vis_handle: VisHandle) {
 
         audio_player.update();
 
+        let speed: f32 = sim.car.velocity.length() as f32;
+        engine_sink.set_speed(1.0 + (speed / 30.0 ) as f32);
+        engine_sink.set_volume(0.2 + (speed/ 200.0 ) as f32);
+      
+
         while let Some(e) = vis_handle.recive_window_event() {
             match e {
                 WindowEvent::Press(Button::Keyboard(Key::D1)) => {
@@ -153,9 +162,6 @@ pub fn play_maps(vis_handle: VisHandle) {
                 }
                 WindowEvent::Press(Button::Keyboard(Key::PageDown)) => {
                     audio_player.decrease_volume();
-                }
-                WindowEvent::Press(Button::Keyboard(Key::Insert)) => {
-                    audio_player.check_if_empty();
                 }
                 
 

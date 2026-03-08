@@ -1,5 +1,5 @@
 use crate::audio::song::Song;
-use rodio::{OutputStream, Sink};
+use rodio::{Decoder, OutputStream, Sink};
 
 pub struct Soundboard {
     stream: OutputStream,
@@ -22,6 +22,13 @@ impl Soundboard {
         let sink = rodio::play(&self.stream.mixer(), song.get_buf_reader()).unwrap();
         sink.set_volume(volume);
         sink.detach();
+    }
+
+    pub fn play_sound_async_looped(&self, song: &Song, volume: f32) -> Sink {
+        let sink = rodio::Sink::connect_new(self.stream.mixer());
+        sink.append(Decoder::new_looped(song.get_buf_reader()).unwrap());
+        sink.set_volume(volume);
+        return sink;
     }
 
     pub fn play_sound_sync(&mut self, song: &Song, volume: f32) {
