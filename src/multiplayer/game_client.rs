@@ -255,7 +255,7 @@ fn client_engine(vis_handle: VisHandle) {
 
         let [cp1, cp2] = sim.get_target_cp_center();
         let speed = target_speeds[sim.next_cp_index];
-        control_state = center_drive::drive(sim.car.clone(), cp1, cp2, speed, sim.track.skeleton.distance_to_polygon(sim.car.position));
+        // control_state = center_drive::drive(sim.car.clone(), cp1, cp2, speed, sim.track.skeleton.distance_to_polygon(sim.car.position));
 
         control_state.clamp();
 

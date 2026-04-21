@@ -7,12 +7,10 @@ use std::f64::consts::PI;
 use crate::{
     algebra::{
         matrix::{Matrix3, Matrix4},
-        vector::{Vector2, Vector3},
+        vector::{self, Vector2, Vector3},
     },
     gui::{
-        colors::{RED, VIOLET},
-        render_object::{Object2D, Object3D},
-        Vertex,
+        Vertex, colors::{RED, VIOLET}, render_object::{Object2D, Object3D}
     },
     quality_racing::{track::polygon::Polygon, user_settings::ColorSettings},
 };
@@ -34,17 +32,22 @@ const CAR_HOVER_DISTANCE: f64 = 0.02;
 pub struct CarState {
     pub position: Vector2,
     pub velocity: Vector2,
+    pub acceleration: Vector2,
+    pub pitch: Vector2,
     pub rotation: f64,
     pub rotation_speed: f64,
     pub wheel_rotation: [f64; 4],
     pub wheel_angle: [f64; 2], //Front left, front right
+
 }
 
 impl Default for CarState {
     fn default() -> Self {
         CarState {
-            position: Vector2::new(0.0, 0.0),
-            velocity: Vector2::new(0.0, 0.0),
+            position: Vector2::zero(),
+            velocity: Vector2::zero(),
+            acceleration: Vector2::zero(),
+            pitch: Vector2::zero(),
             rotation: 0.0,
             rotation_speed: 0.0,
             wheel_rotation: [0.0; 4],
@@ -184,6 +187,14 @@ impl CarState {
             self.rotation,
         ));
 
+        let pitch_axis = Vector3::new(self.pitch.x(), self.pitch.y(), 1.0).cross(Vector3::new(0.0, 0.0, 1.0));
+
+        let pitch_matrix = Matrix4::from_m3(
+            Matrix3::rotate_axis(
+                pitch_axis, 
+            self.pitch.length() * 0.2)
+        );
+
         let trans = Matrix4::translation(
             -self.position.x() as f64,
             CAR_HOVER_DISTANCE,
@@ -192,7 +203,7 @@ impl CarState {
 
         let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 
-        return (trans * sm * rm).to_opengl_matrix();
+        return (trans * sm * pitch_matrix * rm).to_opengl_matrix();
     }
 
     pub fn get_wheel_matrices(&self) -> [[[f32; 4]; 4]; 4] {
