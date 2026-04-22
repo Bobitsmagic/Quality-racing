@@ -23,7 +23,7 @@ pub const MAX_SPEED: f64 = 30.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
 const GEAR_RATIO: f64 = 1.2;
-const ACCELERATION_CONSTANT: f64 = 0.3;
+const ACCELERATION_CONSTANT: f64 = 0.1;
 const MAX_GEAR: i32 = 5;
 const GEAR_UP_MARGIN: f64 = 1.01;
 

@@ -15,7 +15,7 @@ use crate::{
     },
     multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
-        car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator,
+        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator
     },
 };
 
@@ -130,6 +130,15 @@ fn race_hud(
     );
 
     list.append(&mut input_dis);
+
+    list.append(&mut square_fill(
+        Vector2::new(200.0, 150.0),
+        100.0,
+        PI * 0.5,
+        WHITE,
+        GREEN,
+        sim.car.rpm / car::MAX_RPM,
+    ));
 }
 
 fn race_info(
