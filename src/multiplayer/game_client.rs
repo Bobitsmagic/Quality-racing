@@ -25,7 +25,7 @@ use crate::{
         },
         server_network_handler::ServerConnectionHandler,
     }, quality_racing::{
-        car_physics::axis_turning::AxisTurning,
+        car_physics::{axis_turning::AxisTurning, gear_double_wheel},
         control_state::ControlState,
         simulator::{self, Simmulator},
         track::{race_track::RaceTrack, track_generation},
@@ -74,7 +74,7 @@ fn client_engine(vis_handle: VisHandle) {
         load_track(&track, &vis_handle, 1600.0, 1000.0);
         
     let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
-    let mut sim: Simmulator<AxisTurning> = simulator::Simmulator::new(track);
+    let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
 
 
     vis_handle

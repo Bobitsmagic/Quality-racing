@@ -64,7 +64,7 @@ impl PhysicVariation for AxisTurning {
 
         let new_velo = facing * self.speed;
         car.acceleration = new_velo - car.velocity;
-        car.pitch = car.pitch * 0.8 + car.acceleration * 0.2;
+        car.pitch = car.pitch * 0.95 + car.acceleration * 0.05;
         // car.acceleration[1] += 0.01;
         car.velocity = new_velo;
         let target_steering_angle = input.steering * steer_angle_from_speed(self.speed.abs());

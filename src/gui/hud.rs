@@ -9,13 +9,13 @@ use crate::{
         vector::{Vector2, Vector3},
     },
     gui::{
-        colors::{RenderColor, GREEN, RED, VIOLET, WHITE},
+        colors::{GREEN, RED, RenderColor, VIOLET, WHITE},
         render_object::{Align, Object2D, Object3D, TextAlign},
         render_state::RenderState,
     },
     multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
-        car_physics::axis_turning::AxisTurning, control_state::ControlState, simulator::Simmulator,
+        car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator,
     },
 };
 
@@ -113,7 +113,7 @@ fn input_display(
 }
 
 fn race_hud(
-    sim: &Simmulator<AxisTurning>,
+    sim: &Simmulator<GearDoubleWheel>,
     control_state: &ControlState,
     window_width: f64,
     window_height: f64,
@@ -133,7 +133,7 @@ fn race_hud(
 }
 
 fn race_info(
-    sim: &Simmulator<AxisTurning>,
+    sim: &Simmulator<GearDoubleWheel>,
     list: &mut Vec<Object2D>,
     window_width: f64,
     window_height: f64,
@@ -233,7 +233,7 @@ fn race_info(
 pub fn update_render_state(
     player_id: u8,
     player_states: &Vec<PlayerPackage>,
-    sim: &Simmulator<AxisTurning>,
+    sim: &Simmulator<GearDoubleWheel>,
     control_state: &ControlState,
     [cam_pos, look_at, cam_up]: [Vector3; 3],
     minimap_cars: &Vec<Arc<Mutex<Object3D>>>,

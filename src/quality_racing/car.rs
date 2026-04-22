@@ -28,6 +28,9 @@ pub const WHEEL_RADIUS: f64 = WHEEL_DIAMETER / 2.0;
 
 const CAR_HOVER_DISTANCE: f64 = 0.02;
 
+pub const MIN_RPM: f64 = 1800.0;
+pub const MAX_RPM: f64 = 7200.0;
+
 #[derive(Archive, Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct CarState {
     pub position: Vector2,
@@ -35,6 +38,7 @@ pub struct CarState {
     pub acceleration: Vector2,
     pub pitch: Vector2,
     pub rotation: f64,
+    pub rpm: f64,
     pub rotation_speed: f64,
     pub wheel_rotation: [f64; 4],
     pub wheel_angle: [f64; 2], //Front left, front right
@@ -48,6 +52,7 @@ impl Default for CarState {
             velocity: Vector2::zero(),
             acceleration: Vector2::zero(),
             pitch: Vector2::zero(),
+            rpm: 1.0,
             rotation: 0.0,
             rotation_speed: 0.0,
             wheel_rotation: [0.0; 4],
