@@ -19,13 +19,13 @@ pub struct GearDoubleWheel {
 }
 
 pub const BRAKE_ACCELERATION: f64 = 15.0; // m/s^2
-pub const MAX_SPEED: f64 = 30.0; // m/s
+pub const MAX_SPEED: f64 = 50.0; // m/s
 pub const TURNING_RATE: f64 = 1.0; // radians per second
 
-const GEAR_RATIO: f64 = 1.2;
-const ACCELERATION_CONSTANT: f64 = 0.1;
-const MAX_GEAR: i32 = 5;
-const GEAR_UP_MARGIN: f64 = 1.01;
+const GEAR_RATIO: f64 = 1.5;
+const ACCELERATION_CONSTANT: f64 = 0.8;
+const MAX_GEAR: i32 = 4;
+const GEAR_UP_MARGIN: f64 = 1.1;
 
 fn gear_value(gear: i32) -> f64 {
     GEAR_RATIO.powi(gear)
@@ -33,16 +33,17 @@ fn gear_value(gear: i32) -> f64 {
 
 //Acceleration based on speed, assuming gear "0"
 fn basic_speed_acc_curve(speed: f64) -> f64 {
-    -speed * (speed - 12.0) * ACCELERATION_CONSTANT
+    -speed * (speed - 8.0) * ACCELERATION_CONSTANT
 }
 
 //Acceleration curve of each gear based on speed
 fn gear_speed_acc_curve(speed: f64, gear: i32) -> f64 {
-    if speed < 2.0 {
-        return 2.85;
+    let v = basic_speed_acc_curve(speed / gear_value(gear)) / gear_value(gear);
+    if speed < 1.0 {
+        return 2.0_f64.max(v);
     }
 
-    basic_speed_acc_curve(speed / gear_value(gear)) / gear_value(gear)
+    v
 }
 
 fn steer_angle_from_speed(speed: f64) -> f64 {
@@ -77,14 +78,17 @@ impl PhysicVariation for GearDoubleWheel {
         let distance_traveled = self.speed * dt;
         let acc = gear_speed_acc_curve(self.speed, self.gear);
 
-        car.rpm = car::MIN_RPM + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 10.0;
+        car.rpm = car::MIN_RPM + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 8.0;
 
         if input.gas > 0.0 && self.gear < MAX_GEAR && gear_speed_acc_curve(self.speed, self.gear + 1) > acc * GEAR_UP_MARGIN {
             self.gear += 1;
+            println!("Changed to gear: {}", self.gear);
         }
 
-        if input.brake > 0.0 && self.gear > 1 && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN {
+        if self.gear > 1 && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN {
             self.gear -= 1;
+            println!("Changed to gear: {}", self.gear);
+
         }
 
         self.speed += input.gas * acc * dt;

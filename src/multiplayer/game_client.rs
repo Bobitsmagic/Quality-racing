@@ -9,7 +9,7 @@ use std::{
 };
 
 use crate::{
-    algebra::{matrix::Matrix4, vector::Vector2}, bots::center_drive, gui::{
+    algebra::{matrix::Matrix4, vector::Vector2}, audio::{audio_player, song::Song}, bots::center_drive, gui::{
         camera_settings,
         colors::{VIOLET, WHITE},
         frame_timer::FrameTimer,
@@ -25,11 +25,7 @@ use crate::{
         },
         server_network_handler::ServerConnectionHandler,
     }, quality_racing::{
-        car_physics::{axis_turning::AxisTurning, gear_double_wheel},
-        control_state::ControlState,
-        simulator::{self, Simmulator},
-        track::{race_track::RaceTrack, track_generation},
-        user_settings::UserSettings,
+        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel}, control_state::ControlState, simulator::{self, Simmulator}, track::{race_track::RaceTrack, track_generation}, user_settings::UserSettings
     }
 };
 
@@ -46,6 +42,14 @@ pub fn play_game_client() {
 
 fn client_engine(vis_handle: VisHandle) {
     let user_settings = UserSettings::load("settings.txt");
+
+    let audio_player = audio_player::AudioPlayer::new();
+
+    let bonk_song = Song::load("assets/audios/soundeffects/bonk_hans.mp3");
+
+    let engine_sound = Song::load("assets/audios/soundeffects/engine-sound_Glaskopf.mp3");
+    let engine_sink = audio_player.sound_board.play_sound_async_looped(&engine_sound, 0.2);
+    
     let connection = ServerConnectionHandler::new(&user_settings);
 
     let (player_id, server_start_time, udp_listener) = if let Ok(c) = connection.as_ref() {
@@ -116,6 +120,10 @@ fn client_engine(vis_handle: VisHandle) {
 
         while let Some(e) = vis_handle.receive_window_event() {
             match e {
+                WindowEvent::Press(Button::Keyboard(Key::D1)) => {
+                    
+                }
+
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
                     println!("Lap restarted");
@@ -263,7 +271,7 @@ fn client_engine(vis_handle: VisHandle) {
         match sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
             simulator::FrameResult::Nothing => {}
             simulator::FrameResult::Bonked => {
-                println!("You bonked");
+                audio_player.sound_board.play_sound_async(&bonk_song, 0.2);
             }
             simulator::FrameResult::LapCompletedValid(lap_time) => {
                 if lap_time < best_local_time {
@@ -291,6 +299,9 @@ fn client_engine(vis_handle: VisHandle) {
                 
             }
         }
+
+        let engine_speed = (sim.car.rpm - car::MIN_RPM) / (car::MAX_RPM - car::MIN_RPM);
+        engine_sink.set_speed((0.8 + engine_speed) as f32);
 
         let package = PlayerPackage {
             player_input: control_state.clone(),
