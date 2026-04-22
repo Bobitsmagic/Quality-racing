@@ -26,6 +26,7 @@ const GEAR_RATIO: f64 = 1.5;
 const ACCELERATION_CONSTANT: f64 = 0.8;
 const MAX_GEAR: i32 = 4;
 const GEAR_UP_MARGIN: f64 = 1.1;
+const RPM_CHANGE_SPEED: f64 = 10_000.0; //rpm/s
 
 fn gear_value(gear: i32) -> f64 {
     GEAR_RATIO.powi(gear)
@@ -76,20 +77,32 @@ impl PhysicVariation for GearDoubleWheel {
         let facing = Vector2::from_angle(car.rotation);
 
         let distance_traveled = self.speed * dt;
-        let acc = gear_speed_acc_curve(self.speed, self.gear);
+        let mut acc = gear_speed_acc_curve(self.speed, self.gear);
 
-        car.rpm = car::MIN_RPM + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 8.0;
+        let new_rpm = car::MIN_RPM + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 8.0;
 
         if input.gas > 0.0 && self.gear < MAX_GEAR && gear_speed_acc_curve(self.speed, self.gear + 1) > acc * GEAR_UP_MARGIN {
             self.gear += 1;
             println!("Changed to gear: {}", self.gear);
         }
+        else {
+            if self.gear > 1 && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN {
+                self.gear -= 1;
+                println!("Changed to gear: {}", self.gear);
+            }
+        }
 
-        if self.gear > 1 && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN {
-            self.gear -= 1;
-            println!("Changed to gear: {}", self.gear);
+        let mut rpm_step_speed = (new_rpm - car.rpm) / dt;
+
+        if rpm_step_speed.abs() > RPM_CHANGE_SPEED {
+            println!("Rpm step to big: {:.1}", rpm_step_speed);
+            rpm_step_speed = rpm_step_speed.clamp(-RPM_CHANGE_SPEED, RPM_CHANGE_SPEED);
+            acc = 0.0;
+
 
         }
+
+        car.rpm += rpm_step_speed * dt;
 
         self.speed += input.gas * acc * dt;
         self.speed -= input.brake * BRAKE_ACCELERATION * dt;
@@ -99,6 +112,7 @@ impl PhysicVariation for GearDoubleWheel {
         let new_velo = facing * self.speed;
         car.acceleration = new_velo - car.velocity;
         car.pitch = car.pitch * 0.95 + car.acceleration * 0.05;
+        // car.pitch = car.acceleration;
         // car.acceleration[1] += 0.01;
         car.velocity = new_velo;
         let target_steering_angle = input.steering * steer_angle_from_speed(self.speed.abs());

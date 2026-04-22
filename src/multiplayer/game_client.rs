@@ -43,7 +43,7 @@ pub fn play_game_client() {
 fn client_engine(vis_handle: VisHandle) {
     let user_settings = UserSettings::load("settings.txt");
 
-    let audio_player = audio_player::AudioPlayer::new();
+    let mut audio_player = audio_player::AudioPlayer::new();
 
     let bonk_song = Song::load("assets/audios/soundeffects/bonk_hans.mp3");
 
@@ -121,9 +121,26 @@ fn client_engine(vis_handle: VisHandle) {
         while let Some(e) = vis_handle.receive_window_event() {
             match e {
                 WindowEvent::Press(Button::Keyboard(Key::D1)) => {
-                    
+                    audio_player.start_stop();
                 }
-
+                WindowEvent::Press(Button::Keyboard(Key::D2)) => {
+                    audio_player.skip();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D3)) => {
+                    audio_player.rewind();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D4)) => {
+                    audio_player.next_playlist();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::D5)) => {
+                    audio_player.prev_playlist();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::PageUp)) => {
+                    audio_player.increase_volume();
+                }
+                WindowEvent::Press(Button::Keyboard(Key::PageDown)) => {
+                    audio_player.decrease_volume();
+                }
                 WindowEvent::Press(Button::Keyboard(Key::Delete)) => {
                     sim.restart_lap();
                     println!("Lap restarted");
