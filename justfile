@@ -7,4 +7,4 @@ start_server_and_clients:
   # start powershell "'carl' | cargo run --release --bin race_client; exit"
   # start powershell "'david' | cargo run --release --bin race_client; exit"
   # start powershell "'Eric' | cargo run --release --bin race_client; exit"
-  cargo run --release --bin race_server
+  # cargo run --release --bin race_server

@@ -132,6 +132,16 @@ impl<const N: usize> Vector<N> {
         self
     }
 
+    pub fn round(mut self, decimals: i32) -> Self {
+        let factor = 10.0_f64.powi(decimals);
+        
+        for i in 0..N {
+            self.data[i] = (self.data[i] * factor).round() / factor;
+        }
+
+        self
+    }
+
     pub fn to_array_f32(&self) -> [f32; N] {
         let mut arr = [0.0; N];
         for i in 0..N {

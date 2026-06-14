@@ -228,7 +228,7 @@ fn race_info(
         },
     });
     list.push(Object2D::Text {
-        text: format!("Speed: {:.0} km/h", sim.car.velocity.length() * 3.6),
+        text: format!("Speed: {:.1} km/h", sim.car.velocity.length() * 3.6),
         pos: Vector2::new(window_width - 10.0, 10.0),
         color: WHITE,
         font_size: 30,

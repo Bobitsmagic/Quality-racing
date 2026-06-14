@@ -1,5 +1,7 @@
 use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Key};
+use rand::{SeedableRng, rngs::StdRng};
+use rand::{self, Rng};
 use std::{
     collections::HashMap,
     fs,
@@ -8,8 +10,10 @@ use std::{
     time::Instant,
 };
 
+use crate::audio::car_sound::CarSoundHandler;
+use crate::audio::soundboard;
 use crate::{
-    algebra::{matrix::Matrix4, vector::Vector2}, audio::{audio_player, song::Song}, bots::center_drive, gui::{
+    algebra::{matrix::Matrix4, vector::Vector2}, audio::{song_player, song::Song}, bots::center_drive, gui::{
         camera_settings,
         colors::{VIOLET, WHITE},
         frame_timer::FrameTimer,
@@ -43,12 +47,13 @@ pub fn play_game_client() {
 fn client_engine(vis_handle: VisHandle) {
     let user_settings = UserSettings::load("settings.txt");
 
-    let mut audio_player = audio_player::AudioPlayer::new();
+    let mut audio_player = song_player::SongPlayer::new();
 
     let bonk_song = Song::load("assets/audios/soundeffects/bonk_hans.mp3");
 
-    let engine_sound = Song::load("assets/audios/soundeffects/engine-sound_Glaskopf.mp3");
-    let engine_sink = audio_player.sound_board.play_sound_async_looped(&engine_sound, 0.2);
+    let mut car_sound_handler = CarSoundHandler::default();
+    // let engine_sound = Song::load("assets/audios/soundeffects/engine-sound_Glaskopf.mp3");
+    // let engine_sink = audio_player.sound_board.play_sound_async_looped(&engine_sound, 0.2);
     
     let connection = ServerConnectionHandler::new(&user_settings);
 
@@ -94,6 +99,8 @@ fn client_engine(vis_handle: VisHandle) {
         car_color: user_settings.car_color.clone(),
         id: player_id,
     }];
+
+    car_sound_handler.update_car_count(1, audio_player.sound_board.mixer_device_sink.mixer());
 
     let mut index_map = HashMap::new();
 
@@ -190,6 +197,8 @@ fn client_engine(vis_handle: VisHandle) {
                         }
                         let mut next_states = vec![PlayerPackage::default(); player_settings.len()];
 
+                        car_sound_handler.update_car_count(player_settings.len(), audio_player.sound_board.mixer_device_sink.mixer());
+
                         for m in &minimap_cars {
                             m.lock().unwrap().is_dead = true;
                         }
@@ -259,7 +268,6 @@ fn client_engine(vis_handle: VisHandle) {
         control_state.brake += input_state.gamepad.left_trigger;
         control_state.steering -= input_state.gamepad.left_stick[0];
 
-
         let [left, right, up, down] = [
             input_state.key_pressed(Key::Left),
             input_state.key_pressed(Key::Right),
@@ -317,8 +325,7 @@ fn client_engine(vis_handle: VisHandle) {
             }
         }
 
-        let engine_speed = (sim.car.rpm - car::MIN_RPM) / (car::MAX_RPM - car::MIN_RPM);
-        engine_sink.set_speed((0.8 + engine_speed) as f32);
+        car_sound_handler.update_audio(&player_states, index_map[&player_id]);
 
         let package = PlayerPackage {
             player_input: control_state.clone(),

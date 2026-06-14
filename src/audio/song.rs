@@ -8,7 +8,7 @@ use seek_bufread::BufReader;
 pub struct Song {
     pub title: String,
     pub artist: String,
-    data: Vec<u8>,
+    pub data: Vec<u8>,
 }
 
 impl Song {
@@ -42,8 +42,7 @@ impl Song {
         };
     }
 
-    pub fn get_buf_reader(&self) -> BufReader<Cursor<Vec<u8>>> {
-        let inner = Cursor::new(self.data.clone());
-        return BufReader::new(inner);
+    pub fn get_buf_reader(&self) -> Cursor<Vec<u8>> {
+        Cursor::new(self.data.clone())
     }
 }
