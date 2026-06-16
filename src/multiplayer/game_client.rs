@@ -12,6 +12,7 @@ use std::{
 
 use crate::audio::car_sound::CarSoundHandler;
 use crate::audio::soundboard;
+use crate::quality_racing::track::heightmap::HeightMap;
 use crate::{
     algebra::{matrix::Matrix4, vector::Vector2}, audio::{song_player, song::Song}, bots::center_drive, gui::{
         camera_settings,
@@ -81,7 +82,19 @@ fn client_engine(vis_handle: VisHandle) {
     let track = track_generation::load_track(&all_tracks[track_index]);
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0);
-        
+
+    let [min_pos, max_pos] = track.racing_line.bounding_box();
+
+    println!("Min pos: {:?}", min_pos);
+    println!("Max pos: {:?}", max_pos);
+
+    let height_map = HeightMap::random(min_pos, max_pos, 0.1, &mut rng);
+
+    let mut height_object = height_map.render_points();
+    height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
+    let height_ptr = vis_handle.send_object(height_object);
+
+
     let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
 
@@ -110,6 +123,7 @@ fn client_engine(vis_handle: VisHandle) {
         sim.car
             .render_minimap_circle(gamma_srgb_to_linear(user_settings.car_color.main_color)),
     )];
+
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
