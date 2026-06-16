@@ -46,8 +46,8 @@ impl CarSoundHandler {
 
         for i in 0..player_states.len() {
             let c = player_states[i].car_state.clone();
-            let mut relative_p = (c.position - local_pos).rotated(-angle) * 0.5;
-            let mut relative_velo = (c.velocity - local_velo).rotated(-angle) * 0.5;
+            let mut relative_p = (c.position - local_pos).rotated(-angle) * 0.25;
+            let mut relative_velo = (c.velocity - local_velo).rotated(-angle) * 0.25;
 
             if i == player_index {
                 relative_p = Vector2::new(0.0, 0.0);
