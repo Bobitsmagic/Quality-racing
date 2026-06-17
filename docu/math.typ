@@ -41,3 +41,7 @@ $
   f^(-1)(w) &= (-v_1 plus.minus sqrt(v_1^2 + 4 a w)) / (2 a) "time to drive" w "m" \
   "max prev speed" &= v_1 + a f^(-1)(d)
 $
+
+== Cubic interpolation
+
+#link("https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Interpolation_on_a_single_interval")

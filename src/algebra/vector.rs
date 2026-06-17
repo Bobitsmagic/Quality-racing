@@ -198,6 +198,10 @@ impl Vector2 {
         }
     }
 
+    pub fn slope(&self) -> f64 {
+        self.y() / self.x()
+    }
+
     pub fn rotated(self, angle: f64) -> Self {
         let m = Matrix2::rotation(angle);
 
