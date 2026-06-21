@@ -40,8 +40,7 @@ impl ServerConnectionHandler {
             .collect::<Vec<SocketAddr>>();
         let udp_socket = UdpSocket::bind(addrs.as_slice()).expect("Failed to bind udp socket");
         udp_socket
-            .connect(format!("{}:{}", SERVER_ADDR, SERVER_PORT))
-            .expect("Failed to connect udp socket to server");
+            .connect(format!("{}:{}", SERVER_ADDR, SERVER_PORT))?;
         udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
         println!("Bound udp socket");

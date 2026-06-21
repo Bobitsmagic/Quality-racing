@@ -13,7 +13,7 @@ pub struct Song {
 
 impl Song {
     pub fn load(path: &str) -> Song {
-        println!("Loading song ({})", path);
+        // println!("Loading song ({})", path);
 
         let file_name = path.split("/").last().unwrap();
 

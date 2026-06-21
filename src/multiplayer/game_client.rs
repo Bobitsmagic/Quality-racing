@@ -95,6 +95,10 @@ fn client_engine(vis_handle: VisHandle) {
     let height_ptr = vis_handle.send_object(height_object);
 
 
+    let mut height_object = height_map.render_plot(10);
+    height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
+    let height_ptr = vis_handle.send_object(height_object);
+
     let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
 
