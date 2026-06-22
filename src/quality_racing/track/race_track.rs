@@ -6,7 +6,7 @@ use crate::{
         vector::{Vector2, Vector3},
     }, bots::center_drive::{self, speed_from_turn_radius}, gui::{
         Vertex, colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}
-    }, quality_racing::track::{polygon::Polygon, polygon_bezier}
+    }, quality_racing::track::{heightmap::HeightMap, polygon::Polygon, polygon_bezier}
 };
 
 pub struct RaceTrack {
@@ -301,6 +301,10 @@ impl RaceTrack {
     }
 
     pub fn render_lines_3d(&self, triangulation: bool, skeleton: bool, walls: bool) -> Object3D {
+        self.render_lines_3d_heightmap(triangulation, skeleton, walls, &HeightMap::flat_map())
+    }
+
+    pub fn render_lines_3d_heightmap(&self, triangulation: bool, skeleton: bool, walls: bool, height_map: &HeightMap) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
         
@@ -347,6 +351,13 @@ impl RaceTrack {
         for i in 0..vertex_data.len() {
             vertex_data[i].a_pos[2] += 0.01; // Raise the vertices slightly above the ground
         }
+
+        for i in 0..vertex_data.len() {
+            let x = vertex_data[i].a_pos[0];
+            let y = vertex_data[i].a_pos[1];
+            vertex_data[i].a_pos[2] += height_map.evaluate(Vector2::new(x as f64, y as f64)) as f32;
+        }
+
         if !triangulation {
             return Object3D::new(vertex_data, index_data, gfx::Primitive::LineList);
         }
@@ -394,6 +405,10 @@ impl RaceTrack {
         self.check_points.iter().map(|&[x,y]| (x + y) / 2.0).collect()
     }
     pub fn render_floor(&self) -> Object3D {
+        self.render_floor_heightmap(&HeightMap::flat_map())
+    }
+
+    pub fn render_floor_heightmap(&self, height_map: &HeightMap) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
 
@@ -417,9 +432,9 @@ impl RaceTrack {
 
                 let base_index = vertex_data.len() as u32;
 
-                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, 0.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, 0.0], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, 0.0], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, height_map.evaluate(v1) as f32], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, height_map.evaluate(v2) as f32], ROAD_COLOR));
+                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, height_map.evaluate(v3) as f32], ROAD_COLOR));
 
                 index_data.push(base_index);
                 index_data.push(base_index + 1);
@@ -432,8 +447,8 @@ impl RaceTrack {
 
             let normal: Vector3 = perp.into().normalized();
 
-            let v1: Vector3 = e1.into();
-            let v2: Vector3 = e2.into();
+            let v1: Vector3 = e1.vector3(height_map.evaluate(e1));
+            let v2: Vector3 = e2.vector3(height_map.evaluate(e2));
 
             let v3 = v1 + Vector3::new(0.0, 0.0, 0.2);
             let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);
@@ -473,8 +488,8 @@ impl RaceTrack {
             let perp = (e2 - e1).perp_left();
             let normal: Vector3 = perp.into().normalized();
 
-            let v1: Vector3 = e1.into();
-            let v2: Vector3 = e2.into();
+            let v1: Vector3 = e1.vector3(height_map.evaluate(e1));
+            let v2: Vector3 = e2.vector3(height_map.evaluate(e2));
 
             let v3 = v1 + Vector3::new(0.0, 0.0, 0.2);
             let v4 = v2 + Vector3::new(0.0, 0.0, 0.2);

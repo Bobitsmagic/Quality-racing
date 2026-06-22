@@ -23,6 +23,10 @@ pub struct HeightMap {
 }
 
 impl HeightMap {
+    pub fn flat_map() -> Self {
+        HeightMap { min_pos: Vector2::zero(), max_pos: Vector2::zero(), width: 0, height: 0, heights: vec![vec![]] }
+    }
+
     pub fn random(min_pos: Vector2, max_pos: Vector2, samples_per_unit: f64, rng: &mut impl rand::RngCore) -> Self {
         let range = max_pos - min_pos;
         let width = ((range.x() * samples_per_unit) as usize).max(3);
@@ -32,7 +36,7 @@ impl HeightMap {
         dbg!(height);
 
 
-        let hasher = PermutationTable::new(1);
+        let hasher = PermutationTable::new(rng.next_u32());
 
         let mut data = vec![vec![0.0; height]; width];        
 
@@ -58,7 +62,7 @@ impl HeightMap {
     pub fn render_points(&self) -> Object3D {
         let mut vertex_data = Vec::new();
 
-        let scale = 1.0;
+        let offset = -0.1;
 
         let mut index_data = Vec::new();
         for x0 in 0..self.width - 1 {
@@ -66,10 +70,10 @@ impl HeightMap {
                 let x1 = x0 + 1;
                 let y1 = y0 + 1;
 
-                let p0 = self.index_to_world(x0, y0).vector3(self.heights[x0][y0] * scale - scale);
-                let p1 = self.index_to_world(x1, y0).vector3(self.heights[x1][y0] * scale - scale);
-                let p2 = self.index_to_world(x1, y1).vector3(self.heights[x1][y1] * scale - scale);
-                let p3 = self.index_to_world(x0, y1).vector3(self.heights[x0][y1] * scale - scale);
+                let p0 = self.index_to_world(x0, y0).vector3(self.heights[x0][y0] + offset);
+                let p1 = self.index_to_world(x1, y0).vector3(self.heights[x1][y0] + offset);
+                let p2 = self.index_to_world(x1, y1).vector3(self.heights[x1][y1] + offset);
+                let p3 = self.index_to_world(x0, y1).vector3(self.heights[x0][y1] + offset);
 
                 for v in get_triangle_verts([p0, p1, p2]) {
                     vertex_data.push(v);
@@ -116,6 +120,12 @@ impl HeightMap {
     }
 
     pub fn evaluate(&self, position: Vector2) -> f64 {
+        //Flat map
+        if self.width == 0 && self.height == 0 {
+            return 0.0;
+        }
+
+
         let range = self.max_pos - self.min_pos;
 
         // dbg!(position);
@@ -201,7 +211,7 @@ impl HeightMap {
                 let norm_pos = Vector2::new(x_ind as f64 / width as f64, y_ind as f64 / height as f64);
                 let world_pos = norm_pos * range + min_pos;
                 let h = self.evaluate(world_pos);
-                heights[x_ind][y_ind] = h * scale - 1.0;
+                heights[x_ind][y_ind] = h * scale;
             }
         }
 

@@ -80,19 +80,17 @@ fn client_engine(vis_handle: VisHandle) {
 
     let mut track_index = 0_usize;
     let track = track_generation::load_track(&all_tracks[track_index]);
-    let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
-        load_track(&track, &vis_handle, 1600.0, 1000.0);
-
     let [min_pos, max_pos] = track.racing_line.bounding_box();
-
     let margin = 100.0;
     let mvector = Vector2::new(margin, margin);
-
+    
     let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.2, &mut rng);
-
-    let mut height_object = height_map.interpolate(10).render_points();
+    let mut height_object = height_map.interpolate(20).render_points();
     height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
-    let height_ptr = vis_handle.send_object(height_object);
+    let _ = vis_handle.send_object(height_object);
+
+    let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
+        load_track(&track, &vis_handle, 1600.0, 1000.0, &height_map);
 
     let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
@@ -182,7 +180,7 @@ fn client_engine(vis_handle: VisHandle) {
                     target_speeds = center_drive::estimate_speeds(&new_track.curve_radius, &new_track.get_cp_center());
 
                     let (new_line_ptr, new_floor_ptr, new_minimap_ptr) =
-                        load_track(&new_track, &vis_handle, window_width, window_height);
+                        load_track(&new_track, &vis_handle, window_width, window_height, &height_map);
 
                     line_ptr = new_line_ptr;
                     floor_ptr = new_floor_ptr;
@@ -420,13 +418,14 @@ fn load_track(
     vis_handle: &VisHandle,
     window_width: f64,
     window_height: f64,
+    height_map: &HeightMap,
 ) -> (
     Arc<Mutex<Object3D>>,
     Arc<Mutex<Object3D>>,
     Arc<Mutex<Object3D>>,
 ) {
-    let mut race_line_obj = track.render_lines_3d(false, true, false);
-    let mut floor_obj = track.render_floor();
+    let mut race_line_obj = track.render_lines_3d_heightmap(false, true, false, height_map);
+    let mut floor_obj = track.render_floor_heightmap(height_map);
     let mut minimap_obj = track.render_lines_3d(false, true, true);
 
     let world_matrix = Matrix4::plane_to_world();
