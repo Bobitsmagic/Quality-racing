@@ -18,15 +18,15 @@ pub fn viewer_3d(vis_handle: VisHandle) {
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
 
     let min_pos = Vector2::new(0.0, 0.0);
-    let max_pos = Vector2::new(16.0, 8.0);
+    let max_pos = Vector2::new(256.0, 256.0);
 
-    let height_map = HeightMap::random(min_pos, max_pos, 1.0, &mut rng);
+    let height_map = HeightMap::random(min_pos, max_pos, 1.0 / 32.0, &mut rng);
 
-    let mut height_object = height_map.render_points();
-    height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
-    let height_ptr = vis_handle.send_object(height_object);
+    // let mut height_object = height_map.render_points();
+    // height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
+    // let height_ptr = vis_handle.send_object(height_object);
 
-    let mut height_object = height_map.render_plot(10);
+    let mut height_object = height_map.interpolate(2).render_points();
     height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
     let height_ptr = vis_handle.send_object(height_object);
 
@@ -34,14 +34,14 @@ pub fn viewer_3d(vis_handle: VisHandle) {
     let mut look_angle = 0.0;
     let mut vert_angle = 0.0;
 
-    let move_speed = 0.1;
-    let angle_speed = 0.001;
+    let move_speed = 1.1;
+    let angle_speed = 0.002;
     loop {
         while let Some(e) = vis_handle.receive_window_event() {
             match e {
                 WindowEvent::MouseMoveRelative(dx, dy) => {
                     look_angle += dx * angle_speed;
-                    vert_angle -= dy * angle_speed;
+                    vert_angle -= dy * angle_speed * 0.5;
 
                     vert_angle = vert_angle.clamp(-0.45 * PI, 0.45*PI);
                 }

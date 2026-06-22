@@ -85,17 +85,12 @@ fn client_engine(vis_handle: VisHandle) {
 
     let [min_pos, max_pos] = track.racing_line.bounding_box();
 
-    println!("Min pos: {:?}", min_pos);
-    println!("Max pos: {:?}", max_pos);
+    let margin = 100.0;
+    let mvector = Vector2::new(margin, margin);
 
-    let height_map = HeightMap::random(min_pos, max_pos, 0.1, &mut rng);
+    let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.2, &mut rng);
 
-    let mut height_object = height_map.render_points();
-    height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
-    let height_ptr = vis_handle.send_object(height_object);
-
-
-    let mut height_object = height_map.render_plot(10);
+    let mut height_object = height_map.interpolate(10).render_points();
     height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
     let height_ptr = vis_handle.send_object(height_object);
 

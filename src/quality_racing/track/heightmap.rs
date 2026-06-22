@@ -2,9 +2,17 @@ use core::panic;
 
 use bezier_rs::Bezier;
 use graphics::color::RED;
+
+use noise::core::perlin::perlin_2d;
+use noise::permutationtable::PermutationTable;
+use noise::{Fbm, NoiseFn, Perlin};
+use noise::utils::{NoiseMap, NoiseMapBuilder, PlaneMapBuilder};
+
 use rand::{Rng, rngs::mock::StepRng};
 
 use crate::{algebra::vector::{Vector, Vector2, Vector3}, bots::center_drive::speed_from_turn_radius, gui::{Vertex, colors::ROAD_COLOR, render_object::{Align::Min, Object3D}}};
+
+
 
 pub struct HeightMap {
     min_pos: Vector2,
@@ -23,11 +31,18 @@ impl HeightMap {
         dbg!(width);
         dbg!(height);
 
-        let mut data = vec![vec![0.0; height]; width];
+
+        let hasher = PermutationTable::new(1);
+
+        let mut data = vec![vec![0.0; height]; width];        
 
         for x in 0..width {
             for y in 0..height {
-                data[x][y] = rng.random_range(0.0..1.0);
+                // let val = rng.random_range(0.0..1.0);
+                let val = perlin_2d(noise::Vector2::new(x as f64 / width as f64, y as f64 / height as f64) * 2.0, &hasher); 
+
+                // dbg!(val);
+                data[x][y] = val * 10.0;
             }
         }
 
@@ -41,8 +56,6 @@ impl HeightMap {
     }
 
     pub fn render_points(&self) -> Object3D {
-
-
         let mut vertex_data = Vec::new();
 
         let scale = 1.0;
@@ -72,23 +85,23 @@ impl HeightMap {
             }
         }
 
-        let h = -1.0;
-        let p0 = self.min_pos.vector3(h);
-        let p1 = Vector2::new(self.max_pos.x(), self.min_pos.y()).vector3(h);
-        let p2 = self.max_pos.vector3(h);
-        let p3 = Vector2::new(self.min_pos.x(), self.max_pos.y()).vector3(h);
+        // let h = -1.0;
+        // let p0 = self.min_pos.vector3(h);
+        // let p1 = Vector2::new(self.max_pos.x(), self.min_pos.y()).vector3(h);
+        // let p2 = self.max_pos.vector3(h);
+        // let p3 = Vector2::new(self.min_pos.x(), self.max_pos.y()).vector3(h);
 
-        for v in get_triangle_verts([p0, p1, p2]) {
-            vertex_data.push(v);
-        }
+        // for v in get_triangle_verts([p0, p1, p2]) {
+        //     vertex_data.push(v);
+        // }
 
-        for v in get_triangle_verts([p0, p2, p3]) {
-            vertex_data.push(v);
-        }
+        // for v in get_triangle_verts([p0, p2, p3]) {
+        //     vertex_data.push(v);
+        // }
 
-        for _ in 0..6 {
-            index_data.push(index_data.len() as u32);
-        }
+        // for _ in 0..6 {
+        //     index_data.push(index_data.len() as u32);
+        // }
 
         return Object3D::new(vertex_data, index_data, gfx::Primitive::TriangleList);
 
@@ -119,16 +132,6 @@ impl HeightMap {
         assert!(y_index > 0, "{:?}", normalized);
         assert!(x_index + 1 < self.width, "{:?}", normalized);
         assert!(y_index + 1 < self.height, "{:?}", normalized);
-
-        for y in [y_index - 1, y_index, y_index + 1] {
-            for x in [x_index - 1, x_index, x_index + 1] {
-                let p = self.index_to_world(x, y);
-                let distance = p.distance_to(position);
-
-                print!("{:.1} ", distance);
-            }   
-            println!();
-        }
 
         fn cubic(start: Vector2, handle: Vector2, end: Vector2, t: f64) -> f64 {
             //https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Interpolation_on_a_single_interval
@@ -169,7 +172,7 @@ impl HeightMap {
             }
         );
 
-        println!("Sampled");
+        // println!("Sampled");
 
         let x1 = self.index_to_world(x_index, y_index - 1).y();
         let x2 = self.index_to_world(x_index, y_index).y();
@@ -182,53 +185,26 @@ impl HeightMap {
         return cubic(Vector2::new(x1, y1), Vector2::new(x2, y2), Vector2::new(x3, y3), position.y());
     }
 
-    pub fn render_plot(&self, sub_samples: usize) -> Object3D {
+    pub fn interpolate(&self, sub_samples: usize) -> HeightMap {
         let min_pos = self.index_to_world(1, 1);
-
         let max_pos = self.index_to_world(self.width - 2, self.height - 2);
 
+        let width = self.width * sub_samples;
+        let height = self.height * sub_samples;
+
         let range = max_pos - min_pos;
-        let step_range = range / Vector2::new(self.width as f64, self.height as f64);
-        let x_step = Vector2::new(step_range.x(), 0.0);
-        let y_step = Vector2::new(0.0, step_range.y());
-
-        let mut vertex_data = Vec::new();
-
+        let mut heights = vec![vec![0.0; height]; width];
         let scale = 1.0;
 
-        let mut index_data = Vec::new();
-        for x_ind in 0..self.width {
-            for y_ind in 0..self.height {
-                let norm_pos = Vector2::new(x_ind as f64 / self.width as f64, y_ind as f64 / self.height as f64);
+        for x_ind in 0..width {
+            for y_ind in 0..height {
+                let norm_pos = Vector2::new(x_ind as f64 / width as f64, y_ind as f64 / height as f64);
                 let world_pos = norm_pos * range + min_pos;
-                
-                let positions = [world_pos, world_pos + x_step, world_pos + step_range, world_pos + y_step].map(
-                    |p| p.vector3(self.evaluate(p) * scale + scale)
-                );
-                
-                fn get_triangle_verts(pos: [Vector3; 3]) -> [Vertex; 3] {
-                    let n = (pos[1] - pos[0]).cross(pos[2] - pos[0]);
-                    [
-                        Vertex::new_with_normal(pos[0].to_array_f32(), ROAD_COLOR, n.to_array_f32()),
-                        Vertex::new_with_normal(pos[1].to_array_f32(), ROAD_COLOR, n.to_array_f32()),
-                        Vertex::new_with_normal(pos[2].to_array_f32(), ROAD_COLOR, n.to_array_f32()),
-                    ]
-                }
-
-                for v in get_triangle_verts([positions[0], positions[1], positions[2]]) {
-                    vertex_data.push(v);
-                }
-
-                for v in get_triangle_verts([positions[0], positions[2], positions[3]]) {
-                    vertex_data.push(v);
-                }
-
-                for _ in 0..6 {
-                    index_data.push(index_data.len() as u32);
-                }
+                let h = self.evaluate(world_pos);
+                heights[x_ind][y_ind] = h * scale - 1.0;
             }
         }
 
-        return Object3D::new(vertex_data, index_data, gfx::Primitive::TriangleList);
+        return HeightMap { min_pos, max_pos, width, height, heights };
     }
 }
