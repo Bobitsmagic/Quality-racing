@@ -1,6 +1,7 @@
 use core::panic;
 
 use bezier_rs::Bezier;
+use graphics::color::RED;
 use rand::{Rng, rngs::mock::StepRng};
 
 use crate::{algebra::vector::{Vector, Vector2, Vector3}, bots::center_drive::speed_from_turn_radius, gui::{Vertex, colors::ROAD_COLOR, render_object::{Align::Min, Object3D}}};
@@ -44,7 +45,7 @@ impl HeightMap {
 
         let mut vertex_data = Vec::new();
 
-        let scale = 10.0;
+        let scale = 1.0;
 
         let mut index_data = Vec::new();
         for x0 in 0..self.width - 1 {
@@ -71,7 +72,7 @@ impl HeightMap {
             }
         }
 
-        let h = -10.0;
+        let h = -1.0;
         let p0 = self.min_pos.vector3(h);
         let p1 = Vector2::new(self.max_pos.x(), self.min_pos.y()).vector3(h);
         let p2 = self.max_pos.vector3(h);
@@ -104,12 +105,15 @@ impl HeightMap {
     pub fn evaluate(&self, position: Vector2) -> f64 {
         let range = self.max_pos - self.min_pos;
 
-        let normalized = (position - self.min_pos) / range * Vector2::new(self.width as f64, self.height as f64) + Vector2::new(0.5, 0.5);
+        // dbg!(position);
+        let normalized = (position - self.min_pos) / range * Vector2::new(self.width as f64 - 1.0, self.height as f64 - 1.0) + Vector2::new(0.5, 0.5);
+
+        // dbg!(normalized);
         let x_index = normalized.x() as usize;
         let y_index = normalized.y() as usize;
 
-        dbg!(x_index);
-        dbg!(y_index);
+        // dbg!(x_index);
+        // dbg!(y_index);
 
         assert!(x_index > 0, "{:?}", normalized);
         assert!(y_index > 0, "{:?}", normalized);
@@ -135,12 +139,13 @@ impl HeightMap {
             let m0 = (handle - start).slope();
             let m1 = (end - handle).slope();
 
-            assert!(p0.x() < t && t < p1.x(), "Did not fullfill {} < {} < {}", p0.x(), t, p1.x());
+            assert!(p0.x() <= t && t <= p1.x(), "Did not fullfill {} < {} < {}", p0.x(), t, p1.x());
 
             let x_k = p0.x();
             let x_kp1 = p1.x();
             let range = x_kp1 - x_k;
 
+            let t = (t-x_k)/(x_kp1 - x_k);
             let t2 = t * t;
             let t3 = t * t * t;
 
@@ -189,7 +194,7 @@ impl HeightMap {
 
         let mut vertex_data = Vec::new();
 
-        let scale = 10.0;
+        let scale = 1.0;
 
         let mut index_data = Vec::new();
         for x_ind in 0..self.width {
@@ -198,7 +203,7 @@ impl HeightMap {
                 let world_pos = norm_pos * range + min_pos;
                 
                 let positions = [world_pos, world_pos + x_step, world_pos + step_range, world_pos + y_step].map(
-                    |p| p.vector3(self.evaluate(p) * scale - scale)
+                    |p| p.vector3(self.evaluate(p) * scale + scale)
                 );
                 
                 fn get_triangle_verts(pos: [Vector3; 3]) -> [Vertex; 3] {

@@ -18,7 +18,8 @@ pub enum WindowEvent {
     Resize(f64, f64),
     Press(piston::Button),
     Release(piston::Button),
-    MouseMove(f64, f64),
+    MouseMovePos(f64, f64),
+    MouseMoveRelative(f64, f64),
     Close,
 }
 

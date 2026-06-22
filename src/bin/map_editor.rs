@@ -141,7 +141,7 @@ pub fn edit_track(vis_handle: VisHandle) {
                     selected_index = usize::MAX;
                 }
 
-                WindowEvent::MouseMove(x, y) => {
+                WindowEvent::MouseMovePos(x, y) => {
                     let mv = Vector2::new(x, window_height - y);
 
                     if selected_index != usize::MAX {
