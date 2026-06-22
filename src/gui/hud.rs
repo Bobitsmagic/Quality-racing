@@ -15,7 +15,7 @@ use crate::{
     },
     multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
-        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator
+        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator, track::heightmap::HeightMap
     },
 };
 
@@ -245,6 +245,7 @@ pub fn update_render_state(
     sim: &Simmulator<GearDoubleWheel>,
     control_state: &ControlState,
     [cam_pos, look_at, cam_up]: [Vector3; 3],
+    height_map: &HeightMap,
     minimap_cars: &Vec<Arc<Mutex<Object3D>>>,
     render_ptr: &Arc<Mutex<RenderState>>,
     minimap_ptr: &Arc<Mutex<Object3D>>,
@@ -283,7 +284,7 @@ pub fn update_render_state(
                 gfx::Primitive::TriangleList
             };
 
-        render_state.objects_3d[i * 5].model_matrix = player_states[i].car_state.get_model_matrix();
+        render_state.objects_3d[i * 5].model_matrix = player_states[i].car_state.get_model_matrix(height_map);
 
         if i < minimap_cars.len() {
             let [cx, cy] = player_states[i].car_state.position.data;
@@ -293,7 +294,7 @@ pub fn update_render_state(
         }
 
         //Wheels
-        let mats = player_states[i].car_state.get_wheel_matrices();
+        let mats = player_states[i].car_state.get_wheel_matrices(height_map);
 
         for wheel in 0..4 {
             render_state.objects_3d[i * 5 + 1 + wheel].model_matrix = mats[wheel];

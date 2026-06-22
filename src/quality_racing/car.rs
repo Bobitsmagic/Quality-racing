@@ -12,7 +12,7 @@ use crate::{
     gui::{
         Vertex, colors::{RED, VIOLET}, render_object::{Object2D, Object3D}
     },
-    quality_racing::{track::polygon::Polygon, user_settings::ColorSettings},
+    quality_racing::{track::{heightmap::HeightMap, polygon::Polygon}, user_settings::ColorSettings},
 };
 
 pub const WIDTH_WHEEL: f64 = 0.8;
@@ -186,33 +186,79 @@ impl CarState {
         return obj;
     }
 
-    pub fn get_model_matrix(&self) -> [[f32; 4]; 4] {
+    pub fn get_car_up(&self, height_map: &HeightMap) -> (Vector3, f64) {
+        let wheel_pos = self.get_wheel_positions().map(|p| p.vector3(height_map.evaluate(p)));
+        let front_left_diagonal = wheel_pos[0].z() + wheel_pos[3].z();
+        let front_right_diagonal = wheel_pos[1].z() + wheel_pos[2].z();
+
+        let car_up= -if front_left_diagonal > front_right_diagonal {
+            Vector3::normal_from_triangle(wheel_pos[0], wheel_pos[3], wheel_pos[2])
+        }
+        else {
+            Vector3::normal_from_triangle(wheel_pos[1], wheel_pos[3], wheel_pos[2])
+        };
+
+        return (car_up, front_left_diagonal.max(front_right_diagonal) / 2.0);
+    }
+
+    pub fn get_model_matrix(&self, height_map: &HeightMap) -> [[f32; 4]; 4] {
         let rm = Matrix4::from_m3(Matrix3::rotate_axis(
             Vector3::new(0.0, 0.0, 1.0),
             self.rotation,
         ));
 
         let pitch_axis = Vector3::new(self.pitch.x(), self.pitch.y(), 1.0).cross(Vector3::new(0.0, 0.0, 1.0));
-
         let pitch_matrix = Matrix4::from_m3(
             Matrix3::rotate_axis(
                 pitch_axis, 
-            self.pitch.length() * 0.2)
+            self.pitch.length() * 0.3)
+        );
+
+        let wheel_pos = self.get_wheel_positions().map(|p| p.vector3(height_map.evaluate(p)));
+        let front_left_diagonal = wheel_pos[0].z() + wheel_pos[3].z();
+        let front_right_diagonal = wheel_pos[1].z() + wheel_pos[2].z();
+
+        let car_up= -if front_left_diagonal > front_right_diagonal {
+            Vector3::normal_from_triangle(wheel_pos[0], wheel_pos[3], wheel_pos[2])
+        }
+        else {
+            Vector3::normal_from_triangle(wheel_pos[1], wheel_pos[3], wheel_pos[2])
+        };
+
+        let axis = car_up.cross(Vector3::new(0.0, 0.0, 1.0));
+        let angle = -car_up.angle_between(Vector3::new(0.0, 0.0, 1.0));
+        let floor_angle_matrix = Matrix4::from_m3(
+            Matrix3::rotate_axis(axis, angle)
         );
 
         let trans = Matrix4::translation(
             -self.position.x() as f64,
-            CAR_HOVER_DISTANCE,
+            CAR_HOVER_DISTANCE + front_left_diagonal.max(front_right_diagonal) / 2.0,
             self.position.y() as f64,
         );
 
         let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 
-        return (trans * sm * pitch_matrix * rm).to_opengl_matrix();
+        return (trans * sm * floor_angle_matrix * pitch_matrix * rm).to_opengl_matrix();
     }
 
-    pub fn get_wheel_matrices(&self) -> [[[f32; 4]; 4]; 4] {
-        let wheel_pos = self.get_wheel_positions();
+    pub fn get_wheel_matrices(&self, height_map: &HeightMap) -> [[[f32; 4]; 4]; 4] {
+        let wheel_pos = self.get_wheel_positions().map(|p| p.vector3(height_map.evaluate(p)));
+        let front_left_diagonal = wheel_pos[0].z() + wheel_pos[3].z();
+        let front_right_diagonal = wheel_pos[1].z() + wheel_pos[2].z();
+
+        let car_up= -if front_left_diagonal > front_right_diagonal {
+            Vector3::normal_from_triangle(wheel_pos[0], wheel_pos[3], wheel_pos[2])
+        }
+        else {
+            Vector3::normal_from_triangle(wheel_pos[1], wheel_pos[3], wheel_pos[2])
+        };
+
+        let axis = car_up.cross(Vector3::new(0.0, 0.0, 1.0));
+        let angle = -car_up.angle_between(Vector3::new(0.0, 0.0, 1.0));
+        let floor_angle_matrix = Matrix4::from_m3(
+            Matrix3::rotate_axis(axis, angle)
+        );
 
         let mut mats = [[[0.0; 4]; 4]; 4];
         for i in 0..4 {
@@ -229,13 +275,13 @@ impl CarState {
 
             let trans = Matrix4::translation(
                 -wheel_pos[i].x(),
-                CAR_HOVER_DISTANCE + WHEEL_RADIUS,
+                CAR_HOVER_DISTANCE + WHEEL_RADIUS + height_map.evaluate(Vector2::new(wheel_pos[i].x(), wheel_pos[i].y())),
                 wheel_pos[i].y(),
             );
 
             let sm = Matrix4::permutation(&[0, 2, 1, 3]) * Matrix4::scale_dims(-1.0, 1.0, 1.0);
 
-            mats[i] = (trans * sm * rm).to_opengl_matrix();
+            mats[i] = (trans * sm * floor_angle_matrix.clone() * rm).to_opengl_matrix();
         }
 
         return mats;

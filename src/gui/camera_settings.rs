@@ -2,14 +2,14 @@ use std::f64::consts::PI;
 
 use crate::{
     algebra::vector::{Vector2, Vector3},
-    quality_racing::car::CarState,
+    quality_racing::{car::CarState, track::heightmap::HeightMap},
 };
 
-pub type CameraFunction = fn(&CarState, Vector2, bool) -> [Vector3; 3];
+pub type CameraFunction = fn(&CarState, Vector2, bool, &HeightMap) -> [Vector3; 3];
 
 pub const ALL_CAMS: [CameraFunction; 2] = [standard_cam, interior_cam];
 
-pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vector3; 3] {
+pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool, height_map: &HeightMap) -> [Vector3; 3] {
     let rot = if backwards {
         car.rotation + PI
     } else {
@@ -18,14 +18,16 @@ pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vect
     let look_at = car.position + Vector2::from_angle(rot);
     let pos = car.position - Vector2::from_angle(rot) * 2.5;
 
-    let cam_pos = Vector3::new(-pos.x(), 1.5, pos.y());
-    let look_at = Vector3::new(-look_at.x(), 0.1, look_at.y());
+    let (_, car_height) = car.get_car_up(height_map);
+
+    let cam_pos = Vector3::new(-pos.x(), 1.5 + car_height, pos.y());
+    let look_at = Vector3::new(-look_at.x(), 0.1 + car_height, look_at.y());
     let up = Vector3::new(0.0, 1.0, 0.0);
 
     return [cam_pos, look_at, up];
 }
 
-pub fn interior_cam(car: &CarState, joystick: Vector2, backwards: bool) -> [Vector3; 3] {
+pub fn interior_cam(car: &CarState, joystick: Vector2, backwards: bool, height_map: &HeightMap) -> [Vector3; 3] {
     let rot = if backwards {
         car.rotation + PI
     } else {

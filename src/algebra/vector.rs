@@ -110,6 +110,10 @@ impl<const N: usize> Vector<N> {
         (*self - other).length()
     }
 
+    pub fn normal_from_triangle(v0: Vector3, v1: Vector3, v2: Vector3) -> Vector3 {
+        (v1 - v0).cross(v2 - v0)
+    }
+
     pub fn min(mut self, other: &Self) -> Self {
         debug_assert!(
             self.data.len() == other.data.len(),

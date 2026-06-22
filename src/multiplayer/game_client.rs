@@ -393,7 +393,7 @@ fn client_engine(vis_handle: VisHandle) {
         }
 
         let camera_settings =
-            camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button);
+            camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button, &height_map);
 
         hud::update_render_state(
             player_id,
@@ -401,6 +401,7 @@ fn client_engine(vis_handle: VisHandle) {
             &sim,
             &control_state,
             camera_settings,
+            &height_map,
             &minimap_cars,
             &vis_handle.render_state,
             &minimap_ptr,
