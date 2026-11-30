@@ -298,7 +298,9 @@ impl Polygon {
     }
 
     pub fn distance_to_polygon(&self, p: Vector2) -> f64 {
-        self.get_lines().fold(f64::MAX, |acc, [p1, p2]| acc.min(algorithms::line_segment_dot_distance(p1, p2, p)))
+        self.get_lines().fold(f64::MAX, |acc, [p1, p2]| {
+            acc.min(algorithms::line_segment_dot_distance(p1, p2, p))
+        })
     }
     pub fn add_line_data_heights(
         &self,
@@ -312,7 +314,10 @@ impl Polygon {
             index_data.push((((offset + 1) % self.len()) + vertex_data.len()) as u32);
         }
         for (&v, &h) in self.vertices.iter().zip(height) {
-            vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, h as f32 * 0.1], color));
+            vertex_data.push(Vertex::new(
+                [v.x() as f32, v.y() as f32, h as f32 * 0.1],
+                color,
+            ));
         }
     }
 

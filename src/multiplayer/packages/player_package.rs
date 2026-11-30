@@ -2,7 +2,10 @@ use rkyv::{Archive, Deserialize, Serialize};
 
 use crate::quality_racing::{
     car::CarState,
-    car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel, physic_variation::PhysicVariation},
+    car_physics::{
+        axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel,
+        physic_variation::PhysicVariation,
+    },
     control_state::ControlState,
 };
 

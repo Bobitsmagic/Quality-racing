@@ -9,7 +9,12 @@ pub type CameraFunction = fn(&CarState, Vector2, bool, &HeightMap) -> [Vector3; 
 
 pub const ALL_CAMS: [CameraFunction; 2] = [standard_cam, interior_cam];
 
-pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool, height_map: &HeightMap) -> [Vector3; 3] {
+pub fn standard_cam(
+    car: &CarState,
+    joystick: Vector2,
+    backwards: bool,
+    height_map: &HeightMap,
+) -> [Vector3; 3] {
     let rot = if backwards {
         car.rotation + PI
     } else {
@@ -27,7 +32,12 @@ pub fn standard_cam(car: &CarState, joystick: Vector2, backwards: bool, height_m
     return [cam_pos, look_at, up];
 }
 
-pub fn interior_cam(car: &CarState, joystick: Vector2, backwards: bool, height_map: &HeightMap) -> [Vector3; 3] {
+pub fn interior_cam(
+    car: &CarState,
+    joystick: Vector2,
+    backwards: bool,
+    height_map: &HeightMap,
+) -> [Vector3; 3] {
     let rot = if backwards {
         car.rotation + PI
     } else {

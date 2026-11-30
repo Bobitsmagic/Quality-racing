@@ -9,13 +9,17 @@ use crate::{
         vector::{Vector2, Vector3},
     },
     gui::{
-        colors::{GREEN, RED, RenderColor, VIOLET, WHITE},
+        colors::{RenderColor, GREEN, RED, VIOLET, WHITE},
         render_object::{Align, Object2D, Object3D, TextAlign},
         render_state::RenderState,
     },
     multiplayer::packages::player_package::PlayerPackage,
     quality_racing::{
-        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel}, control_state::ControlState, simulator::Simmulator, track::heightmap::HeightMap
+        car,
+        car_physics::{axis_turning::AxisTurning, gear_double_wheel::GearDoubleWheel},
+        control_state::ControlState,
+        simulator::Simmulator,
+        track::heightmap::HeightMap,
     },
 };
 
@@ -284,7 +288,8 @@ pub fn update_render_state(
                 gfx::Primitive::TriangleList
             };
 
-        render_state.objects_3d[i * 5].model_matrix = player_states[i].car_state.get_model_matrix(height_map);
+        render_state.objects_3d[i * 5].model_matrix =
+            player_states[i].car_state.get_model_matrix(height_map);
 
         if i < minimap_cars.len() {
             let [cx, cy] = player_states[i].car_state.position.data;

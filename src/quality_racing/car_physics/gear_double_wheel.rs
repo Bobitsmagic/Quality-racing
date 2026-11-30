@@ -85,14 +85,19 @@ impl PhysicVariation for GearDoubleWheel {
         let distance_traveled = self.speed * dt;
         let mut acc = gear_speed_acc_curve(self.speed, self.gear);
 
-        let new_rpm = car::MIN_RPM + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 8.0;
+        let new_rpm = car::MIN_RPM
+            + (car::MAX_RPM - car::MIN_RPM) * self.speed.abs() / gear_value(self.gear) / 8.0;
 
-        if input.gas > 0.0 && self.gear < MAX_GEAR && gear_speed_acc_curve(self.speed, self.gear + 1) > acc * GEAR_UP_MARGIN {
+        if input.gas > 0.0
+            && self.gear < MAX_GEAR
+            && gear_speed_acc_curve(self.speed, self.gear + 1) > acc * GEAR_UP_MARGIN
+        {
             self.gear += 1;
             // println!("Changed to gear: {}", self.gear);
-        }
-        else {
-            if self.gear > 1 && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN {
+        } else {
+            if self.gear > 1
+                && gear_speed_acc_curve(self.speed, self.gear - 1) > acc * GEAR_UP_MARGIN
+            {
                 self.gear -= 1;
                 // println!("Changed to gear: {}", self.gear);
             }

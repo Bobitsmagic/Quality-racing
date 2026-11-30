@@ -75,13 +75,13 @@ pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> (Pol
 
         // let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
         let dstep = bezier.length(Some(100)) * 0.5;
-    
+
         let mut list = Vec::new();
         for i in 0..dstep as usize {
             let t = i as f64 / dstep;
             let point = bezier.evaluate(bezier_rs::TValue::Euclidean(t));
             polygon.push(Vector2::new(point.x, point.y));
-            
+
             list.push(Vector2::new(point.x, point.y));
             radii.push(1.0 / bezier.curvature(bezier_rs::TValue::Euclidean(t)).abs());
         }

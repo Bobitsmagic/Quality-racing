@@ -1,14 +1,17 @@
-use std::fs;
+use std::{f64::consts::PI, fs};
 
 use crate::{
-    algebra::{self, vector::Vector2}, multiplayer::packages::record::Record, quality_racing::{
+    algebra::{self, vector::Vector2},
+    multiplayer::packages::record::Record,
+    quality_racing::{
         car::CarState, car_physics::physic_variation::PhysicVariation, control_state::ControlState,
         track::race_track::RaceTrack,
-    }
+    },
 };
 
 pub enum FrameResult {
     Nothing,
+    CheckpointCollected,
     LapCompletedValid(f64),
     LapCompletedInvalid(f64),
     Bonked,
@@ -28,7 +31,15 @@ pub struct Simmulator<T> {
     pub last_speed_delta: f64,
     pub physics: T,
 
-    pub is_valid: bool
+    pub is_valid: bool,
+}
+
+const RAY_COUNT: usize = 7;
+const MAX_RANGE: f64 = 200.0;
+pub struct Obersvation {
+    pub speed: f64,
+    pub rays: [f64; RAY_COUNT],
+    pub ray_endpoints: [Vector2; RAY_COUNT],
 }
 
 impl<T: PhysicVariation + Clone> Simmulator<T> {
@@ -74,6 +85,45 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         }
 
         return res;
+    }
+
+    pub fn get_observation(&self) -> Obersvation {
+        let mut rays = [MAX_RANGE; RAY_COUNT];
+        let mut ray_endpoints = [Vector2::zero(); RAY_COUNT];
+
+        let prev_index = (self.next_cp_index + self.track.check_points.len() - 1)
+            % self.track.check_points.len();
+        let [inner_wall, outer_wall] = self.track.get_wall_subsections_range(prev_index, 20);
+
+        let car_center = self.car.position;
+        let forward_angle = self.car.rotation;
+
+        for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+            for ray_index in 0..RAY_COUNT {
+                let angle =
+                    forward_angle - PI / 2.0 + ray_index as f64 * PI * (RAY_COUNT as f64 - 1.0);
+                let dif = Vector2::from_angle(angle) * MAX_RANGE;
+                if let Some(inter) = algebra::algorithms::line_line_intersection(
+                    wall_slice[0],
+                    wall_slice[1],
+                    car_center,
+                    car_center + dif,
+                ) {
+                    let new_dis = inter.distance_to(car_center);
+
+                    if new_dis < rays[ray_index] {
+                        rays[ray_index] = new_dis;
+                        ray_endpoints[ray_index] = inter;
+                    }
+                }
+            }
+        }
+
+        return Obersvation {
+            speed: self.car.velocity.length(),
+            rays,
+            ray_endpoints,
+        };
     }
 
     pub fn save_pb(&self) {
@@ -132,7 +182,8 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
     pub fn get_target_cp_center(&self) -> [Vector2; 2] {
         let [p1, p2] = self.track.check_points[self.next_cp_index];
-        let [p3, p4] = self.track.check_points[(self.next_cp_index + 1) % self.track.check_points.len()];
+        let [p3, p4] =
+            self.track.check_points[(self.next_cp_index + 1) % self.track.check_points.len()];
         [(p1 + p2) / 2.0, (p3 + p4) / 2.0]
     }
 
@@ -175,8 +226,6 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                 )
                 .is_some()
                 {
-                    //Reset to last checkpoint
-                    
                     if self.is_valid {
                         self.is_valid = false;
                         frame_res = FrameResult::Bonked;
@@ -217,22 +266,21 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             self.next_cp_index = (self.next_cp_index + 1) % self.track.check_points.len();
 
+            frame_res = FrameResult::CheckpointCollected;
             if self.next_cp_index == 1 {
                 println!("Lap completed: {:.3} seconds", hit_time);
 
                 if self.is_valid {
                     frame_res = FrameResult::LapCompletedValid(hit_time);
-                    
+
                     if hit_time < self.best_lap.time {
                         self.best_lap = self.current_lap.clone();
                         self.best_lap.time = hit_time;
                     }
-                }
-                else {
+                } else {
                     frame_res = FrameResult::LapCompletedInvalid(hit_time);
                 }
-                
-                
+
                 self.current_lap.lap_frames.clear();
                 self.time = 0.0;
                 self.is_valid = true;
@@ -256,7 +304,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                     .is_some()
                     {
                         //Reset to last checkpoint
-                        
+
                         if self.is_valid {
                             self.is_valid = false;
                             frame_res = FrameResult::Bonked;

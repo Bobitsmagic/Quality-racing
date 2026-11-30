@@ -189,9 +189,11 @@ impl Visualizer {
                 self.handle.send_event(WindowEvent::Release(button));
                 self.handle.input_state.lock().unwrap().keys.remove(&button);
             } else if let Some(pos) = e.mouse_cursor_args() {
-                self.handle.send_event(WindowEvent::MouseMovePos(pos[0], pos[1]));
+                self.handle
+                    .send_event(WindowEvent::MouseMovePos(pos[0], pos[1]));
             } else if let Some(delta) = e.mouse_relative_args() {
-                self.handle.send_event(WindowEvent::MouseMoveRelative(delta[0], delta[1]));
+                self.handle
+                    .send_event(WindowEvent::MouseMoveRelative(delta[0], delta[1]));
             } else if let Some(_) = e.idle_args() {
                 // Idle event, can be used for background processing
             } else if let Some(ra) = e.resize_args() {

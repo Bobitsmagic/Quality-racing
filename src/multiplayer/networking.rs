@@ -186,3 +186,40 @@ pub fn send_package_udp(package: impl Package, socket: &UdpSocket) {
         .send(&data)
         .expect(&format!("Failed to send udp package {:?}", pt));
 }
+
+pub mod local_udp_handler {
+    use std::net::{SocketAddr, UdpSocket};
+
+    pub fn send_byte(socket: &UdpSocket, src: &SocketAddr, byte: u8) {
+        socket.send_to(&[byte], src).unwrap();
+    }
+
+    pub fn read_byte(socket: &UdpSocket) -> (u8, SocketAddr) {
+        let mut buf = [0; 1];
+        let (amt, src) = socket.recv_from(&mut buf).unwrap();
+        (buf[0], src)
+    }
+
+    pub fn read_float(socket: &UdpSocket) -> (f64, SocketAddr) {
+        let mut buf = [0; 8];
+        let (amt, src) = socket.recv_from(&mut buf).unwrap();
+
+        assert_eq!(amt, 8, "Did not receive 8 bytes to read float64");
+
+        (f64::from_be_bytes(buf), src)
+    }
+
+    pub fn send_floats(socket: &UdpSocket, src: &SocketAddr, floats: &[f64]) {
+        let mut buf = Vec::new();
+        //fill buffer with floats
+        for float in floats {
+            buf.extend_from_slice(&float.to_le_bytes());
+        }
+
+        socket.send_to(&buf, src).unwrap();
+    }
+
+    pub fn send_bytes(socket: &UdpSocket, src: &SocketAddr, bytes: &[u8]) {
+        socket.send_to(bytes, src).unwrap();
+    }
+}

@@ -4,9 +4,14 @@ use crate::{
     algebra::{
         self,
         vector::{Vector2, Vector3},
-    }, bots::center_drive::{self, speed_from_turn_radius}, gui::{
-        Vertex, colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW}, render_object::{Object2D, Object3D}
-    }, quality_racing::track::{heightmap::HeightMap, polygon::Polygon, polygon_bezier}
+    },
+    bots::center_drive::{self, speed_from_turn_radius},
+    gui::{
+        colors::{BLUE, GREEN, RED, ROAD_COLOR, WHITE, YELLOW},
+        render_object::{Object2D, Object3D},
+        Vertex,
+    },
+    quality_racing::track::{heightmap::HeightMap, polygon::Polygon, polygon_bezier},
 };
 
 pub struct RaceTrack {
@@ -63,7 +68,7 @@ impl RaceTrack {
             inner_wall,
             racing_line,
             check_points: cps,
-            curve_radius: radii
+            curve_radius: radii,
         };
     }
 
@@ -129,6 +134,39 @@ impl RaceTrack {
         return [inner_wall, outer_wall];
     }
 
+    pub fn get_wall_subsections_range(
+        &self,
+        start_cp_index: usize,
+        range: usize,
+    ) -> [Vec<Vector2>; 2] {
+        let mut inner_wall = Vec::new();
+        let mut outer_wall = Vec::new();
+
+        let min_index = self.inner_index_map[start_cp_index];
+        let max_index = self.inner_index_map[(start_cp_index + range) % self.check_points.len()];
+
+        let mut index = min_index;
+        while index != max_index {
+            inner_wall.push(self.inner_wall.vertices[index]);
+            index = (index + 1) % self.inner_wall.len();
+        }
+
+        inner_wall.push(self.inner_wall.vertices[max_index]);
+
+        let min_index = self.outer_index_map[start_cp_index];
+        let max_index = self.outer_index_map[(start_cp_index + 1) % self.check_points.len()];
+
+        let mut index = min_index;
+        while index != max_index {
+            outer_wall.push(self.outer_wall.vertices[index]);
+            index = (index + 1) % self.outer_wall.len();
+        }
+
+        outer_wall.push(self.outer_wall.vertices[max_index]);
+
+        return [inner_wall, outer_wall];
+    }
+
     pub fn remove_intersecting_checkpoints(&mut self) -> usize {
         let mut intersects = vec![false; self.check_points.len()];
 
@@ -169,7 +207,7 @@ impl RaceTrack {
             self.check_points.remove(i);
             self.curve_radius.remove(i);
         }
-        
+
         return pre_count - self.check_points.len();
     }
 
@@ -304,10 +342,16 @@ impl RaceTrack {
         self.render_lines_3d_heightmap(triangulation, skeleton, walls, &HeightMap::flat_map())
     }
 
-    pub fn render_lines_3d_heightmap(&self, triangulation: bool, skeleton: bool, walls: bool, height_map: &HeightMap) -> Object3D {
+    pub fn render_lines_3d_heightmap(
+        &self,
+        triangulation: bool,
+        skeleton: bool,
+        walls: bool,
+        height_map: &HeightMap,
+    ) -> Object3D {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
-        
+
         if walls {
             self.inner_wall
                 .add_line_data(RED, &mut vertex_data, &mut index_data);
@@ -318,9 +362,15 @@ impl RaceTrack {
             self.racing_line
                 .add_line_data(WHITE, &mut vertex_data, &mut index_data);
 
-            let target_speeds = center_drive::estimate_speeds(&self.curve_radius, &self.get_cp_center());
+            let target_speeds =
+                center_drive::estimate_speeds(&self.curve_radius, &self.get_cp_center());
 
-            Polygon::new(self.get_cp_center()).add_line_data_heights(WHITE, &mut vertex_data, &mut index_data, &target_speeds);
+            Polygon::new(self.get_cp_center()).add_line_data_heights(
+                WHITE,
+                &mut vertex_data,
+                &mut index_data,
+                &target_speeds,
+            );
         }
 
         for i in 1..self.check_points.len() {
@@ -402,7 +452,10 @@ impl RaceTrack {
     }
 
     pub fn get_cp_center(&self) -> Vec<Vector2> {
-        self.check_points.iter().map(|&[x,y]| (x + y) / 2.0).collect()
+        self.check_points
+            .iter()
+            .map(|&[x, y]| (x + y) / 2.0)
+            .collect()
     }
     pub fn render_floor(&self) -> Object3D {
         self.render_floor_heightmap(&HeightMap::flat_map())
@@ -432,9 +485,18 @@ impl RaceTrack {
 
                 let base_index = vertex_data.len() as u32;
 
-                vertex_data.push(Vertex::new([v1.x() as f32, v1.y() as f32, height_map.evaluate(v1) as f32], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v2.x() as f32, v2.y() as f32, height_map.evaluate(v2) as f32], ROAD_COLOR));
-                vertex_data.push(Vertex::new([v3.x() as f32, v3.y() as f32, height_map.evaluate(v3) as f32], ROAD_COLOR));
+                vertex_data.push(Vertex::new(
+                    [v1.x() as f32, v1.y() as f32, height_map.evaluate(v1) as f32],
+                    ROAD_COLOR,
+                ));
+                vertex_data.push(Vertex::new(
+                    [v2.x() as f32, v2.y() as f32, height_map.evaluate(v2) as f32],
+                    ROAD_COLOR,
+                ));
+                vertex_data.push(Vertex::new(
+                    [v3.x() as f32, v3.y() as f32, height_map.evaluate(v3) as f32],
+                    ROAD_COLOR,
+                ));
 
                 index_data.push(base_index);
                 index_data.push(base_index + 1);

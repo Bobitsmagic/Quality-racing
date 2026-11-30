@@ -9,11 +9,11 @@ pub struct Soundboard {
 impl Soundboard {
     pub fn new() -> Self {
         let mixer_device_sink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
-            
+
         let player = Player::connect_new(mixer_device_sink.mixer());
         return Soundboard {
             player,
-            mixer_device_sink
+            mixer_device_sink,
         };
     }
 
@@ -29,7 +29,7 @@ impl Soundboard {
         let source = Decoder::try_from(song.get_buf_reader()).unwrap();
         self.player.append(source);
         self.player.set_volume(volume);
-        println!("Playing {} by {}",song.title,song.artist)
+        println!("Playing {} by {}", song.title, song.artist)
     }
 
     pub fn stop_sound(&mut self) {

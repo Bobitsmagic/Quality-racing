@@ -39,13 +39,12 @@ impl ServerConnectionHandler {
             })
             .collect::<Vec<SocketAddr>>();
         let udp_socket = UdpSocket::bind(addrs.as_slice()).expect("Failed to bind udp socket");
-        udp_socket
-            .connect(format!("{}:{}", SERVER_ADDR, SERVER_PORT))?;
+        udp_socket.connect(format!("{}:{}", SERVER_ADDR, SERVER_PORT))?;
         udp_socket.set_read_timeout(Some(UDP_TIMEOUT)).unwrap();
 
         println!("Bound udp socket");
-        //Connect tcp
 
+        //Connect tcp
         let mut start_time = Instant::now();
         let ips: Vec<std::net::IpAddr> = dns_lookup::lookup_host(SERVER_ADDR)?
             .filter(|add| matches!(add, IpAddr::V4(_)))

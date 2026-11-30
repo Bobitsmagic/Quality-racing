@@ -1,7 +1,17 @@
 use std::{f64::consts::PI, thread, time::Duration};
 
 use piston::Key;
-use quality_framework::{algebra::{matrix::Matrix4, vector::{Vector2, Vector3}}, gui::{vis_handle::{VisHandle, WindowEvent}, visualizer::Visualizer}, quality_racing::track::heightmap::HeightMap};
+use quality_framework::{
+    algebra::{
+        matrix::Matrix4,
+        vector::{Vector2, Vector3},
+    },
+    gui::{
+        vis_handle::{VisHandle, WindowEvent},
+        visualizer::Visualizer,
+    },
+    quality_racing::track::heightmap::HeightMap,
+};
 
 pub fn main() {
     let (vis_handle, engine_handle) = VisHandle::create_handles();
@@ -43,7 +53,7 @@ pub fn viewer_3d(vis_handle: VisHandle) {
                     look_angle += dx * angle_speed;
                     vert_angle -= dy * angle_speed * 0.5;
 
-                    vert_angle = vert_angle.clamp(-0.45 * PI, 0.45*PI);
+                    vert_angle = vert_angle.clamp(-0.45 * PI, 0.45 * PI);
                 }
                 _ => {}
             }
@@ -60,7 +70,7 @@ pub fn viewer_3d(vis_handle: VisHandle) {
             cam_pos += Vector3::new(-forward.x(), 0.0, -forward.y());
         }
         if input_state.key_pressed(Key::A) {
-            cam_pos += Vector3::new(forward.y(),0.0, -forward.x());
+            cam_pos += Vector3::new(forward.y(), 0.0, -forward.x());
         }
         if input_state.key_pressed(Key::D) {
             cam_pos += Vector3::new(-forward.y(), 0.0, forward.x());
@@ -75,7 +85,12 @@ pub fn viewer_3d(vis_handle: VisHandle) {
 
         let mut render_state = vis_handle.render_state.lock().unwrap();
         render_state.camera_pos = cam_pos;
-        render_state.camera_target = cam_pos + Vector3::new(forward.x() * vert_angle.cos(), vert_angle.sin(), forward.y() * vert_angle.cos());
+        render_state.camera_target = cam_pos
+            + Vector3::new(
+                forward.x() * vert_angle.cos(),
+                vert_angle.sin(),
+                forward.y() * vert_angle.cos(),
+            );
         render_state.camera_up = Vector3::new(0.0, 1.0, 0.0);
         render_state.render_3d = true;
         drop(render_state);

@@ -26,6 +26,18 @@ impl ControlState {
         }
     }
 
+    pub fn from_raw_bytes(bytes: &[u8]) -> ControlState {
+        let gas = f64::from_be_bytes(bytes[0..8].try_into().unwrap());
+        let brake = f64::from_be_bytes(bytes[8..16].try_into().unwrap());
+        let steering = f64::from_be_bytes(bytes[16..24].try_into().unwrap());
+
+        return ControlState {
+            gas,
+            brake,
+            steering,
+        };
+    }
+
     pub fn clamp(&mut self) {
         self.gas = self.gas.clamp(0.0, 1.0);
         self.brake = self.brake.clamp(0.0, 1.0);

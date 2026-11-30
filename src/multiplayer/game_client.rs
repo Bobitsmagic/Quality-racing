@@ -1,7 +1,7 @@
 use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Key};
-use rand::{SeedableRng, rngs::StdRng};
 use rand::{self, Rng};
+use rand::{rngs::StdRng, SeedableRng};
 use std::{
     collections::HashMap,
     fs,
@@ -14,7 +14,10 @@ use crate::audio::car_sound::CarSoundHandler;
 use crate::audio::soundboard;
 use crate::quality_racing::track::heightmap::HeightMap;
 use crate::{
-    algebra::{matrix::Matrix4, vector::Vector2}, audio::{song_player, song::Song}, bots::center_drive, gui::{
+    algebra::{matrix::Matrix4, vector::Vector2},
+    audio::{song::Song, song_player},
+    bots::center_drive,
+    gui::{
         camera_settings,
         colors::{VIOLET, WHITE},
         frame_timer::FrameTimer,
@@ -22,16 +25,23 @@ use crate::{
         render_object::{Align, Object2D, Object3D, TextAlign},
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
-    }, multiplayer::{
+    },
+    multiplayer::{
         game_server::PlayerInfo,
         networking::send_package_udp,
         packages::{
             best_lap_package::BestLapPackage, package::PackageType, player_package::PlayerPackage,
         },
         server_network_handler::ServerConnectionHandler,
-    }, quality_racing::{
-        car, car_physics::{axis_turning::AxisTurning, gear_double_wheel}, control_state::ControlState, simulator::{self, Simmulator}, track::{race_track::RaceTrack, track_generation}, user_settings::UserSettings
-    }
+    },
+    quality_racing::{
+        car,
+        car_physics::{axis_turning::AxisTurning, gear_double_wheel},
+        control_state::ControlState,
+        simulator::{self, Simmulator},
+        track::{race_track::RaceTrack, track_generation},
+        user_settings::UserSettings,
+    },
 };
 
 pub fn play_game_client() {
@@ -55,7 +65,7 @@ fn client_engine(vis_handle: VisHandle) {
     let mut car_sound_handler = CarSoundHandler::default();
     // let engine_sound = Song::load("assets/audios/soundeffects/engine-sound_Glaskopf.mp3");
     // let engine_sink = audio_player.sound_board.play_sound_async_looped(&engine_sound, 0.2);
-    
+
     let connection = ServerConnectionHandler::new(&user_settings);
 
     let (player_id, server_start_time, udp_listener) = if let Ok(c) = connection.as_ref() {
@@ -76,25 +86,25 @@ fn client_engine(vis_handle: VisHandle) {
         all_tracks.push(p.to_str().unwrap().to_owned());
     }
 
-    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(2);
+    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(3);
 
     let mut track_index = 0_usize;
     let track = track_generation::load_track(&all_tracks[track_index]);
     let [min_pos, max_pos] = track.racing_line.bounding_box();
     let margin = 100.0;
     let mvector = Vector2::new(margin, margin);
-    
-    let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.2, &mut rng);
-    let mut height_object = height_map.interpolate(20).render_points();
+
+    let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.1, &mut rng);
+    let mut height_object = height_map.interpolate(30).render_points();
     height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
     let _ = vis_handle.send_object(height_object);
 
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0, &height_map);
 
-    let mut target_speeds = center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
+    let mut target_speeds =
+        center_drive::estimate_speeds(&track.curve_radius, &track.get_cp_center());
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
-
 
     vis_handle
         .render_state
@@ -120,7 +130,6 @@ fn client_engine(vis_handle: VisHandle) {
         sim.car
             .render_minimap_circle(gamma_srgb_to_linear(user_settings.car_color.main_color)),
     )];
-
 
     const UPDATES_PER_SECOND: f64 = 100.0;
     let mut frame_timer = FrameTimer::new(UPDATES_PER_SECOND);
@@ -177,10 +186,18 @@ fn client_engine(vis_handle: VisHandle) {
                         track_generation::random_track(&mut rng)
                     };
 
-                    target_speeds = center_drive::estimate_speeds(&new_track.curve_radius, &new_track.get_cp_center());
+                    target_speeds = center_drive::estimate_speeds(
+                        &new_track.curve_radius,
+                        &new_track.get_cp_center(),
+                    );
 
-                    let (new_line_ptr, new_floor_ptr, new_minimap_ptr) =
-                        load_track(&new_track, &vis_handle, window_width, window_height, &height_map);
+                    let (new_line_ptr, new_floor_ptr, new_minimap_ptr) = load_track(
+                        &new_track,
+                        &vis_handle,
+                        window_width,
+                        window_height,
+                        &height_map,
+                    );
 
                     line_ptr = new_line_ptr;
                     floor_ptr = new_floor_ptr;
@@ -208,7 +225,10 @@ fn client_engine(vis_handle: VisHandle) {
                         }
                         let mut next_states = vec![PlayerPackage::default(); player_settings.len()];
 
-                        car_sound_handler.update_car_count(player_settings.len(), audio_player.sound_board.mixer_device_sink.mixer());
+                        car_sound_handler.update_car_count(
+                            player_settings.len(),
+                            audio_player.sound_board.mixer_device_sink.mixer(),
+                        );
 
                         for m in &minimap_cars {
                             m.lock().unwrap().is_dead = true;
@@ -331,9 +351,8 @@ fn client_engine(vis_handle: VisHandle) {
                     }
                 }
             }
-            simulator::FrameResult::LapCompletedInvalid(_) => {
-                
-            }
+            simulator::FrameResult::LapCompletedInvalid(_) => {}
+            simulator::FrameResult::CheckpointCollected => {}
         }
 
         car_sound_handler.update_audio(&player_states, index_map[&player_id]);
@@ -392,8 +411,12 @@ fn client_engine(vis_handle: VisHandle) {
             });
         }
 
-        let camera_settings =
-            camera_settings::ALL_CAMS[cam_index](&sim.car, right_joy_stick, invert_cam_button, &height_map);
+        let camera_settings = camera_settings::ALL_CAMS[cam_index](
+            &sim.car,
+            right_joy_stick,
+            invert_cam_button,
+            &height_map,
+        );
 
         hud::update_render_state(
             player_id,

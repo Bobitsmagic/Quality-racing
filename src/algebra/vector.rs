@@ -138,7 +138,7 @@ impl<const N: usize> Vector<N> {
 
     pub fn round(mut self, decimals: i32) -> Self {
         let factor = 10.0_f64.powi(decimals);
-        
+
         for i in 0..N {
             self.data[i] = (self.data[i] * factor).round() / factor;
         }
@@ -278,8 +278,6 @@ impl Vector4 {
         self.data[3]
     }
 }
-
-
 
 impl<const N: usize> Debug for Vector<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

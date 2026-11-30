@@ -43,7 +43,7 @@ impl SongPlayer {
     }
 
     pub fn update(&mut self) {
-        if self.sound_board.player.empty() && self.was_activated{
+        if self.sound_board.player.empty() && self.was_activated {
             self.skip();
         }
     }
@@ -51,8 +51,8 @@ impl SongPlayer {
     pub fn start_stop(&mut self) {
         self.was_activated = true;
         if self.sound_board.player.empty() {
-            self.sound_board.play_sound_sync(&self.songs[self.song_index], self.volume);
- 
+            self.sound_board
+                .play_sound_sync(&self.songs[self.song_index], self.volume);
         } else {
             if self.sound_board.player.is_paused() {
                 self.sound_board.player.play();
@@ -65,13 +65,15 @@ impl SongPlayer {
     pub fn skip(&mut self) {
         self.sound_board.stop_sound();
         self.song_index = (self.song_index + 1) % self.songs.len();
-        self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
+        self.sound_board
+            .play_sound_sync(&self.songs[self.song_index], 0.2);
     }
 
     pub fn rewind(&mut self) {
         self.sound_board.stop_sound();
         self.song_index = (self.song_index + self.songs.len() - 1) % self.songs.len();
-        self.sound_board.play_sound_sync(&self.songs[self.song_index], 0.2);
+        self.sound_board
+            .play_sound_sync(&self.songs[self.song_index], 0.2);
     }
 
     pub fn next_playlist(&mut self) {}
