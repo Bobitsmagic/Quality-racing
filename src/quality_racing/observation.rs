@@ -1,7 +1,7 @@
 use crate::{algebra::vector::Vector2, gui::{Vertex, colors::YELLOW, render_object::Object3D}};
 
 pub const RAY_COUNT: usize = 7;
-pub const MAX_RANGE: f64 = 200.0;   
+pub const MAX_RANGE: f64 = 100.0;   
 
 #[derive(Clone)]
 pub struct Obersvation {
@@ -27,10 +27,11 @@ impl Obersvation {
         let mut vertex_data = Vec::new();
         let mut index_data = Vec::new();
         
-        vertex_data.push(Vertex::new([self.car_center.x() as f32, self.car_center.y() as f32, 0.01], YELLOW));
+        let height = 0.01;
+        vertex_data.push(Vertex::new([self.car_center.x() as f32, self.car_center.y() as f32, height], YELLOW));
 
         for v in self.ray_endpoints {
-            vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, 0.01], YELLOW));
+            vertex_data.push(Vertex::new([v.x() as f32, v.y() as f32, height], YELLOW));
         }
 
         for i in 1..=RAY_COUNT {

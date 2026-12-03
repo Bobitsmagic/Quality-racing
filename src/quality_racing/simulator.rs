@@ -85,18 +85,23 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         let mut rays = [super::observation::MAX_RANGE; RAY_COUNT];
         let mut ray_endpoints = [Vector2::zero(); RAY_COUNT];
 
-        let prev_index = (self.next_cp_index + self.track.check_points.len() - 1)
+
+        let prev_index = (self.next_cp_index + self.track.check_points.len() - 10)
             % self.track.check_points.len();
-        let [inner_wall, outer_wall] = self.track.get_wall_subsections_range(prev_index, 20);
+        let [inner_wall, outer_wall] = self.track.get_wall_subsections_range(prev_index, 40);
 
         let car_center = self.car.position;
         let forward_angle = self.car.rotation;
 
-        for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
-            for ray_index in 0..RAY_COUNT {
-                let angle =
-                    forward_angle - PI / 2.0 + ray_index as f64 * PI * (RAY_COUNT as f64 - 1.0);
-                let dif = Vector2::from_angle(angle) * MAX_RANGE;
+        for ray_index in 0..RAY_COUNT {
+            let angle =
+            forward_angle - PI / 2.0 + ray_index as f64 * PI / (RAY_COUNT as f64 - 1.0);
+
+            let dif = Vector2::from_angle(angle) * MAX_RANGE;
+            ray_endpoints[ray_index] = car_center + dif;
+
+            for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
+
                 if let Some(inter) = algebra::algorithms::line_line_intersection(
                     wall_slice[0],
                     wall_slice[1],
@@ -110,7 +115,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                         ray_endpoints[ray_index] = inter;
                     }
                 }
-            }
+            }            
         }
 
         return Obersvation {

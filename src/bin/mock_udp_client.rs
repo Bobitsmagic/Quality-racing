@@ -58,7 +58,6 @@ pub fn main() {
                     //Read lap time as float ...
                     let (lap_time, _) = read_float(&socket);
                     println!("Ivalid lap time: {}", lap_time);
-                    break;
                 }
                 4 => {
                     //Finish lines crossed valid
@@ -66,7 +65,6 @@ pub fn main() {
                     let (lap_time, _) = read_float(&socket);
 
                     println!("Lap time: {}", lap_time);
-                    break;
                 }
                 _ => panic!("Invalid frame result byte"),
             }

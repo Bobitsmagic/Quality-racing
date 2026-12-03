@@ -93,8 +93,13 @@ impl HeightMap {
         let offset = -0.1;
 
         let mut index_data = Vec::new();
-        for x0 in 0..self.width - 1 {
-            for y0 in 0..self.height - 1 {
+
+
+        for mut x0 in 1..self.width {
+            x0 -= 1;
+            for mut y0 in 1..self.height {
+                y0 -= 1;
+
                 let x1 = x0 + 1;
                 let y1 = y0 + 1;
 

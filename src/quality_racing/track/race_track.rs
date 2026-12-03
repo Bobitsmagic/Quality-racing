@@ -154,7 +154,7 @@ impl RaceTrack {
         inner_wall.push(self.inner_wall.vertices[max_index]);
 
         let min_index = self.outer_index_map[start_cp_index];
-        let max_index = self.outer_index_map[(start_cp_index + 1) % self.check_points.len()];
+        let max_index = self.outer_index_map[(start_cp_index + range) % self.check_points.len()];
 
         let mut index = min_index;
         while index != max_index {

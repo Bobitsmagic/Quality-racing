@@ -111,27 +111,22 @@ pub fn client_engine(
 
     let mut track_index = 0_usize;
     let track = track_generation::load_track(&all_tracks[track_index]);
-    let [min_pos, max_pos] = track.racing_line.bounding_box();
-    let margin = 100.0;
-    let mvector = Vector2::new(margin, margin);
-
-    let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.1, &mut rng);
-    let mut height_object = height_map.interpolate(30).render_points();
-    height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
-    let _ = vis_handle.send_object(height_object);
+    let height_map = HeightMap::flat_map();
 
     let (mut line_ptr, mut floor_ptr, mut minimap_ptr) =
         load_track(&track, &vis_handle, 1600.0, 1000.0, &height_map);
 
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
-
-    vis_handle
-        .render_state
-        .lock()
-        .unwrap()
-        .objects_3d
-        .append(&mut sim.car.render_3d(&user_settings.car_color).to_vec());
-
+        
+    {
+        let mut obj = sim.get_observation().get_render_object();   
+        obj.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
+        let mut lock = vis_handle.render_state.lock().unwrap();        
+        
+        lock.objects_3d
+            .append(&mut sim.car.render_3d(&user_settings.car_color).to_vec());
+        lock.objects_3d.push(obj);
+    }
     let mut player_states = vec![PlayerPackage::default()];
 
     car_sound_handler.update_car_count(1, audio_player.sound_board.mixer_device_sink.mixer());
@@ -152,6 +147,7 @@ pub fn client_engine(
 
     let mut cam_index = 0;
 
+    let mut frame_index = 0;
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -227,6 +223,15 @@ pub fn client_engine(
         }
 
         let observation = sim.get_observation();
+        
+        {
+            let mut obj = observation.get_render_object();   
+            obj.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
+            let mut lock = vis_handle.render_state.lock().unwrap();
+
+            let count = lock.objects_3d.len();
+            lock.objects_3d[count - 1] = obj;
+        }
 
         let mut control_state = match receive_inp(observation.clone()) {
             UDPInput::Control(c) => c,
