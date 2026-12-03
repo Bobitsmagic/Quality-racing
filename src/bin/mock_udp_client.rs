@@ -4,7 +4,7 @@ use std::{
 };
 
 use quality_framework::multiplayer::networking::local_udp_handler::{
-    read_byte, read_float, send_byte, send_floats,
+    read_byte, read_float, read_floats, send_byte, send_floats,
 };
 
 pub fn main() {
@@ -27,11 +27,11 @@ pub fn main() {
 
     loop {
         send_byte(&socket, &server_adress, 69); //Show race
-        send_byte(&socket, &server_adress, 0); //Barcelona or something
 
         loop {
-            //TODO: read state floats
+            let (observation, _) = read_floats(&socket);
 
+            send_byte(&socket, &server_adress, 0);
             send_floats(&socket, &server_adress, &[1.0, 0.0, 0.0]); //send press forward
 
             let (frame_res, _) = read_byte(&socket);

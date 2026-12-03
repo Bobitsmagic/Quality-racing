@@ -1,6 +1,6 @@
 use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Key};
-use rand::{self, Rng};
+use rand::{self};
 use std::{
     collections::HashMap,
     fs,
@@ -14,7 +14,6 @@ use crate::quality_racing::track::heightmap::HeightMap;
 use crate::{
     algebra::{matrix::Matrix4, vector::Vector2},
     audio::{song::Song, song_player},
-    bots::center_drive,
     gui::{
         camera_settings,
         frame_timer::FrameTimer,

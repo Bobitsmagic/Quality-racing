@@ -8,7 +8,9 @@ use quality_framework::{
     multiplayer::{
         networking::{
             self,
-            local_udp_handler::{read_byte, read_float, send_byte, send_bytes, send_floats},
+            local_udp_handler::{
+                read_byte, read_float, read_floats, send_byte, send_bytes, send_floats,
+            },
         },
         udp_client::{client_engine, client_sim, UDPInput},
     },
@@ -159,9 +161,12 @@ fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
 
         return match inp_type {
             0 => {
-                let (gas, _) = read_float(socket);
-                let (brake, _) = read_float(socket);
-                let (steering, _) = read_float(socket);
+                let (floats, _) = read_floats(socket);
+
+                assert!(floats.len() == 3);
+                let gas = floats[0];
+                let brake = floats[1];
+                let steering = floats[2];
 
                 UDPInput::Control(ControlState::new(gas, brake, steering))
             }
@@ -199,11 +204,10 @@ fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
 
 while alive {
     receive show race [1 byte] (42 false), (69 true)
-    receive track index byte
     while(true) {
-        send state floats [6 * 8 bytes] 5 rays distances and one speed float
+        send state floats [6 * 8 bytes] one speed float and 5 rays distances
 
-        receive input floats [3 * 8 bytes]
+        receive input type 1 byte + optional 3 floats for control input
 
         update race
 
@@ -213,6 +217,12 @@ while alive {
             break;
         }
     }
+}
+
+InputType {
+    0: CarControl and then 3 floats: [gas, brake, steer]
+    1: Reset lap
+    2: NextTrack
 }
 
 Result {
