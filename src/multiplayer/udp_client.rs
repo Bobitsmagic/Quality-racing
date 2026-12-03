@@ -8,8 +8,9 @@ use std::{
     time::Instant,
 };
 
-use crate::audio::car_sound::CarSoundHandler;
-use crate::quality_racing::simulator::{FrameResult, Obersvation};
+use crate::{audio::car_sound::CarSoundHandler, quality_racing};
+use crate::quality_racing::simulator::{FrameResult};
+use quality_racing::observation::Obersvation;
 use crate::quality_racing::track::heightmap::HeightMap;
 use crate::{
     algebra::{matrix::Matrix4, vector::Vector2},
@@ -225,7 +226,9 @@ pub fn client_engine(
             value as u8 as f64
         }
 
-        let mut control_state = match receive_inp(sim.get_observation()) {
+        let observation = sim.get_observation();
+
+        let mut control_state = match receive_inp(observation.clone()) {
             UDPInput::Control(c) => c,
             UDPInput::ResetLap => {
                 sim.restart_lap();

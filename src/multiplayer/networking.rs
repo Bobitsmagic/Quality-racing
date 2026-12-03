@@ -190,8 +190,6 @@ pub fn send_package_udp(package: impl Package, socket: &UdpSocket) {
 pub mod local_udp_handler {
     use std::net::{SocketAddr, UdpSocket};
 
-    use rand_distr::num_traits::float;
-
     pub fn send_byte(socket: &UdpSocket, src: &SocketAddr, byte: u8) {
         socket.send_to(&[byte], src).unwrap();
     }
@@ -199,6 +197,7 @@ pub mod local_udp_handler {
     pub fn read_byte(socket: &UdpSocket) -> (u8, SocketAddr) {
         let mut buf = [0; 1];
         let (amt, src) = socket.recv_from(&mut buf).unwrap();
+        assert_eq!(amt, 1);
         (buf[0], src)
     }
 
@@ -215,7 +214,8 @@ pub mod local_udp_handler {
         let mut buf = [0; 256];
         let (amt, src) = socket.recv_from(&mut buf).unwrap();
 
-        assert_eq!(amt % 8, 0, "Did not receive 8 bytes to read float64");
+        assert_eq!(amt % 8, 0, "Byte count is not divisible by 8 for float64: {}", amt);
+        assert!(amt > 0);
 
         let float_count = amt / 8;
         let mut ret = Vec::with_capacity(float_count);

@@ -4,17 +4,14 @@ use std::{
 };
 
 use quality_framework::{
-    gui::{vis_handle::VisHandle, visualizer::Visualizer},
-    multiplayer::{
+    gui::{vis_handle::VisHandle, visualizer::Visualizer}, multiplayer::{
         networking::{
             self,
             local_udp_handler::{
                 read_byte, read_float, read_floats, send_byte, send_bytes, send_floats,
             },
-        },
-        udp_client::{client_engine, client_sim, UDPInput},
-    },
-    quality_racing::{control_state::ControlState, simulator::Obersvation},
+        }, udp_client::{UDPInput, client_engine, client_sim},
+    }, quality_racing::{control_state::ControlState, observation::Obersvation},
 };
 
 pub fn main() {
@@ -148,14 +145,7 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
 
 fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
     let receive_fn = |obs: Obersvation| {
-        let mut all_floats = Vec::new();
-        all_floats.push(obs.speed);
-
-        for f in obs.rays {
-            all_floats.push(f);
-        }
-
-        send_floats(socket, src, &all_floats);
+        send_floats(socket, src, &obs.get_floats());
 
         let (inp_type, _) = read_byte(socket);
 
@@ -209,13 +199,12 @@ while alive {
 
         receive input type 1 byte + optional 3 floats for control input
 
+        if InputType != CarControl:
+            continue
+
         update race
 
         send result [1 byte] + optional time float
-
-        if result != None {
-            break;
-        }
     }
 }
 

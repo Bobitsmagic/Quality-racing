@@ -1,11 +1,8 @@
 use std::{f64::consts::PI, fs};
 
 use crate::{
-    algebra::{self, vector::Vector2},
-    multiplayer::packages::record::Record,
-    quality_racing::{
-        car::CarState, car_physics::physic_variation::PhysicVariation, control_state::ControlState,
-        track::race_track::RaceTrack,
+    algebra::{self, vector::Vector2}, gui::render_object::Object3D, multiplayer::packages::record::Record, quality_racing::{
+        car::CarState, car_physics::physic_variation::PhysicVariation, control_state::ControlState, observation::Obersvation, track::race_track::RaceTrack,
     },
 };
 
@@ -34,16 +31,9 @@ pub struct Simmulator<T> {
     pub is_valid: bool,
 }
 
-const RAY_COUNT: usize = 7;
-const MAX_RANGE: f64 = 200.0;
-pub struct Obersvation {
-    pub speed: f64,
-    pub rays: [f64; RAY_COUNT],
-    pub ray_endpoints: [Vector2; RAY_COUNT],
-}
-
 impl<T: PhysicVariation + Clone> Simmulator<T> {
     pub fn new(mut track: RaceTrack) -> Self {
+        dbg!(track.check_points.len());
         track.gen_index_maps();
 
         let mut res = Simmulator {
@@ -59,6 +49,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             lap_counter: 0,
             is_valid: true,
         };
+
 
         res.set_car_to_cp(0);
         res.next_cp_index = 1;
@@ -88,7 +79,10 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
     }
 
     pub fn get_observation(&self) -> Obersvation {
-        let mut rays = [MAX_RANGE; RAY_COUNT];
+        const RAY_COUNT: usize = super::observation::RAY_COUNT;
+        const MAX_RANGE: f64 = super::observation::MAX_RANGE;
+
+        let mut rays = [super::observation::MAX_RANGE; RAY_COUNT];
         let mut ray_endpoints = [Vector2::zero(); RAY_COUNT];
 
         let prev_index = (self.next_cp_index + self.track.check_points.len() - 1)
@@ -120,6 +114,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         }
 
         return Obersvation {
+            car_center: self.car.position,
             speed: self.car.velocity.length(),
             rays,
             ray_endpoints,

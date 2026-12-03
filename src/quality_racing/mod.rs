@@ -5,3 +5,4 @@ pub mod simulator;
 pub mod track;
 pub mod user_settings;
 pub mod web_api;
+pub mod observation;
