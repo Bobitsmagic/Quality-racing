@@ -97,7 +97,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             let a = 0.2;
             x.powi(3) * (1.0 - a) + x * a
         }
-        
+
         for ray_index in 0..RAY_COUNT {
             let ratio = (ray_index as f64 / (RAY_COUNT as f64 - 1.0) - 0.5) * 2.0;
             let adjusted_ratio = stauchen(ratio) / 2.0 + 0.5;
@@ -149,6 +149,16 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             return None;
         }
         Some(self.best_lap.lap_frames[index].clone())
+    }
+
+    pub fn reset_to_cp(&mut self, mut cp_index: usize) {
+        cp_index = cp_index % self.track.check_points.len();
+
+        self.time = 0.0;
+        self.next_cp_index = (cp_index + 1) % self.track.check_points.len();
+        self.current_lap.cp_time.fill(0.0);
+        self.set_car_to_cp(cp_index);
+        self.is_valid = false;
     }
 
     pub fn set_car_to_cp(&mut self, cp_index: usize) {

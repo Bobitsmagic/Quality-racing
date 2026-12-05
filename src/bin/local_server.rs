@@ -113,6 +113,7 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
             }
             1 => UDPInput::ResetLap,
             2 => UDPInput::NextTrack,
+            3 => UDPInput::RandomCP,
             _ => {
                 panic!("Unknown input type: {}", inp_type)
             }
@@ -138,7 +139,8 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
         }
     };
 
-    client_sim(receive_fn, send_result);
+    let addr = src.port() as u64;
+    client_sim(receive_fn, send_result, addr);
 }
 
 fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
@@ -160,6 +162,7 @@ fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
             }
             1 => UDPInput::ResetLap,
             2 => UDPInput::NextTrack,
+            3 => UDPInput::RandomCP,
             _ => {
                 panic!("Unknown input type: {}", inp_type)
             }
@@ -210,6 +213,7 @@ InputType {
     0: CarControl and then 3 floats: [gas, brake, steer]
     1: Reset lap
     2: NextTrack
+    3: Reset to random checkpoint
 }
 
 Result {

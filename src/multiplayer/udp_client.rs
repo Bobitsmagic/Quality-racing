@@ -1,6 +1,6 @@
 use graphics::color::gamma_srgb_to_linear;
 use piston::{Button, Key};
-use rand::{self};
+use rand::{self, Rng, RngCore};
 use std::{
     collections::HashMap,
     fs,
@@ -36,6 +36,7 @@ pub enum UDPInput {
     Control(ControlState),
     ResetLap,
     NextTrack,
+    RandomCP,
 }
 
 const UPDATES_PER_SECOND: f64 = 100.0;
@@ -44,6 +45,7 @@ const DEFAULT_TRACK: usize = 0;
 pub fn client_sim(
     receive_inp: impl Fn(Obersvation) -> UDPInput,
     send_result: impl Fn(FrameResult),
+    seed: u64
 ) {
     let paths = fs::read_dir("tracks/").unwrap();
     let mut all_tracks = Vec::new();
@@ -54,7 +56,8 @@ pub fn client_sim(
     let mut track_index = DEFAULT_TRACK;
     let track = track_generation::load_track(&all_tracks[track_index]);
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
-    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(3);
+    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(seed);
+    println!("Seed: {}", seed);
 
     loop {
         let control_state = match receive_inp(sim.get_observation()) {
@@ -74,6 +77,10 @@ pub fn client_sim(
 
                 sim = simulator::Simmulator::new(new_track);
 
+                continue;
+            }
+            UDPInput::RandomCP => {
+                sim.reset_to_cp(rng.random_range(0..sim.track.check_points.len()));
                 continue;
             }
         };
@@ -266,6 +273,10 @@ pub fn client_engine(
 
                 sim = simulator::Simmulator::new(new_track);
 
+                continue;
+            }
+            UDPInput::RandomCP => {
+                sim.reset_to_cp(rng.random_range(0..sim.track.check_points.len()));
                 continue;
             }
         };
