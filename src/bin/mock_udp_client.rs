@@ -28,17 +28,10 @@ pub fn main() {
     loop {
         send_byte(&socket, &server_adress, 69); //Show race
 
-        let mut last_lap_bonk = false;
         loop {
             let (observation, _) = read_floats(&socket);
 
-            if last_lap_bonk {
-                send_byte(&socket, &server_adress, 1);
-                last_lap_bonk = false;
-                continue;
-            } else {
-                send_byte(&socket, &server_adress, 0);
-            }
+            send_byte(&socket, &server_adress, 0);
 
             send_floats(&socket, &server_adress, &[1.0, 0.0, 0.0]); //send press forward
 
@@ -48,7 +41,8 @@ pub fn main() {
                 0 => {}
                 1 => {
                     //Penalty for crashing
-                    last_lap_bonk = true;
+                    let (observation, _) = read_floats(&socket); //No matter the next obersvation we reset on next input 
+                    send_byte(&socket, &server_adress, 1);
                 }
                 2 => {
                     //Reward for crossing checkpoint

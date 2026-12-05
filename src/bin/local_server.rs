@@ -107,9 +107,12 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
 
         return match inp_type {
             0 => {
-                let (gas, _) = read_float(socket);
-                let (brake, _) = read_float(socket);
-                let (steering, _) = read_float(socket);
+                let (floats, _) = read_floats(socket);
+
+                assert!(floats.len() == 3);
+                let gas = floats[0];
+                let brake = floats[1];
+                let steering = floats[2];
 
                 UDPInput::Control(ControlState::new(gas, brake, steering))
             }
