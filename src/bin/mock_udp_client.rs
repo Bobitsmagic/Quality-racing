@@ -31,6 +31,10 @@ pub fn main() {
         loop {
             let (observation, _) = read_floats(&socket);
 
+            if observation.iter().any(|f| f.is_nan()) {
+                println!("{:?}", observation);
+            }
+
             send_byte(&socket, &server_adress, 0);
 
             send_floats(&socket, &server_adress, &[1.0, 0.0, 0.0]); //send press forward

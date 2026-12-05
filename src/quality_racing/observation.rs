@@ -1,6 +1,6 @@
 use crate::{algebra::vector::Vector2, gui::{Vertex, colors::YELLOW, render_object::Object3D}};
 
-pub const RAY_COUNT: usize = 7;
+pub const RAY_COUNT: usize = 15;
 pub const MAX_RANGE: f64 = 100.0;   
 
 #[derive(Clone)]
@@ -12,12 +12,16 @@ pub struct Obersvation {
 }
 
 impl Obersvation {
-    pub fn get_floats(self) -> Vec<f64> {
+    pub fn get_floats(&self) -> Vec<f64> {
         let mut all_floats = Vec::with_capacity(RAY_COUNT + 1);
         all_floats.push(self.speed);
 
         for f in self.rays {
             all_floats.push(f);
+        }
+
+        if all_floats.iter().any(|f| f.is_nan() || f.is_infinite()) {
+            panic!("Found NaN or inf values in obersvation:\n {:?}", all_floats);
         }
 
         return all_floats;

@@ -226,6 +226,10 @@ pub mod local_udp_handler {
             ))
         }
 
+        if ret.iter().any(|f| f.is_nan() || f.is_infinite()) {
+            panic!("Found NaN or inf values in floats from udp package:\n {:?}", ret);
+        }
+
         (ret, src)
     }
 
