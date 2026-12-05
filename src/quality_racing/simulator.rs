@@ -93,9 +93,16 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         let car_center = self.car.position;
         let forward_angle = self.car.rotation;
 
+        fn stauchen(x: f64) -> f64 {
+            let a = 0.2;
+            x.powi(3) * (1.0 - a) + x * a
+        }
+        
         for ray_index in 0..RAY_COUNT {
-            let angle =
-            forward_angle - PI / 2.0 + ray_index as f64 * PI / (RAY_COUNT as f64 - 1.0);
+            let ratio = (ray_index as f64 / (RAY_COUNT as f64 - 1.0) - 0.5) * 2.0;
+            let adjusted_ratio = stauchen(ratio) / 2.0 + 0.5;
+
+            let angle = forward_angle - PI / 2.0 + PI * adjusted_ratio;
 
             let dif = Vector2::from_angle(angle) * MAX_RANGE;
             ray_endpoints[ray_index] = car_center + dif;
