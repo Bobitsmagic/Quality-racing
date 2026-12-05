@@ -90,18 +90,13 @@ pub fn start_server(mut port: u16) {
             }
         }
     }
+
+    println!("Closing server on port: {}", port);
 }
 
 fn play_game(socket: &UdpSocket, src: &SocketAddr) {
     let receive_fn = |obs: Obersvation| {
-        let mut all_floats = Vec::new();
-        all_floats.push(obs.speed);
-
-        for f in obs.rays {
-            all_floats.push(f);
-        }
-
-        send_floats(socket, src, &all_floats);
+        send_floats(socket, src, &obs.get_floats());
 
         let (inp_type, _) = read_byte(socket);
 
