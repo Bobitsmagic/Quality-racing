@@ -39,6 +39,7 @@ pub enum UDPInput {
 }
 
 const UPDATES_PER_SECOND: f64 = 100.0;
+const DEFAULT_TRACK: usize = 0;
 
 pub fn client_sim(
     receive_inp: impl Fn(Obersvation) -> UDPInput,
@@ -50,7 +51,7 @@ pub fn client_sim(
         let p = path.unwrap().path();
         all_tracks.push(p.to_str().unwrap().to_owned());
     }
-    let mut track_index = 0_usize;
+    let mut track_index = DEFAULT_TRACK;
     let track = track_generation::load_track(&all_tracks[track_index]);
     let mut sim: Simmulator<gear_double_wheel::GearDoubleWheel> = simulator::Simmulator::new(track);
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(3);
@@ -109,7 +110,7 @@ pub fn client_engine(
 
     let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(3);
 
-    let mut track_index = 0_usize;
+    let mut track_index = DEFAULT_TRACK;
     let track = track_generation::load_track(&all_tracks[track_index]);
     let height_map = HeightMap::flat_map();
 
@@ -147,7 +148,6 @@ pub fn client_engine(
 
     let mut cam_index = 0;
 
-    let mut frame_index = 0;
     loop {
         let ws = vis_handle.get_window_state();
         let window_width = ws.width as f64;
@@ -223,7 +223,6 @@ pub fn client_engine(
         }
 
         let observation = sim.get_observation();
-        
         {
             let mut obj = observation.get_render_object();   
             obj.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();

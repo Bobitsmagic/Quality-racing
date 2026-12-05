@@ -76,8 +76,7 @@ impl Visualizer {
         window.set_lazy(false);
         window.set_swap_buffers(true);
         window.set_max_fps(60);
-
-        window.set_capture_cursor(true);
+        
         let mut factory = window.factory.clone();
         let glyphs: Glyphs = window
             .load_font("assets/textures/font.ttf")
