@@ -1,0 +1,14 @@
+[tasks.lint]
+run = "uv run ruff check"
+
+[tasks.format]
+run = "uv run ruff format"
+
+[tasks.format-check]
+run = "uv run ruff format --check"
+
+[tasks.typecheck]
+run = "uv run pyright"
+
+[tasks.ci]
+depends = ["lint", "format-check", "typecheck"]
