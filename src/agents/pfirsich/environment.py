@@ -106,12 +106,15 @@ class QualityRacingEnv():
 
                 results[i] = res
 
-                self.terminated[i] = res == 1 # crash / reset
                 self.truncated[i] = self.num_steps[i] >= 6000 # TODO: make it a parameter
                 
                 rewards[i] -= 0.1
+                if res == 1: # crash / reset
+                    rewards[i] -= 10
+                    self.terminated[i] = True
+                
                 if res == 2:
-                    rewards[i] += 1000/571
+                    rewards[i] += 10_000/571
 
                 if res == 3 or res == 4:
                     print("Finished a lap", np.frombuffer(self.sockets[i].recv(8), dtype=np.float64))
