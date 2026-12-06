@@ -8,6 +8,8 @@ pub struct Obersvation {
     pub car_center: Vector2,
     pub speed: f64,
     pub rays: [f64; RAY_COUNT],
+    pub inner_rays: [f64; RAY_COUNT],
+    pub outer_rays: [f64; RAY_COUNT],
     pub ray_endpoints: [Vector2; RAY_COUNT],
 }
 
@@ -17,6 +19,25 @@ impl Obersvation {
         all_floats.push(self.speed);
 
         for f in self.rays {
+            all_floats.push(f);
+        }
+
+        if all_floats.iter().any(|f| f.is_nan() || f.is_infinite()) {
+            panic!("Found NaN or inf values in obersvation:\n {:?}", all_floats);
+        }
+
+        return all_floats;
+    }
+
+    pub fn get_floats_separate(&self) -> Vec<f64> {
+        let mut all_floats = Vec::with_capacity(RAY_COUNT * 2 + 1);
+        all_floats.push(self.speed);
+
+        for f in self.inner_rays {
+            all_floats.push(f);
+        }
+
+        for f in self.outer_rays {
             all_floats.push(f);
         }
 

@@ -83,6 +83,8 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         const MAX_RANGE: f64 = super::observation::MAX_RANGE;
 
         let mut rays = [super::observation::MAX_RANGE; RAY_COUNT];
+        let mut inner_rays = [super::observation::MAX_RANGE; RAY_COUNT];
+        let mut outer_rays = [super::observation::MAX_RANGE; RAY_COUNT];
         let mut ray_endpoints = [Vector2::zero(); RAY_COUNT];
 
 
@@ -107,8 +109,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             let dif = Vector2::from_angle(angle) * MAX_RANGE;
             ray_endpoints[ray_index] = car_center + dif;
 
-            for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
-
+            for wall_slice in inner_wall.windows(2) {
                 if let Some(inter) = algebra::algorithms::line_line_intersection(
                     wall_slice[0],
                     wall_slice[1],
@@ -121,6 +122,30 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                         rays[ray_index] = new_dis;
                         ray_endpoints[ray_index] = inter;
                     }
+
+                    if new_dis < inner_rays[ray_index] {
+                        inner_rays[ray_index] = new_dis;
+                    }
+                }
+            }
+
+            for wall_slice in outer_wall.windows(2) {
+                if let Some(inter) = algebra::algorithms::line_line_intersection(
+                    wall_slice[0],
+                    wall_slice[1],
+                    car_center,
+                    car_center + dif,
+                ) {
+                    let new_dis = inter.distance_to(car_center);
+
+                    if new_dis < rays[ray_index] {
+                        rays[ray_index] = new_dis;
+                        ray_endpoints[ray_index] = inter;
+                    }
+
+                    if new_dis < outer_rays[ray_index] {
+                        outer_rays[ray_index] = new_dis;
+                    }
                 }
             }            
         }
@@ -128,6 +153,8 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
         return Obersvation {
             car_center: self.car.position,
             speed: self.car.velocity.length(),
+            inner_rays,
+            outer_rays,
             rays,
             ray_endpoints,
         };

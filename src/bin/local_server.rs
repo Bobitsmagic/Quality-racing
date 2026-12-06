@@ -96,7 +96,7 @@ pub fn start_server(mut port: u16) {
 
 fn play_game(socket: &UdpSocket, src: &SocketAddr) {
     let receive_fn = |obs: Obersvation| {
-        send_floats(socket, src, &obs.get_floats());
+        send_floats(socket, src, &obs.get_floats_separate());
 
         let (inp_type, _) = read_byte(socket);
 
@@ -145,7 +145,7 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
 
 fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
     let receive_fn = |obs: Obersvation| {
-        send_floats(socket, src, &obs.get_floats());
+        send_floats(socket, src, &obs.get_floats_separate());
 
         let (inp_type, _) = read_byte(socket);
 

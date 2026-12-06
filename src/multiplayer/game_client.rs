@@ -94,7 +94,8 @@ fn client_engine(vis_handle: VisHandle) {
     let margin = 100.0;
     let mvector = Vector2::new(margin, margin);
 
-    let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.1, &mut rng);
+    // let height_map = HeightMap::random(min_pos - mvector, max_pos + mvector, 0.1, &mut rng);
+    let height_map = HeightMap::flat_map();
     let mut height_object = height_map.interpolate(30).render_points();
     height_object.model_matrix = Matrix4::plane_to_world().to_opengl_matrix();
     let _ = vis_handle.send_object(height_object);
@@ -319,7 +320,7 @@ fn client_engine(vis_handle: VisHandle) {
 
         let [cp1, cp2] = sim.get_target_cp_center();
         let speed = target_speeds[sim.next_cp_index];
-        // control_state = center_drive::drive(sim.car.clone(), cp1, cp2, speed, sim.track.skeleton.distance_to_polygon(sim.car.position));
+        control_state = center_drive::drive(sim.car.clone(), cp1, cp2, speed, sim.track.skeleton.distance_to_polygon(sim.car.position));
 
         control_state.clamp();
 
