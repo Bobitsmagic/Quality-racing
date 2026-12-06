@@ -57,10 +57,10 @@ pub fn start_server(mut port: u16) {
 
             match request_type {
                 42 => {
-                    play_game(&socket, &src);
+                    show_game(&socket, &src, None);
                 }
                 69 => {
-                    show_game(&socket, &src, &vis_handle);
+                    show_game(&socket, &src, Some(&vis_handle));
                 }
                 _ => {
                     println!("Unknown request type: {}", request_type);
@@ -76,7 +76,7 @@ pub fn start_server(mut port: u16) {
 
             match request_type {
                 42 => {
-                    play_game(&socket, &src);
+                    show_game(&socket, &src, None);
                 }
                 69 => {
                     println!(
@@ -94,7 +94,8 @@ pub fn start_server(mut port: u16) {
     println!("Closing server on port: {}", port);
 }
 
-fn play_game(socket: &UdpSocket, src: &SocketAddr) {
+
+fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: Option<&VisHandle>) {
     let receive_fn = |obs: Obersvation| {
         send_floats(socket, src, &obs.get_floats_separate());
 
@@ -126,53 +127,7 @@ fn play_game(socket: &UdpSocket, src: &SocketAddr) {
         quality_framework::quality_racing::simulator::FrameResult::Bonked => {
             send_byte(socket, src, 1)
         }
-        quality_framework::quality_racing::simulator::FrameResult::CheckpointCollected => {
-            send_byte(socket, src, 2)
-        }
-        quality_framework::quality_racing::simulator::FrameResult::LapCompletedInvalid(time) => {
-            send_byte(socket, src, 3);
-            send_floats(socket, src, &[time]);
-        }
-        quality_framework::quality_racing::simulator::FrameResult::LapCompletedValid(time) => {
-            send_byte(socket, src, 4);
-            send_floats(socket, src, &[time]);
-        }
-    };
-
-    let addr = src.port() as u64;
-    client_sim(receive_fn, send_result, addr);
-}
-
-fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
-    let receive_fn = |obs: Obersvation| {
-        send_floats(socket, src, &obs.get_floats_separate());
-
-        let (inp_type, _) = read_byte(socket);
-
-        return match inp_type {
-            0 => {
-                let (floats, _) = read_floats(socket);
-
-                assert!(floats.len() == 3);
-                let gas = floats[0];
-                let brake = floats[1];
-                let steering = floats[2];
-
-                UDPInput::Control(ControlState::new(gas, brake, steering))
-            }
-            1 => UDPInput::ResetLap,
-            2 => UDPInput::NextTrack,
-            3 => UDPInput::RandomCP,
-            _ => {
-                panic!("Unknown input type: {}", inp_type)
-            }
-        };
-    };
-    let send_result = |frame_result| match frame_result {
-        quality_framework::quality_racing::simulator::FrameResult::Nothing => {
-            send_byte(socket, src, 0)
-        }
-        quality_framework::quality_racing::simulator::FrameResult::Bonked => {
+        quality_framework::quality_racing::simulator::FrameResult::Invalidated => {
             send_byte(socket, src, 1)
         }
         quality_framework::quality_racing::simulator::FrameResult::CheckpointCollected => {
@@ -188,7 +143,13 @@ fn show_game(socket: &UdpSocket, src: &SocketAddr, vis_handle: &VisHandle) {
         }
     };
 
-    client_engine(vis_handle, receive_fn, send_result);
+    if let Some(vis) = vis_handle {
+        client_engine(vis, receive_fn, send_result);
+    }
+    else {
+        let addr = src.port() as u64;
+        client_sim(receive_fn, send_result, addr);
+    }
 }
 
 /*

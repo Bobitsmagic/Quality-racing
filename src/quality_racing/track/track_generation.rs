@@ -137,6 +137,7 @@ fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) 
     };
 
     concave_hull::delete_close_points(&mut ch, 0.1);
+    concave_hull::delete_close_points_skip(&mut ch, 0.3);
 
     return Polygon::new(ch);
 }

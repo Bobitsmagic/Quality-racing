@@ -327,6 +327,9 @@ fn client_engine(vis_handle: VisHandle) {
         //Step physics
         match sim.update(1.0 / UPDATES_PER_SECOND, &control_state) {
             simulator::FrameResult::Nothing => {}
+            simulator::FrameResult::Invalidated => {
+                
+            }
             simulator::FrameResult::Bonked => {
                 audio_player.sound_board.play_sound_async(&bonk_song, 0.2);
             }

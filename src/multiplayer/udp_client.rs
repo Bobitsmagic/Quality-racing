@@ -324,6 +324,9 @@ pub fn client_engine(
             simulator::FrameResult::Bonked => {
                 audio_player.sound_board.play_sound_async(&bonk_song, 0.2);
             }
+            simulator::FrameResult::Invalidated => {
+
+            }
             simulator::FrameResult::LapCompletedValid(lap_time) => {
                 if lap_time < best_local_time {
                     best_local_time = lap_time;

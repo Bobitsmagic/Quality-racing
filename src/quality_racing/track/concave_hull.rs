@@ -372,3 +372,20 @@ pub fn delete_close_points(polygon: &mut Vec<Vector2>, threshold: f64) {
         }
     }
 }
+
+pub fn delete_close_points_skip(polygon: &mut Vec<Vector2>, threshold: f64) {
+    let mut i = 0;
+    while i < polygon.len() {
+        let current = polygon[i];
+        let next = polygon[(i + 2) % polygon.len()];
+
+        if (current - next).length() < threshold {
+            polygon.remove((i + 2) % polygon.len());
+            if i > 0 {
+                i -= 1; // Move back to check the new point at the same index
+            }
+        } else {
+            i += 1; // Move to the next point
+        }
+    }
+}

@@ -12,6 +12,7 @@ pub enum FrameResult {
     LapCompletedValid(f64),
     LapCompletedInvalid(f64),
     Bonked,
+    Invalidated,
 }
 
 pub struct Simmulator<T> {
@@ -260,6 +261,7 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
             car_col_lines.push(next_hitbox[(j + 1) % next_hitbox.len()]);
         }
 
+        //Invalidation
         for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
             for car_slice in car_col_lines.windows(2) {
                 if algebra::algorithms::line_line_intersection(
@@ -270,14 +272,13 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                 )
                 .is_some()
                 {
-                    if self.is_valid {
-                        self.is_valid = false;
-                        frame_res = FrameResult::Bonked;
-                    }
+                    self.is_valid = false;
+                    frame_res = FrameResult::Invalidated;
                 }
             }
         }
 
+        //Offtrack reset
         for wall_slice in inner_wall.windows(2).chain(outer_wall.windows(2)) {
             if algebra::algorithms::line_line_intersection(
                 wall_slice[0],
@@ -347,12 +348,8 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
                     )
                     .is_some()
                     {
-                        //Reset to last checkpoint
-
-                        if self.is_valid {
-                            self.is_valid = false;
-                            frame_res = FrameResult::Bonked;
-                        }
+                        self.is_valid = false;   
+                        frame_res = FrameResult::Invalidated;
                     }
                 }
             }
