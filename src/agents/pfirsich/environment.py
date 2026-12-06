@@ -52,6 +52,9 @@ class QualityRacingEnv():
         
         self.terminated = np.full(self.num_envs, False)
         self.truncated = np.full(self.num_envs, False)
+        self.reset_next_step = np.full(self.num_envs, False)
+
+        self.last_rewards = np.zeros((num_envs, no_progress_steps_before_termination))
         
         self.sockets = []
         for i in range(self.num_envs):
@@ -74,10 +77,14 @@ class QualityRacingEnv():
         rewards = np.zeros(self.num_envs)
         results = np.full(self.num_envs, -1)
 
+        for i in range(1 if self.render_mode=="human" else self.num_envs):
+            if self.reset_next_step[i]:
+                self.reset(i, random_inputs_after_reset)
+
         for frame in range(self.action_frames): # execute action for action_frames steps
         
             for i in range(1 if self.render_mode=="human" else self.num_envs):
-                if self.terminated[i] or self.truncated[i]:
+                if self.terminated[i] or self.truncated[i] or self.reset_next_step[i]:
                     continue
             
                 # execute actions
@@ -88,8 +95,9 @@ class QualityRacingEnv():
                 self.num_steps[i] += 1
 
             for i in range(1 if self.render_mode=="human" else self.num_envs):
-                if self.terminated[i] or self.truncated[i]:
+                if self.terminated[i] or self.truncated[i] or self.reset_next_step[i]:
                     continue
+                
                 # result [1 byte]
                 print("Reading result")
                 res = int.from_bytes(self.sockets[i].recv(1))
@@ -111,8 +119,12 @@ class QualityRacingEnv():
                 self.obs.receive_obs(self.sockets[i], i, roll_buffer=frame==0, render=self.render_mode=="human")
 
         for i in range(1 if self.render_mode=="human" else self.num_envs):
-            if self.terminated[i] or self.truncated[i]:
-                self.reset(env_id=i)
+            self.last_rewards[i,:-1] = self.last_rewards[i, 1:]
+            self.last_rewards[i,-1] = rewards[i]
+            if self.last_rewards[i].sum() < -0.1*(self.last_rewards.shape[-1]-1):
+                self.terminated[i] = True
+                rewards[i] -= 10
+        self.reset_next_step = np.logical_or(self.terminated, self.truncated)
 
         return self.obs.buffered_obs, rewards, self.terminated, self.truncated, {"res":results}
 
@@ -129,6 +141,8 @@ class QualityRacingEnv():
 
         self.truncated[env_id] = False
         self.terminated[env_id] = False
+        self.num_steps[env_id] = 0
+        self.last_rewards[env_id] = np.zeros(self.last_rewards.shape[-1])
 
         return self.obs.buffered_obs[env_id], {}
     
