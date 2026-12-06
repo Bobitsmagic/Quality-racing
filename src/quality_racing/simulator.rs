@@ -285,9 +285,9 @@ impl<T: PhysicVariation + Clone> Simmulator<T> {
 
             frame_res = FrameResult::CheckpointCollected;
             if self.next_cp_index == 1 {
-                println!("Lap completed: {:.3} seconds", hit_time);
-
+                
                 if self.is_valid {
+                    println!("Valid lap completed: {:.3} seconds", hit_time);
                     frame_res = FrameResult::LapCompletedValid(hit_time);
 
                     if hit_time < self.best_lap.time {

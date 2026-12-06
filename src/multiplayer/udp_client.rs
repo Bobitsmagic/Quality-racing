@@ -187,6 +187,10 @@ pub fn client_engine(
                     sim.restart_lap();
                     println!("Lap restarted");
                 }
+                WindowEvent::Press(Button::Keyboard(Key::R)) => {
+                    sim.reset_to_cp(rng.random_range(0..sim.track.check_points.len()));
+                    println!("Random cp");
+                }
 
                 WindowEvent::Press(Button::Keyboard(Key::Backspace)) => {
                     line_ptr.lock().unwrap().delete();
