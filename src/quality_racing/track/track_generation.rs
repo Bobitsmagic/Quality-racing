@@ -1,7 +1,6 @@
 use crate::{
-    algebra::vector::Vector2,
-    quality_racing::track::{
-        concave_hull, point_generation, polygon::Polygon, race_track::RaceTrack,
+    algebra::vector::Vector2, quality_racing::track::{
+        concave_hull, point_generation, polygon::Polygon, race_track::RaceTrack, tsp_greedy,
     },
 };
 
@@ -127,7 +126,8 @@ fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) 
     let mut k = 3;
 
     let mut ch = loop {
-        let res = concave_hull::calculate_concave_hull(&ps, k, &mut Vec::new());
+        // let res = concave_hull::calculate_concave_hull(&ps, k, &mut Vec::new());
+        let res = Some(tsp_greedy::tsp_greedy(&ps));
 
         if let Some(c) = res {
             break c;
@@ -136,7 +136,7 @@ fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) 
         k += 1;
     };
 
-    concave_hull::delete_close_points(&mut ch, 0.01);
+    concave_hull::delete_close_points(&mut ch, 0.1);
 
     return Polygon::new(ch);
 }
