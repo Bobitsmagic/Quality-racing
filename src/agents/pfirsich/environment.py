@@ -80,6 +80,7 @@ class QualityRacingEnv():
 
         rewards = np.zeros(self.num_envs)
         results = np.full(self.num_envs, -1)
+        lap_times = []
 
         for i in range(1 if self.render_mode=="human" else self.num_envs):
             if self.reset_next_step[i]:
@@ -118,7 +119,9 @@ class QualityRacingEnv():
 
                 if res == 3 or res == 4:
                     self.truncated[i] = self.reset_after_lap_completion
-                    print("Finished a lap", np.frombuffer(self.sockets[i].recv(8), dtype=np.float64))
+                    lap_time = np.frombuffer(self.sockets[i].recv(8), dtype=dt)
+                    if res == 4:
+                        lap_times.append(lap_time)
                 
                 # observe
                 self.obs.receive_obs(self.sockets[i], i, roll_buffer=frame==0, render=self.render_mode=="human")
@@ -131,7 +134,7 @@ class QualityRacingEnv():
                 rewards[i] -= 10
         self.reset_next_step = np.logical_or(self.terminated, self.truncated)
 
-        return self.obs.buffered_obs, rewards, self.terminated, self.truncated, {"res":results}
+        return self.obs.buffered_obs, rewards, self.terminated, self.truncated, {"res":results, "lap_times": lap_times}
 
     
     def reset(self, env_id=0):
