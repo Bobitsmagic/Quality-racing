@@ -43,7 +43,9 @@ class Agent(nn.Module):
             shared_net_depth = len(linear_layers) - 1
 
         def get_next_layer(
-            layer_id: int, prev_layer_size: int, test_input: torch.Tensor,
+            layer_id: int,
+            prev_layer_size: int,
+            test_input: torch.Tensor,
         ) -> tuple[nn.Module, int, torch.Tensor]:
             if convolutions and layer_id < len(conv_layers):
                 if layer_id == len(conv_layers) - 1:
@@ -112,7 +114,11 @@ class Agent(nn.Module):
         return self.critic(x)
 
     def get_action_and_value(
-        self, x: torch.Tensor, action: torch.Tensor | None = None, *, deterministic: bool = False,
+        self,
+        x: torch.Tensor,
+        action: torch.Tensor | None = None,
+        *,
+        deterministic: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         if self.gymnasium_obs_ordering:
             x = x.permute(0, 3, 1, 2)

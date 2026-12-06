@@ -46,6 +46,7 @@ tuned_params = {
     "gae_lambda": 0.95,
     "ppo_clip": 0.2,
     "ppo_iter": 20,
+    "anneal_lr": True,
 }
 
 torch.set_default_device("cuda" if OBS_SPACE == "2d" and torch.cuda.is_available() else "cpu")
@@ -118,6 +119,13 @@ class QualityRacingRL:
             lr=self.kwargs["critic_lr"],
             eps=1e-5,
         )
+        if self.kwargs["anneal_lr"]:
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer, T_max=self.num_episodes, eta_min=self.kwargs["learning_rate"] / 10,
+            )
+            critic_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                critic_optimizer, T_max=self.num_episodes, eta_min=self.kwargs["critic_lr"] / 10,
+            )
 
         best_reward = -100
 
@@ -206,6 +214,10 @@ class QualityRacingRL:
 
                     critic_optimizer.step()
                     optimizer.step()
+
+            if self.kwargs["anneal_lr"]:
+                critic_scheduler.step()
+                scheduler.step()
 
             self.agent.save("agent.ckpt")
             if self.buffer.rewards.mean() > best_reward:
