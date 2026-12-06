@@ -39,6 +39,10 @@ impl HeightMap {
         }
     }
 
+    pub fn is_flat(&self) -> bool {
+        return self.height == 0 && self.width == 0;
+    }
+
     pub fn random(
         min_pos: Vector2,
         max_pos: Vector2,
@@ -80,6 +84,9 @@ impl HeightMap {
 
     fn index_to_world(&self, x: usize, y: usize) -> Vector2 {
         let range = self.max_pos - self.min_pos;
+        if self.is_flat() {
+            return Vector2::zero();
+        }
 
         Vector2::new(
             x as f64 / (self.width - 1) as f64 * range.x() + self.min_pos.x(),
@@ -162,7 +169,7 @@ impl HeightMap {
 
     pub fn evaluate(&self, position: Vector2) -> f64 {
         //Flat map
-        if self.width == 0 && self.height == 0 {
+        if self.is_flat() {
             return 0.0;
         }
 
@@ -252,6 +259,10 @@ impl HeightMap {
     }
 
     pub fn interpolate(&self, sub_samples: usize) -> HeightMap {
+        if self.is_flat() {
+            return HeightMap::flat_map();
+        }
+
         let min_pos = self.index_to_world(1, 1);
         let max_pos = self.index_to_world(self.width - 2, self.height - 2);
 

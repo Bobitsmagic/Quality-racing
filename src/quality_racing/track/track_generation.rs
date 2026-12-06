@@ -26,7 +26,11 @@ pub fn random_track_from_seed(seed: u64) -> RaceTrack {
     );
 
     loop {
-        let mut skeleton = generate_skeleton_conc_hull(&mut rng, NUM_POINTS);
+        let mut skeleton = generate_skeleton_tsp(&mut rng, NUM_POINTS);
+
+        if skeleton.len() <= 2 {
+            continue;
+        }
 
         let center = skeleton.center_of_mass();
         let [min_d, max_d] = skeleton.bounding_box();
@@ -42,17 +46,10 @@ pub fn random_track_from_seed(seed: u64) -> RaceTrack {
 
         let mut track =
             RaceTrack::from_skeleton(skeleton, TRACK_WDITH, format!("random_{:x?}", seed));
+
         track.remove_intersecting_walls();
         track.remove_not_connected_checkpoints();
         track.remove_intersecting_checkpoints();
-
-        let res = track.find_biggest_shortcut();
-
-        if let Some((_, _, reduction)) = res {
-            if reduction > MAX_CUT {
-                // continue;
-            }
-        }
 
         println!("Generated seeded map: {}", seed);
         println!("Track length: {}", tack_length);
@@ -66,9 +63,9 @@ pub fn load_track(path: &str) -> RaceTrack {
 
     let mut track = RaceTrack::from_skeleton(skeleton, TRACK_WDITH, name.to_owned());
 
-    track.remove_intersecting_walls();
-    track.remove_not_connected_checkpoints();
-    track.remove_intersecting_checkpoints();
+    // track.remove_intersecting_walls();
+    // track.remove_not_connected_checkpoints();
+    // track.remove_intersecting_checkpoints();
 
     return track;
 }
@@ -120,24 +117,14 @@ fn load_skeleton(path: &str) -> Polygon {
     return poly;
 }
 
-fn generate_skeleton_conc_hull(rng: &mut impl rand::RngCore, num_points: usize) -> Polygon {
+pub fn generate_skeleton_tsp(rng: &mut impl rand::RngCore, num_points: usize) -> Polygon {
     let ps = point_generation::gen_random_points_uniform(num_points, 0.0, 1.0, 0.0, 1.0, rng);
 
-    let mut k = 3;
+    let mut skel = tsp_greedy::tsp_greedy(&ps);
+    
+    // concave_hull::delete_close_points(&mut skel, 0.1);
+    // concave_hull::delete_close_points_skip(&mut skel, 0.2);
+    concave_hull::delete_point_on_line(&mut skel, 0.05);
 
-    let mut ch = loop {
-        // let res = concave_hull::calculate_concave_hull(&ps, k, &mut Vec::new());
-        let res = Some(tsp_greedy::tsp_greedy(&ps));
-
-        if let Some(c) = res {
-            break c;
-        }
-
-        k += 1;
-    };
-
-    concave_hull::delete_close_points(&mut ch, 0.1);
-    concave_hull::delete_close_points_skip(&mut ch, 0.3);
-
-    return Polygon::new(ch);
+    return Polygon::new(skel);
 }

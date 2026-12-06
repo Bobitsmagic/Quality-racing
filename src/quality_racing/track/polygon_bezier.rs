@@ -46,52 +46,51 @@ pub fn bezier_to_polygon(bezier_curves: &[Bezier], steps: usize) -> Vec<Vector2>
     polygon
 }
 
-pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], steps: usize) -> (Polygon, Vec<f64>) {
-    let mut polygon = Vec::new();
+pub fn bezier_to_polygon_dynamic(bezier_curves: &[Bezier], cp_distance: f64) -> (Polygon, Vec<f64>) {
+    let mut polygon: Vec<crate::algebra::vector::Vector<2>> = Vec::new();
     let mut radii = Vec::new();
 
+    let mut offset = 0.0;
     for bezier in bezier_curves {
-        let p1 = bezier.start();
-        let p2 = bezier.end();
+        let arc_length = bezier.length(None);
+        let mut distance = offset;
 
-        let hand = bezier.handles.clone();
-
-        let pc = match hand {
-            bezier_rs::BezierHandles::Quadratic { handle } => handle,
-            _ => {
-                panic!();
-            }
-        };
-
-        let start = Vector2::new(p1.x, p1.y);
-        let end = Vector2::new(p2.x, p2.y);
-        let handle = Vector2::new(pc.x, pc.y);
-
-        let d1 = (start - handle).normalized();
-        let d2 = (end - handle).normalized();
-
-        let angle = d1.dot(d2).acos();
-        // let angle = d1.angle() - d2.angle();
-
-        // let dstep = steps as f64 - (angle / std::f64::consts::PI * (steps - 2) as f64);
-        let dstep = bezier.length(Some(100)) * 0.5;
-
-        let mut list = Vec::new();
-        for i in 0..dstep as usize {
-            let t = i as f64 / dstep;
+        while distance <= arc_length {
+            let t = distance / arc_length;
+            assert!(0.0 <= t && t <= 1.0);
+            
             let point = bezier.evaluate(bezier_rs::TValue::Euclidean(t));
-            polygon.push(Vector2::new(point.x, point.y));
+            let v = Vector2::new(point.x, point.y);
+            
+            if let Some(last) = polygon.last() {
+                let dis = last.distance_to(v);
 
-            list.push(Vector2::new(point.x, point.y));
+                if dis > cp_distance * 1.1 {
+                    println!("Dis: {}", dis);
+                    println!("Moved: {}", distance);
+                    println!("Step: {}", cp_distance);
+                    println!("Arc: {}", arc_length);
+                    println!("t: {}", t);
+                    println!();
+                }
+            }
+            
+            polygon.push(v);
             radii.push(1.0 / bezier.curvature(bezier_rs::TValue::Euclidean(t)).abs());
+
+            distance += cp_distance;
         }
+
+        offset = distance - arc_length;
     }
 
     return (Polygon::new(polygon), radii);
 }
 
 pub fn polygon_to_walls(polygon: &[Vector2], radius: f64) -> [Polygon; 2] {
-    let mut walls = [Vec::new(), Vec::new()];
+    let mut left_wall = Vec::with_capacity(polygon.len());
+    let mut right_wall = Vec::with_capacity(polygon.len());
+
     let n = polygon.len();
 
     for i in 0..n {
@@ -99,33 +98,20 @@ pub fn polygon_to_walls(polygon: &[Vector2], radius: f64) -> [Polygon; 2] {
         let p1 = polygon[(i + 1) % n];
         let p2 = polygon[(i + 2) % n];
 
-        let angle1 = (p0 - p1).angle();
-        let angle2 = (p2 - p1).angle();
+        let pl1 = (p1 - p0).perp_left();
+        let pl2 = (p2 - p1).perp_left();
+        let avg_vector_left_dif = pl1 + pl2;
 
-        let avg_angle = (angle1 + angle2) / 2.0;
+        let pl1 = (p1 - p0).perp_right();
+        let pl2 = (p2 - p1).perp_right();
+        let avg_vector_right_dif = pl1 + pl2;
 
-        // if angle1.signum() == angle2.signum() {
-        //     avg_angle += std::f64::consts::PI; // Adjust the angle to avoid sharp turns
-        // }
-
-        let angle_wall = Vector2::from_angle(avg_angle) * radius;
-        let perp_left = (p1 - p0).perp_left();
-
-        let inside_point = p1 + angle_wall;
-        let outside_point = p1 - angle_wall;
-
-        if angle_wall.dot(perp_left) < 0.0 {
-            // If the inside point is on the wrong side, swap them
-            walls[0].push(outside_point);
-            walls[1].push(inside_point);
-        } else {
-            // Otherwise, keep the order
-            walls[0].push(inside_point);
-            walls[1].push(outside_point);
-        }
+        let left_point = p1 + avg_vector_left_dif.normalized() * radius;
+        let right_point = p1 + avg_vector_right_dif.normalized() * radius;
+        
+        left_wall.push(left_point);
+        right_wall.push(right_point);
     }
 
-    let [w1, w2] = walls;
-
-    [Polygon::new(w1), Polygon::new(w2)]
+    [Polygon::new(left_wall), Polygon::new(right_wall)]
 }

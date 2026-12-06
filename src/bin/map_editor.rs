@@ -2,14 +2,12 @@ use std::sync::{Arc, Mutex};
 
 use piston::{Button, Key, MouseButton};
 use quality_framework::{
-    algebra::{algorithms, matrix::Matrix4, vector::Vector2},
-    gui::{
+    algebra::{algorithms, matrix::Matrix4, vector::Vector2}, gui::{
         colors::{RED, VIOLET, WHITE},
         render_object::{Align, Object2D, Object3D, TextAlign},
         vis_handle::{VisHandle, WindowEvent},
         visualizer::Visualizer,
-    },
-    quality_racing::track::{polygon::Polygon, race_track::RaceTrack},
+    }, quality_racing::track::{polygon::Polygon, race_track::RaceTrack, track_generation::generate_skeleton_tsp},
 };
 
 fn main() {
@@ -42,7 +40,7 @@ pub fn edit_track(vis_handle: VisHandle) {
     ) -> (Arc<Mutex<Object3D>>, Arc<Mutex<Object3D>>, RaceTrack) {
         let track = RaceTrack::from_skeleton(skeleton.clone(), 8.0, "skeleton".to_owned());
 
-        let mut map_obj = track.render_lines_3d(false, false, true);
+        let mut map_obj = track.render_lines_3d(false, true, false);
         map_obj.model_matrix =
             Matrix4::pixel_to_screen_space(window_width, window_height).to_opengl_matrix();
         map_obj.draw_2d = true;
@@ -77,6 +75,8 @@ pub fn edit_track(vis_handle: VisHandle) {
     vis_handle.render_state.lock().unwrap().render_3d = true;
 
     let mut selected_index = usize::MAX;
+
+    let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(0);
 
     loop {
         let ws = vis_handle.get_window_state();
@@ -125,6 +125,20 @@ pub fn edit_track(vis_handle: VisHandle) {
 
                         is_dirty = true;
                     }
+                }
+
+                WindowEvent::Press(Button::Keyboard(Key::Backspace)) => {
+                    skeleton = generate_skeleton_tsp(&mut rng, 30);
+
+                    while skeleton.len() <= 2 {
+                        skeleton = generate_skeleton_tsp(&mut rng, 30);
+                    }
+
+                    let [min, max] = skeleton.bounding_box();
+
+                    skeleton.transform(-min, Vector2::new(500.0, 500.0));
+
+                    is_dirty = true;
                 }
 
                 WindowEvent::Press(Button::Keyboard(Key::R)) => {

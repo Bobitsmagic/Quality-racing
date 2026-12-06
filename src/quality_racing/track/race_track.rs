@@ -1,4 +1,4 @@
-use std::fmt;
+use std::{fmt, time::Instant};
 
 use crate::{
     algebra::{
@@ -41,17 +41,15 @@ impl RaceTrack {
 
     pub fn from_skeleton(skeleton: Polygon, track_width: f64, name: String) -> Self {
         let bezier_rs = polygon_bezier::polygon_to_quadratic_bezier(&skeleton.vertices);
-
-        let (racing_line, radii) = polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 20);
-
-        let [inner_wall, outer_wall] = gen_walls_from_racing_line(&racing_line, track_width);
-
+        let (racing_line, radii) = polygon_bezier::bezier_to_polygon_dynamic(&bezier_rs, 2.0);
+        let [inner_wall, outer_wall] = polygon_bezier::polygon_to_walls(&racing_line.vertices, track_width / 2.0);
+        
         assert!(
             inner_wall.len() == outer_wall.len(),
             "Inner and outer walls must have the same number of vertices"
         );
 
-        let mut cps = Vec::new();
+        let mut cps = Vec::with_capacity(inner_wall.len());
         for i in 0..inner_wall.len() {
             let p1 = inner_wall[i];
             let p2 = outer_wall[i];
@@ -589,35 +587,4 @@ impl RaceTrack {
 
         return Object3D::new(vertex_data, index_data, gfx::Primitive::TriangleList);
     }
-}
-
-//Helper functions
-pub fn gen_walls_from_racing_line(poly: &Polygon, track_width: f64) -> [Polygon; 2] {
-    let mut walls = [Vec::new(), Vec::new()];
-
-    for (p0, p1, p2) in poly.get_triples() {
-        let angle1 = (p0 - p1).angle();
-        let angle2 = (p2 - p1).angle();
-
-        let avg_angle = (angle1 + angle2) / 2.0;
-
-        let angle_wall = Vector2::from_angle(avg_angle) * (track_width / 2.0);
-        let perp_left = (p1 - p0).perp_left();
-
-        let inside_point = p1 + angle_wall;
-        let outside_point = p1 - angle_wall;
-
-        if angle_wall.dot(perp_left) < 0.0 {
-            // If the inside point is on the wrong side, swap them
-            walls[0].push(outside_point);
-            walls[1].push(inside_point);
-        } else {
-            // Otherwise, keep the order
-            walls[0].push(inside_point);
-            walls[1].push(outside_point);
-        }
-    }
-
-    let [w1, w2] = walls;
-    return [Polygon::new(w1), Polygon::new(w2)];
 }

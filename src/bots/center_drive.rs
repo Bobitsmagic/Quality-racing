@@ -31,14 +31,14 @@ pub fn estimate_speeds(radii: &Vec<f64>, points: &Vec<Vector2>) -> Vec<f64> {
         .collect::<Vec<_>>();
 
     for i in (0..speeds.len()).rev() {
-        let v0 = speeds[(i - 1) % points.len()];
+        let v0 = speeds[(i + points.len() - 1) % points.len()];
         let v1 = speeds[i];
 
         if v1 >= v0 {
             continue;
         }
 
-        let prev_p = points[(i - 1) % points.len()];
+        let prev_p = points[(i + points.len() - 1) % points.len()];
         let current_p = points[i];
         let distance = (prev_p - current_p).length();
 
@@ -53,7 +53,7 @@ pub fn estimate_speeds(radii: &Vec<f64>, points: &Vec<Vector2>) -> Vec<f64> {
 
         if v0 > max_prev_speed {
             // dbg!(times);
-            speeds[(i - 1) % points.len()] = max_prev_speed;
+            speeds[(i + points.len() - 1) % points.len()] = max_prev_speed;
         }
     }
 

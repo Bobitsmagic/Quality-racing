@@ -1,6 +1,5 @@
 use crate::{
-    algebra::{algorithms, vector::Vector2},
-    gui::{
+    algebra::{algorithms::{self, line_segment_dot_distance}, vector::Vector2}, gui::{
         colors::{BLUE, GREEN, RED, WHITE},
         render_object::Object2D,
         render_state::RenderState,
@@ -386,6 +385,36 @@ pub fn delete_close_points_skip(polygon: &mut Vec<Vector2>, threshold: f64) {
             }
         } else {
             i += 1; // Move to the next point
+        }
+    }
+}
+
+pub fn delete_point_on_line(polygon: &mut Vec<Vector2>, threshold: f64) {
+    loop {
+        let count = polygon.len();
+
+        for i in (0..count).rev() {
+            let target = polygon[i];
+            for j in 0..polygon.len() {
+                let k = (j + 1) % polygon.len();
+                if i == j || i == k {
+                    continue;
+                }
+
+                let p1 = polygon[j];
+                let p2 = polygon[k];
+
+                let dis = line_segment_dot_distance(p1, p2, target);
+                if dis < threshold {
+
+                    polygon.remove(i);
+                    break;
+                }
+            }
+        }
+
+        if polygon.len() == count {
+            break;
         }
     }
 }

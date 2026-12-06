@@ -190,6 +190,7 @@ impl Visualizer {
             } else if let Some(pos) = e.mouse_cursor_args() {
                 self.handle
                     .send_event(WindowEvent::MouseMovePos(pos[0], pos[1]));
+                self.handle.input_state.lock().unwrap().mouse_position = pos;
             } else if let Some(delta) = e.mouse_relative_args() {
                 self.handle
                     .send_event(WindowEvent::MouseMoveRelative(delta[0], delta[1]));
