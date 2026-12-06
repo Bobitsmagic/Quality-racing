@@ -18,6 +18,7 @@ class Agent(nn.Module):
             shared_net_depth: int = -1, # how many of the linear layers are shared (-1 would be all except the last)
             conv_layers: tuple = (16, 32, 64),
             linear_layers: tuple = (128, 128, 128),
+            gymnasium_obs_ordering = False,
             **kwargs
         ):
         super().__init__()
@@ -32,6 +33,9 @@ class Agent(nn.Module):
             "conv_layers": conv_layers,
             "linear_layers": linear_layers,
         }
+
+        self.gymnasium_obs_ordering = gymnasium_obs_ordering
+
         if shared_net_depth < 0:
             shared_net_depth = len(linear_layers) - 1
 
@@ -64,8 +68,10 @@ class Agent(nn.Module):
                     nn.Tanh(),
                 ), next_layer_size, None
 
-        next_layer_size = obs_space
-        test_input = torch.zeros(1, obs_space, conv_resolution, int(conv_resolution * (9/16))) if convolutions else torch.zeros(1, obs_space)
+        next_layer_size = obs_space if isinstance(obs_space, int) else obs_space[-1]
+        test_input = torch.zeros(obs_space)
+        if self.gymnasium_obs_ordering:
+            test_input = test_input.permute(0,3,1,2)
         if shared_net:
             self.shared_net = nn.Sequential()
             for layer_id in range(shared_net_depth):
@@ -93,10 +99,14 @@ class Agent(nn.Module):
         self.actor_logstd = nn.Parameter(torch.zeros(1, action_space))
 
     def get_value(self, x):
+        if self.gymnasium_obs_ordering:
+            x = x.permute(0,3,1,2)
         x = self.shared_net(x)
         return self.critic(x)
 
     def get_action_and_value(self, x, action=None, deterministic=False):
+        if self.gymnasium_obs_ordering:
+            x = x.permute(0,3,1,2)
         x = self.shared_net(x)
         action_mean = self.actor_mean(x)
         action_logstd = self.actor_logstd.expand_as(action_mean)
