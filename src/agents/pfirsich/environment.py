@@ -64,6 +64,7 @@ class QualityRacingEnv():
             self.sockets[i].send(hello_byte.to_bytes())
 
             self.obs.receive_obs(self.sockets[i], i, roll_buffer=True, render=self.render_mode=="human")
+            self.obs.buffered_obs[i] = np.repeat(self.obs.obs_array[i], self.buffer_frames, axis=0)
 
     def step(self, actions):
         dt = np.dtype(np.float64)
