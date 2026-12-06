@@ -10,10 +10,9 @@ OK_BYTE = 42
 
 class FloatObservation():
 
-    def __init__(self, num_envs=16, buffer_size=3, obs_kwargs={}):
+    def __init__(self, num_envs=16, buffer_size=3):
         self.num_envs = num_envs
         self.buffer_size = buffer_size
-        self.obs_kwargs = obs_kwargs
 
         self.obs_space = 32
 
@@ -35,7 +34,7 @@ class FloatObservation():
 
 class QualityRacingEnv():
 
-    def __init__(self, base_port=34254, num_envs=16, render_mode=None, action_frames=1, agent_index=0, buffer_frames=1, no_progress_steps_before_termination=256, obs_kwargs={}):
+    def __init__(self, base_port=34254, num_envs=16, render_mode=None, action_frames=1, agent_index=0, buffer_frames=1, no_progress_steps_before_termination=256, random_inputs_after_reset=0, reset_after_lap_completion=False):
 
         self.action_space = (num_envs, 3)
         
@@ -49,16 +48,17 @@ class QualityRacingEnv():
         self.agent_index = agent_index
         self.buffer_frames = buffer_frames
 
-        self.reward_index = 0 # to switch between different reward functions during training
+        self.random_inputs_after_reset = random_inputs_after_reset
+        self.reset_after_lap_completion = reset_after_lap_completion
 
-        self.obs = FloatObservation(num_envs=self.num_envs, buffer_size=self.buffer_frames, obs_kwargs=obs_kwargs)
-        # self.buffered_obs = np.zeros((self.num_envs, self.buffer_frames * self.obs.obs_space))
+        self.obs = FloatObservation(num_envs=self.num_envs, buffer_size=self.buffer_frames)
         
         self.terminated = np.full(self.num_envs, False)
         self.truncated = np.full(self.num_envs, False)
         self.reset_next_step = np.full(self.num_envs, False)
 
-        self.last_rewards = np.zeros((num_envs, no_progress_steps_before_termination))
+        self.no_progress_steps_before_termination = no_progress_steps_before_termination
+        self.last_rewards = np.zeros((num_envs, self.no_progress_steps_before_termination))
         
         self.sockets = []
         for i in range(self.num_envs):
@@ -83,7 +83,7 @@ class QualityRacingEnv():
 
         for i in range(1 if self.render_mode=="human" else self.num_envs):
             if self.reset_next_step[i]:
-                self.reset(i, random_inputs_after_reset)
+                self.reset(i)
 
         for frame in range(self.action_frames): # execute action for action_frames steps
         
@@ -117,6 +117,7 @@ class QualityRacingEnv():
                     rewards[i] += 10_000/571
 
                 if res == 3 or res == 4:
+                    self.truncated[i] = self.reset_after_lap_completion
                     print("Finished a lap", np.frombuffer(self.sockets[i].recv(8), dtype=np.float64))
                 
                 # observe
@@ -125,7 +126,7 @@ class QualityRacingEnv():
         for i in range(1 if self.render_mode=="human" else self.num_envs):
             self.last_rewards[i,:-1] = self.last_rewards[i, 1:]
             self.last_rewards[i,-1] = rewards[i]
-            if self.last_rewards[i].sum() < -0.1*(self.last_rewards.shape[-1]-1):
+            if self.last_rewards[i].sum() < -0.1*(self.no_progress_steps_before_termination-1):
                 self.terminated[i] = True
                 rewards[i] -= 10
         self.reset_next_step = np.logical_or(self.terminated, self.truncated)
@@ -133,7 +134,7 @@ class QualityRacingEnv():
         return self.obs.buffered_obs, rewards, self.terminated, self.truncated, {"res":results}
 
     
-    def reset(self, env_id=0, seed=None):
+    def reset(self, env_id=0):
 
         reset_byte = 1
         self.sockets[env_id].send(reset_byte.to_bytes()) # reset lap
@@ -142,6 +143,19 @@ class QualityRacingEnv():
         self.obs.receive_obs(self.sockets[env_id], env_id, render=self.render_mode=="human")
 
         self.obs.buffered_obs[env_id] = np.repeat(self.obs.obs_array[env_id], self.buffer_frames, axis=0)
+
+        for i in range(self.random_inputs_after_reset):
+            random_action = np.random.random(3)
+            random_action[1] = 0
+            random_action[2] = random_action[2]*2 -1
+            dt = np.dtype(np.float64)
+            dt = dt.newbyteorder('>')
+            
+            input_byte = 0
+            self.sockets[env_id].send(input_byte.to_bytes())
+            self.sockets[env_id].send(random_action.astype(dt).tobytes())
+            res = int.from_bytes(self.sockets[env_id].recv(1))
+            self.obs.receive_obs(self.sockets[env_id], i, roll_buffer=False, render=self.render_mode=="human")
 
         self.truncated[env_id] = False
         self.terminated[env_id] = False

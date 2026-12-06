@@ -64,7 +64,7 @@ class Buffer():
 
 class QualityRacingRL():
 
-    def __init__(self, env, agent: Agent, num_episodes, steps_per_episode=2048, render=False, **kwargs):
+    def __init__(self, env: QualityRacingEnv, agent: Agent, num_episodes, steps_per_episode=2048, render=False, **kwargs):
 
         self.env = env
         self.agent = agent
@@ -228,11 +228,7 @@ class QualityRacingRL():
             with torch.no_grad():
                 action, logprob, _, value = self.agent.get_action_and_value(self.next_obs, deterministic=deterministic)
             
-            self.next_obs, reward, terminations, truncations, infos = self.env.step(
-                action.cpu().numpy(), 
-                random_inputs_after_reset=RANDOM_INPUTS_AFTER_RESET if not deterministic else 0, 
-                reset_after_lap_completion=deterministic
-            )
+            self.next_obs, reward, terminations, truncations, infos = self.env.step(action.cpu().numpy())
 
             self.buffer.values[step] = value.flatten()
             self.buffer.actions[step] = action
@@ -255,7 +251,15 @@ class QualityRacingRL():
         return self.next_obs, self.next_done
 
 def show_games_during_training(stop_event, path="agent.ckpt"):
-    env = QualityRacingEnv(num_envs=1, buffer_frames=STACKED_FRAMES, no_progress_steps_before_termination=NO_PROGRESS_STEPS_BEFORE_TERMINATION, action_frames=ACTION_FRAMES, render_mode="human")
+    env = QualityRacingEnv(
+        num_envs=1, 
+        buffer_frames=STACKED_FRAMES, 
+        no_progress_steps_before_termination=NO_PROGRESS_STEPS_BEFORE_TERMINATION, 
+        random_inputs_after_reset=0,
+        reset_after_lap_completion=True,
+        action_frames=ACTION_FRAMES, 
+        render_mode="human"
+    )
     agent = Agent(
         obs_space=env.obs.obs_space*STACKED_FRAMES, 
         action_space=env.action_space[-1], 
@@ -282,7 +286,14 @@ if __name__ == '__main__':
     thread.start()
 
     try:
-        env = QualityRacingEnv(base_port=34255, num_envs=NUM_ENVS, buffer_frames=STACKED_FRAMES, no_progress_steps_before_termination=NO_PROGRESS_STEPS_BEFORE_TERMINATION, action_frames=ACTION_FRAMES)
+        env = QualityRacingEnv(
+            base_port=34255, 
+            num_envs=NUM_ENVS, 
+            buffer_frames=STACKED_FRAMES, 
+            no_progress_steps_before_termination=NO_PROGRESS_STEPS_BEFORE_TERMINATION, 
+            random_inputs_after_reset=RANDOM_INPUTS_AFTER_RESET,
+            action_frames=ACTION_FRAMES
+        )
         print("Environment created...")
         
         agent = Agent(
