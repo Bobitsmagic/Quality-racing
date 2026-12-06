@@ -139,7 +139,7 @@ class QualityRacingEnv():
     
     def reset(self, env_id=0):
 
-        reset_byte = 1
+        reset_byte = 1 if self.render_mode == "human" else 3
         self.sockets[env_id].send(reset_byte.to_bytes()) # reset lap
         
         # observe
