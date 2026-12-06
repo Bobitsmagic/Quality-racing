@@ -1,29 +1,29 @@
-from typing import Union
+import logging
+
 import numpy as np
-
-np.random.seed(0)
-
 import torch
-
-torch.manual_seed(0)
-import torch.nn as nn
+from torch import nn
 from torch.distributions.normal import Normal
+
+logger = logging.getLogger(__name__)
+rng = np.random.default_rng(seed=0)
+torch.manual_seed(0)
 
 
 class Agent(nn.Module):
     def __init__(
         self,
-        obs_space: Union[tuple, int] = 12,  # tuple for convolutional input
+        obs_space: tuple | int = 12,  # tuple for convolutional input
         action_space: int = 2,
-        convolutions: bool = False,
         conv_resolution: int = 64,
-        shared_net: bool = False,  # whether to use a shared network for actor and critic
         shared_net_depth: int = -1,  # how many of the linear layers are shared (-1 would be all except the last)
         conv_layers: tuple = (16, 32, 64),
         linear_layers: tuple = (128, 128, 128),
-        gymnasium_obs_ordering=False,
-        **kwargs,
-    ):
+        *,
+        convolutions: bool = False,
+        shared_net: bool = False,  # whether to use a shared network for actor and critic
+        gymnasium_obs_ordering: bool = False,
+    ) -> None:
         super().__init__()
 
         self.params = {
@@ -42,7 +42,9 @@ class Agent(nn.Module):
         if shared_net_depth < 0:
             shared_net_depth = len(linear_layers) - 1
 
-        def get_next_layer(layer_id, prev_layer_size, test_input):
+        def get_next_layer(
+            layer_id: int, prev_layer_size: int, test_input: torch.Tensor,
+        ) -> tuple[nn.Module, int, torch.Tensor]:
             if convolutions and layer_id < len(conv_layers):
                 if layer_id == len(conv_layers) - 1:
                     layer = nn.Sequential(
@@ -52,28 +54,26 @@ class Agent(nn.Module):
                         nn.Flatten(),
                     )
                     test_input = layer(test_input)
-                    print("Conv output size:", test_input.shape[1])
+                    logger.info("Conv output size: %d", test_input.shape[1])
                     return layer, test_input.shape[1], test_input
 
-                else:
-                    layer = nn.Sequential(
-                        nn.Conv2d(prev_layer_size, conv_layers[layer_id], kernel_size=3),
-                        nn.ReLU(),
-                        nn.MaxPool2d(2, 2),
-                    )
-                    test_input = layer(test_input)
-                    return layer, conv_layers[layer_id], test_input
-            else:
-                linear_layer_id = layer_id - len(conv_layers) if convolutions else layer_id
-                next_layer_size = linear_layers[linear_layer_id]
-                return (
-                    nn.Sequential(
-                        nn.Linear(prev_layer_size, linear_layers[linear_layer_id]),
-                        nn.Tanh(),
-                    ),
-                    next_layer_size,
-                    None,
+                layer = nn.Sequential(
+                    nn.Conv2d(prev_layer_size, conv_layers[layer_id], kernel_size=3),
+                    nn.ReLU(),
+                    nn.MaxPool2d(2, 2),
                 )
+                test_input = layer(test_input)
+                return layer, conv_layers[layer_id], test_input
+            linear_layer_id = layer_id - len(conv_layers) if convolutions else layer_id
+            next_layer_size = linear_layers[linear_layer_id]
+            return (
+                nn.Sequential(
+                    nn.Linear(prev_layer_size, linear_layers[linear_layer_id]),
+                    nn.Tanh(),
+                ),
+                next_layer_size,
+                None,
+            )
 
         next_layer_size = obs_space if isinstance(obs_space, int) else obs_space[-1]
         test_input = torch.zeros(obs_space)
@@ -105,13 +105,15 @@ class Agent(nn.Module):
         self.actor_mean.add_module("actor_output_layer", nn.Linear(linear_layers[-1], action_space))
         self.actor_logstd = nn.Parameter(torch.zeros(1, action_space))
 
-    def get_value(self, x):
+    def get_value(self, x: torch.Tensor) -> torch.Tensor:
         if self.gymnasium_obs_ordering:
             x = x.permute(0, 3, 1, 2)
         x = self.shared_net(x)
         return self.critic(x)
 
-    def get_action_and_value(self, x, action=None, deterministic=False):
+    def get_action_and_value(
+        self, x: torch.Tensor, action: torch.Tensor | None = None, *, deterministic: bool = False,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         if self.gymnasium_obs_ordering:
             x = x.permute(0, 3, 1, 2)
         x = self.shared_net(x)
@@ -120,10 +122,7 @@ class Agent(nn.Module):
         action_std = torch.exp(action_logstd)
         probs = Normal(action_mean, action_std)
         if action is None:  # if an action was passed, return the logprob, prob and value of that action
-            if deterministic:
-                action = action_mean
-            else:
-                action = probs.sample()
+            action = action_mean if deterministic else probs.sample()
         return (
             action,
             probs.log_prob(action).sum(1),
@@ -131,14 +130,14 @@ class Agent(nn.Module):
             self.critic(x),
         )
 
-    def copy(self):
+    def copy(self) -> Agent:
         # Create a copy of the agent
         agent = Agent(**self.params)
         agent.load_state_dict(self.state_dict())
         return agent
 
-    def save(self, filepath):
+    def save(self, filepath: str) -> None:
         torch.save(self.state_dict(), filepath)
 
-    def load(self, filepath):
+    def load(self, filepath: str) -> None:
         self.load_state_dict(torch.load(filepath))

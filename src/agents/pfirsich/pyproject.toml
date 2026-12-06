@@ -23,3 +23,7 @@ dev = [
 [tool.ruff]
 # Allow lines to be as long as 120.
 line-length = 120
+
+[tool.ruff.lint]
+select = ['ALL']
+ignore = ['CPY001', 'D10']
