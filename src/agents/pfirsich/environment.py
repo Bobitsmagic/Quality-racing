@@ -15,16 +15,18 @@ class FloatObservation():
         self.buffer_size = buffer_size
         self.obs_kwargs = obs_kwargs
 
-        self.obs_array = np.zeros((self.num_envs, 8))
+        self.obs_space = 32
 
-        self.obs_space = self.obs_array.shape[1]
+        self.obs_array = np.zeros((self.num_envs, self.obs_space))
+
         self.obs_array = np.zeros((self.num_envs, self.obs_space))
         self.buffered_obs = np.zeros((self.num_envs, self.buffer_size * self.obs_space))
 
     def receive_obs(self, socket, env_id, roll_buffer=True, render=False):
         dt = np.dtype(np.float64)
         dt = dt.newbyteorder('>')
-        self.obs_array = np.frombuffer(socket.recv(8*8), dtype=dt)
+        new_obs = np.frombuffer(socket.recv(self.obs_space*8), dtype=dt)
+        self.obs_array[env_id] = new_obs / 100
         
         if roll_buffer:
             self.buffered_obs[env_id, :-self.obs_space] = self.buffered_obs[env_id, self.obs_space:]
@@ -33,8 +35,10 @@ class FloatObservation():
 
 class QualityRacingEnv():
 
-    def __init__(self, base_port=34254, num_envs=16, render_mode=None, action_frames=1, agent_index=0, buffer_frames=1, obs_kwargs={}):
+    def __init__(self, base_port=34254, num_envs=16, render_mode=None, action_frames=1, agent_index=0, buffer_frames=1, no_progress_steps_before_termination=256, obs_kwargs={}):
 
+        self.action_space = (num_envs, 3)
+        
         self.num_envs = num_envs
 
         self.num_steps = np.zeros(self.num_envs)
@@ -90,7 +94,6 @@ class QualityRacingEnv():
                 # execute actions
                 input_byte = 0
                 self.sockets[i].send(input_byte.to_bytes())
-                print(actions[i])
                 self.sockets[i].send(actions[i].tobytes())
                 self.num_steps[i] += 1
 
@@ -99,10 +102,8 @@ class QualityRacingEnv():
                     continue
                 
                 # result [1 byte]
-                print("Reading result")
                 res = int.from_bytes(self.sockets[i].recv(1))
 
-                print(res)
                 results[i] = res
 
                 self.terminated[i] = res == 1 # crash / reset
